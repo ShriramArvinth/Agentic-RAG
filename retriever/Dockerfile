@@ -8,6 +8,7 @@ RUN pip install uv
 # Copy necessary files first
 COPY pyproject.toml download_models.py ./
 COPY src/ /app/src/
+COPY configs/ /app/configs/
 
 # Set up virtual environment
 RUN uv venv .venv
