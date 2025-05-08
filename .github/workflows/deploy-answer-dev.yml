@@ -1,0 +1,62 @@
+
+name: Deploy Answer - AI Products Dev
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "answer/**"
+      - ".github/workflows/deploy-answer-dev.yml"
+
+
+env:
+  PROJECT_ID: ai-products-dev-8d57
+  REGION: us-central1
+  GAR_LOCATION: us-central1-docker.pkg.dev/ai-products-dev-8d57/ai-products
+  RETRIEVER_URL: https://retriever-dev-rueln7hmya-uc.a.run.app
+
+jobs:
+  build-deploy-dev:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: answer
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v3
+
+      - name: secret-scanning
+        uses: trufflesecurity/trufflehog@main
+
+      - id: 'auth'
+        name: 'Authenticate to Google Cloud'
+        uses: 'google-github-actions/auth@v2'
+        with:
+          credentials_json: '${{ secrets.GCP_AI_PRODUCTS_DEV }}'
+
+      - name: Get the commit SHA
+        id: vars
+        run: echo ::set-output name=sha::$(git rev-parse HEAD)
+
+      - name: Configure Docker to use the Artifact Registry Docker repository
+        run: gcloud auth configure-docker ${{ env.REGION }}-docker.pkg.dev --quiet
+
+      - name: Build image
+        run: docker build . --file Dockerfile --tag ${{ env.GAR_LOCATION }}/answer:${{ steps.vars.outputs.sha }}
+
+      - name: Push image
+        run: docker push ${{ env.GAR_LOCATION }}/answer:${{ steps.vars.outputs.sha }}
+
+      - name: Deploy to Cloud Run Dev
+        run: |
+          gcloud run deploy answer-dev \
+            --image ${{ env.GAR_LOCATION }}/answer:${{ steps.vars.outputs.sha }} \
+            --port 8080 \
+            --memory 2Gi \
+            --region ${{ env.REGION }} \
+            --service-account ai-products-sa-cloud-run@ai-products-dev-8d57.iam.gserviceaccount.com \
+            --allow-unauthenticated \
+            --platform managed \
+            --set-env-vars RETRIEVER_URL=${{ env.RETRIEVER_URL }} \
+            --set-secrets ANTHROPIC_API_KEY=ANTHROPIC_API_KEY:latest

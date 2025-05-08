@@ -1,0 +1,34 @@
+# indexer
+indexer/.venv/
+indexer/secrets/
+indexer/datasource/
+indexer/src/__pycache__/
+indexer/src/indexer.egg-info/*
+indexer/models/*
+indexer/build/*
+
+# retriever
+retriever/.venv/
+retriever/secrets/
+retriever/src/__pycache__/
+retriever/src/retriever.egg-info/*
+retriever/.env
+retriever/models/*
+retriever/build/*
+
+# answer
+answer/.venv/
+answer/secrets/
+answer/src/__pycache__/
+answer/src/answer.egg-info/*
+answer/.env
+answer/build/*
+
+# orchestrator
+orchestrator/.venv/
+orchestrator/.env
+orchestrator/build/*
+orchestrator/src/orchestrator.egg-info/*
+orchestrator/src/__pycache__/
+orchestrator/.mcp_docker/*
+orchestrator/.vscode/*

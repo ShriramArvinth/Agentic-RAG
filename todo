@@ -1,0 +1,28 @@
+cross functional requirements
+
+- fault tolerence ??
+- error handling - error codes .. with severity - error / critical
+
+indexer runtime parameters 
+===
+weaviate instance name
+collection name
+embedding model
+datasource uri - folder - (all files in folder should be indexed)
+service account
+chunking strategy - 
+
+retriever paramters
+====
+weaviate instance name
+collection name
+embedding model
+
+orchestrator config
+===
+
+rag strategy 
+
+
+
+--retry in orchestrator

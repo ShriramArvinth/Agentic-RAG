@@ -1,0 +1,24 @@
+FROM python:3.11
+
+WORKDIR /app
+
+# Install uv
+RUN pip install uv
+
+# Copy necessary files first
+COPY pyproject.toml download_models.py ./
+COPY src/ /app/src/
+
+# Set up virtual environment
+RUN uv venv .venv
+ENV UV_HTTP_TIMEOUT=120
+ENV VIRTUAL_ENV=/app/.venv
+ENV PATH="$VIRTUAL_ENV/bin:$PATH"
+
+# Install dependencies and download models
+RUN uv pip install . && \
+    python download_models.py
+
+EXPOSE 8080
+
+CMD ["uvicorn", "retrieve:app", "--host", "0.0.0.0", "--port", "8080", "--app-dir", "/app/src"]
