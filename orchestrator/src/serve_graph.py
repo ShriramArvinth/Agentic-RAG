@@ -1,11 +1,9 @@
-import os # Import os
 import uvicorn
-from fastapi import FastAPI, HTTPException
-from fastapi.responses import JSONResponse # Import JSONResponse
+from fastapi import FastAPI
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 from contextlib import asynccontextmanager
 from langgraph.graph import StateGraph, START, END
-from langgraph.prebuilt import ToolNode
 
 from orchestrate import retriever_service, answer_service, prompt_constructor_service, State, message_item
 
@@ -14,7 +12,6 @@ compiled_graph = None
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     
-    # Create the graph
     global compiled_graph
 
     graph_builder = StateGraph(State)
