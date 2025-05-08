@@ -1,3 +1,5 @@
+import json
+import pathlib
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 from typing import List
@@ -16,14 +18,19 @@ from llama_index.core.indices.vector_store.retrievers import (
 weaviate_client = None
 
 def create_weaviate_client():
+    config = json.loads(
+        pathlib.Path(__file__).parent.parent.joinpath("configs/config_1.json").read_text()
+    )
+
     client: WeaviateClient = weaviate.connect_to_local(
-        host="35.202.131.76",
-        port=8080,
-        grpc_port=50051,
+        host=config["instance_config"]["host"],
+        port=config["instance_config"]["port"],
+        grpc_port=config["instance_config"]["grpc_port"],
         additional_config=AdditionalConfig(
-            timeout=Timeout(init=30, query=60, insert=120)  # Values in seconds
+            timeout=Timeout(init=30, query=60, insert=120)
         )
     )
+
     return client
 
 @asynccontextmanager
@@ -44,6 +51,8 @@ app = FastAPI(
 )
 
 class QueryRequest(BaseModel):
+    collection_name: str
+    embedding_model: str = "pubmedbert-base-embeddings"
     query: str
     top_k: int = 5
 
@@ -51,7 +60,7 @@ class QueryResponse(BaseModel):
     chunks: List[str]
     query: str
 
-def get_retriever(top_k: int = 5):
+def get_retriever(top_k: int = 5, embedding_model: str = "pubmedbert-base-embeddings") -> VectorIndexRetriever:
     if weaviate_client is None:
         raise HTTPException(status_code=500, detail="Weaviate client not initialized")
     
@@ -59,7 +68,7 @@ def get_retriever(top_k: int = 5):
         vector_store = WeaviateVectorStore(weaviate_client=weaviate_client, index_name="Weight_loss_drugs_test")
         retriever: VectorIndexRetriever = VectorStoreIndex.from_vector_store(
             vector_store,
-            embed_model=HuggingFaceEmbedding('/app/models/pubmedbert-base-embeddings/')
+            embed_model=HuggingFaceEmbedding(f'../models/{embedding_model}/')
         ).as_retriever()
         retriever.similarity_top_k = top_k
         return retriever
@@ -69,7 +78,7 @@ def get_retriever(top_k: int = 5):
 @app.post("/retrieve", response_model=QueryResponse)
 async def retrieve_chunks(request: QueryRequest):
     try:
-        retriever = get_retriever(top_k=request.top_k)
+        retriever = get_retriever(top_k=request.top_k, embedding_model=request.embedding_model)
         nodes = retriever.retrieve(request.query)
         
         # Extract just the text content from each node
