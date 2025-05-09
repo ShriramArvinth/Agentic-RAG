@@ -1,0 +1,196 @@
+query_id,query,ground_truth,ai_response,retrieved_context_1,retrieved_context_2,retrieved_context_3
+1,How can I tell if I’m overweight or obese?,"There are certain health tools that can help you understand whether you are overweight or obese. BMI or body mass index, is one such health metric that can tell you whether you are overweight. A BMI score within the range of 18.5 to 24.9 is considered to be healthy. If your BMI score exceeds 25, then you are considered to be overweight, and if it exceeds 30, then you are obese. A BMI score above 40 means that you are severely obese. However, it has certain limitations, it cannot differentiate muscle mass and fat mass. So a well-built person with significant muscle mass may have a BMI score over 30, and they will be categorized as obese asper the BMI score, though they are actually not. Waits to height ratio is another metric that can help you understand the fat mass by taking the ratio of your height and your hip circumference at the belly button level. ","""# How to Tell if You're Overweight or Obese
+
+There are several established methods to determine if you're overweight or obese:
+
+## Body Mass Index (BMI)
+The most commonly used method is calculating your Body Mass Index (BMI):
+- **Underweight**: BMI less than 18.5
+- **Healthy weight**: BMI between 18.5 and 24.9
+- **Overweight**: BMI between 25 and 29.9
+- **Obese**: BMI between 30 and 39.9
+- **Severely obese**: BMI of 40 or higher
+
+Note that different BMI thresholds apply for people of Asian, Chinese, Middle Eastern, Black African, or African-Caribbean backgrounds:
+- **Overweight**: BMI between 23 and 27.4
+- **Obese**: BMI of 27.5 or higher
+
+## Alternative Measurements
+BMI has limitations as it doesn't distinguish between muscle and fat. For a more complete assessment, consider:
+
+1. **Waist-to-Height Ratio**:
+   - Measure your waist at the midpoint between your hip bone and lowest rib
+   - Divide this measurement by your height (using the same units)
+   - A ratio of 0.5 or higher may indicate increased health risks
+
+2. **Waist Circumference**:
+   - Especially useful for men, who tend to store more visceral fat
+   - Recent research suggests this can be a better predictor of health risks than BMI alone
+
+3. **Waist-to-Hip Ratio**:
+   - Compares waist measurement to hip measurement
+
+For the most accurate assessment, consider consulting a healthcare professional who can evaluate multiple factors beyond just weight and height measurements.""","""A higher BMI value does not necessarily always indicate obesity; one with more muscle mass may also have a higher BMI though the person is not obese. The recent results published in the Lancet Diabetes and Diabetology journal suggest the consideration of other factors along with BMI for defining and diagnosing obesity. As per the recommendations put forward by the Commission on clinical obesity, apart from BMI, the tools that measure body size and direct body fat must also be evaluated before finalizing whether the person is obese or not. Waist-to-height ratio, waist circumference, and waist-to-hip ratio are some metrics that help measure body size, while direct body fat can be measured through a bone densitometry scan.
+A research team lead by the Dr. Alicja Cicha-Mikołajczyk from the National Institute of Cardiology in Warsaw conducted a study on the correlation between marital status and obesity. The results were published in March 2025 and it was found that married mens are more likely to be obese when compared with unmarried mens. The study results suggested that married mens are 3.2 time more likely to develop obesity than their unmarried counterparts. This could be due to decreased pressure on married men for maintaining their figure and fitness. 
+
+2.8 Three Common Misconceptions About Obesity
+
+1. Obesity Is a Lifestyle Choice and Not a Disease. 
+Considerations of obesity as a disease - When one constantly eats more calories than the body needs, it causes fat cells to grow larger. It increases the overall size of fat tissue. This leads to health issues related to excess fat (like sleep apnea, joint problems affecting mobility, and skin irritation) and causes dysfunction in fat cells and fat tissue. This dysfunction, called adiposopathy, can lead to immune and hormone imbalances that contribute to common metabolic disorders seen in medical care, such as high blood sugar, high blood pressure, increased levels of harmful fats in the blood, heart disease, and cancer.
+
+2. ""","""""I am not a petite person,"" she declared. ""","""Body mass index is the most commonly used method to determine a healthy weight (BMI).
+
+BMI, or Body Mass Index 
+The BMI is a measurement of an ideal weight for height. The NHS BMI healthy weight calculator will help determine the body mass index or BMI.
+Most adults with a BMI of:
+are underweight if their BMI is less than 18.5.
+are healthy if the BMI is between 18.5 and 24.9.
+are overweight if their BMI is between 25 and 29.9.
+are obese if the BMI is 30 to 39.9.
+are severely obese if their BMI is 40 or older.
+
+One must use a lower BMI score to determine overweight and obesity if the person is from an Asian, Chinese, Middle Eastern, Black African, or African-Caribbean family:
+23 to 27.4 indicates overweight.
+27.5 or higher indicates the obese category.
+
+The BMI score has some restrictions because it determines whether a person is overweight but not obese. For instance, highly muscular individuals, such as athletes, can have a high BMI without being significantly obese. However, BMI is a helpful indicator of a healthy weight for the 
+majority of people.
+
+You can calculate the BMI for your own benifit
+# articles/diet-and-nutrition/body-mass-index
+
+As per a recent study conducted by the University of Eastern Finland, in collaboration with the Universities of Exeter and Bristol, it was found that the BMI has classified children as overweight around three times more often than the waist-to-height ratio, which is another parameter for overweight assessment. This conclusion has been derived by analyzing the health data of around 6700 children and young adults under the age of nine to 24 years. Out of the 1431 children who were categorized as overweight by using the BMI parameter, only 36 percent actually had excess fat level as per waist-to-height ratio, while the remaining 64 percent had normal fat only. The study finally concluded that the waist-to-height ratio is a more accurate tool than the BMI for assessing body fat in children. 
+
+2.6 How to Measure a Waist to Height Ratio?
+# articles/diseases-and-disorders-common-medical-conditions/obesity
+
+The waist-to-height ratio is another metric for assessing extra fat that can be applied to persons with BMIs less than 35.
+
+To find the ratio of waist to height:
+Determine the midpoint between the hip bone and the lowest rib. This should be nearly level with the belly button.
+Wrap the tape measure about this midpoint, breathing freely and without holding the tummy in.
+Divide the measurement (in centimeters or inches) by the height, measured in the same units.
+
+For example, if one's height is 160 cm and waist is 80 cm, one would compute the result as 80 divided by 160 or 0.5. If the waist-to-height ratio is 0.5 or higher, one may be at higher risk for health problems.
+
+A recent study conducted by the researchers from Lund University Sweden, concluded that waist circumference can be a better predictor than body mass index for assessing obesity related cancer risk. However, this correction was found to be true only for male population and not for female population as men as more prone to store visceral fat making wasit circumference a more accurate matrix. This analysis was made by studying a huge data set; health data from nearly 339,190 individuals were used. The study also revealed that a 11 centimeter increase in the wasit circumference can contribute to 25 percent increase in obesity related cancer risks.
+
+Statistics -
+Obesity is a growing pandemic in this country. The following provides helpful data, statistics, and facts on obesity and its effects on the US population. As per the statistical reports released by the Centre for Disease Control and Prevention (CDC) on 12th September 2024, the prevalence and incidence of obesity are still showing an upward trend, and in 23 US states, the prevalence has reached 35 % and even more. Alabama, Mississippi, Alaska, Illinois, South Carolina, West Virginia, Kansas, Oklahoma, Arkansas, Tennessee, Georgia, Louisiana, South Dakota, Delaware,  Michigan, Indiana, New Mexico, Iowa, Nebraska, Missouri, North Dakota, Ohio, and Wisconsin are those 23 states. 
+The prevalence has crossed 40 percent in Mississippi and West Virginia states. """
+2,What’s the difference between being overweight and being obese?,"Overweight and obese are often used interchangeably; however, they are not exactly the same. If your BMI score ranges between 25 and 29.9, then you are categorized as overweight. A BMI score over 30 is considered obese, and if it crosses 40, then you are severely obese. ","""# Difference Between Overweight and Being Obese
+
+The main difference between being overweight and being obese lies in the severity of excess weight and associated health risks:
+
+## Overweight
+- Defined as having a BMI between 25.0 and 29.9 kg/m²
+- Represents excessive body weight due to fat accumulation
+- Considered a precursor condition that can lead to obesity
+- Carries some health risks, but generally fewer than obesity
+
+## Obesity
+- Defined as having a BMI of 30 kg/m² or higher
+- Classified as a complex chronic disease (rather than just a weight status)
+- Associated with more significant health complications
+- Further categorized into three classes:
+  - Class 1: BMI between 30 and less than 35 kg/m²
+  - Class 2: BMI between 35 and less than 40 kg/m²
+  - Class 3: BMI of 40 kg/m² or higher (sometimes called ""severe"" or ""morbid"" obesity)
+
+## Beyond BMI
+
+Recent medical understanding recognizes limitations of using BMI alone:
+
+- New guidelines (as of 2025) consider fat distribution and associated health conditions
+- Other measurements like waist circumference, waist-to-height ratio, and waist-to-hip ratio provide better insight into body composition
+- Direct body fat measurement through techniques like bone densitometry scans offers more accurate assessment
+- Someone can have an ""overweight"" BMI due to muscle mass rather than excess fat
+- Conversely, someone might have a ""normal"" BMI but high body fat percentage (sarcopenic obesity)
+
+Both conditions warrant attention for health management, but obesity generally represents a more advanced stage requiring more comprehensive medical intervention.""","""A higher BMI value does not necessarily always indicate obesity; one with more muscle mass may also have a higher BMI though the person is not obese. The recent results published in the Lancet Diabetes and Diabetology journal suggest the consideration of other factors along with BMI for defining and diagnosing obesity. As per the recommendations put forward by the Commission on clinical obesity, apart from BMI, the tools that measure body size and direct body fat must also be evaluated before finalizing whether the person is obese or not. Waist-to-height ratio, waist circumference, and waist-to-hip ratio are some metrics that help measure body size, while direct body fat can be measured through a bone densitometry scan.
+A research team lead by the Dr. Alicja Cicha-Mikołajczyk from the National Institute of Cardiology in Warsaw conducted a study on the correlation between marital status and obesity. The results were published in March 2025 and it was found that married mens are more likely to be obese when compared with unmarried mens. The study results suggested that married mens are 3.2 time more likely to develop obesity than their unmarried counterparts. This could be due to decreased pressure on married men for maintaining their figure and fitness. 
+
+2.8 Three Common Misconceptions About Obesity
+
+1. Obesity Is a Lifestyle Choice and Not a Disease. 
+Considerations of obesity as a disease - When one constantly eats more calories than the body needs, it causes fat cells to grow larger. It increases the overall size of fat tissue. This leads to health issues related to excess fat (like sleep apnea, joint problems affecting mobility, and skin irritation) and causes dysfunction in fat cells and fat tissue. This dysfunction, called adiposopathy, can lead to immune and hormone imbalances that contribute to common metabolic disorders seen in medical care, such as high blood sugar, high blood pressure, increased levels of harmful fats in the blood, heart disease, and cancer.
+
+2. ""","""An Increase in Body Weight Is Always Due to an Increase in Body Fat. Those With Decreased Muscle and Normal Body Weight Do Not Develop Complications of Obesity.
+A body mass index (BMI) of 25 kg/m2 or higher is generally considered overweight, and a BMI of 30 kg/m2 or higher is considered diagnostic for obesity. However, BMI might not always give an accurate picture of every person. It also varies depending on race, gender, and menopausal status. People with a lot of muscle can have a high BMI without having a high body fat percentage. On the other hand, some people with less muscle mass might have a normal BMI but still have a high percentage of body fat, which is called sarcopenic obesity. People with sarcopenic obesity have a higher risk of conditions like high blood pressure, diabetes, cardiovascular disease, and cancer.
+
+3. Obesity Is Mostly Due to a Defined Genetic Abnormality. 
+Many people think that their obesity is mainly due to their genes. However, it is not usually caused by a specific genetic problem. Obesity does have a genetic aspect and tends to run in families. Estimates show that about 60 percent of the genetic influence on obesity comes from multiple genes working together rather than a single, clear genetic issue.
+
+
+
+2.9 Economic and Social Impacts of Obesity 
+# articles/healthy-living-wellness-and-prevention/obesity-and-its-impacts
+
+Overweight and obesity lead to an economic impact on both nations and individuals. The most notable are the direct medical expenses related to treating disorders linked to obesity. Compared to people of lower weight, obese people are much more likely to need home medical care, outpatient appointments, lots of medication, be admitted to the hospital, and have surgery. The expenses of care and hospital stays are higher for obese patients.
+The economic effects of obesity involve indirect expenses associated with decreased or stopped productivity and human resources. 
+Research from several different nations demonstrates that people who are obese miss more work days due to absenteeism and perform less well at work while they are present (presenteeism). 
+Obesity also raises the risk of unemployment and reduces income. 
+Premature deaths from conditions linked to obesity suggest a loss of future economic contributions. 
+Studies have shown that obesity has significant negative economic effects in certain nations. Estimates of medical expenses and lost productivity range from 0.13 percent of GDP in Thailand to 9.3 percent in the USA. 
+
+Future Economic Impacts of Obesity
+
+In 2008, obesity cost the US $147 billion in medical expenses, and this number is expected to keep rising. It is not just about healthcare—obesity also leads to $4.3 billion in lost productivity due to absenteeism. By 2018, obesity-related medical costs made up 8.5 percent of total healthcare spending. By 2030, these costs could jump to $48 to $66 billion annually. To meet the demand for healthier options, the food industry is shifting towards more nutritious products, with a global market projected to reach $1 trillion by 2027. These numbers show the urgent need for action to address obesity through healthcare, workplace policies, and better consumer choices.
+
+2.10 Recent Updates
+
+In 2016, the American Association of Clinical Endocrinology and the American College of Endocrinology recommended a new nomenclature for obesity: ""adiposity-based chronic disease (ABCD).""
+World Obesity Day, an internationally recognized event, will be celebrated on March 4 rather than October 11. It is an annual event that raises awareness and advocates for real solutions to the worldwide obesity issue.
+Researchers have discovered a protein that inhibits brown fat function. This new discovery may safely activate brown fat while addressing obesity and other health issues.
+New ICD-10-CM codes for obesity are introduced, and these codes are into effect from 1st October 2024. The previous ICD-10-CM classification cannot precisely distinguish the obesity subtypes, and that also impacted the diagnosis and management and contributed to underreporting. Latest clinical guidelines are used as a base for the new ICD-10-CM obesity codes for accurate representation of the severity and nature of obesity. 
+A recent study conducted by the Anglia Ruskin University analyzed the health data of around 8297 obese adult individuals with cardiovascular disease from the United Kingdom. The health data for around 14 years had been analyzed, and the study findings were recently published in Heart Journal. The study results revealed that drastic fluctuations in body weight, which could be either an increase in body weight or a decrease in body weight, can enhance mortality risk. If one gains over 10 kilograms, then their risk for death due to cardiovascular risk will be tripled. Similarly, if one loses 10 kilograms of body weight, then also their risk for all cause mortality will increase by 54 percent. So it's not just weight gain, sudden weight loss in significant proportion can also enhance your risk. 
+A recent comprehensive review published in Cureus examines the obesity-related phenotype of heart failure with preserved ejection fraction (HFpEF). The study highlights that obesity contributes to HFpEF through mechanisms such as increased blood volume, myocardial hypertrophy, and fibrosis. These changes lead to diastolic dysfunction and elevated left ventricular filling pressures, characteristic of HFpEF. The review underscores the importance of recognizing this phenotype for accurate diagnosis and tailored management strategies in obese individuals with HFpEF.
+
+2.11 WHO Statistics  
+In 2022, the prevalence of obesity globally stood at 1 in 8 individuals. From the year 1990, the rate of adult obesity worldwide has enormously doubled, while adolescent obesity has quadrupled. In the same year, about 2.5 billion adults aged 18 years and above were categorized as overweight, with 890 million individuals among them suffering from obesity. Moreover, 43 percent of adults aged 18 years and older were overweight, with 16 percent of them being obese. Among children under the age of 5, 37 million individuals were overweight. Furthermore, in 2022, over 390 million children and adolescents aged 5 to 19 years were overweight. Amongst them, 160 million were living with obesity.
+
+
+WHO Strategies for Prevention and Management
+# articles/diseases-and-disorders-common-medical-conditions/confronting-obesity
+
+The prevention and management of overweight and obesity, along with associated non-communicable comorbidities, are primarily within reach and are controllable. At the individual level, people can reduce their risks of obesity by following preventive measures across various life stages, which start very early from the pre-conception stage and extend through the early years. These measures include:
+Appropriate weight gain during pregnancy must be ensured with the treating physician in nearby health centers.
+Exclusive breastfeeding for the first six months must be ensured postpartum, and breastfeeding should continue for 24 months or more.
+Children should be encouraged to adopt healthy habits regarding nutrition, adequate physical activity, sedentary behaviors, and proper sleep, regardless of their current weight.
+Children and adolescents should reduce their screen time and engage in outdoor sports.
+Restriction of sugar-sweetened beverages and nutrient-rich foods while promoting healthier eating habits.
+Individuals must adopt a balanced lifestyle comprising a healthy diet, physical activity, proper sleep, tobacco and alcohol restriction, and emotional self-regulation.
+One should restrain energy intake from fats and sugars while also increasing the consumption of whole grains, vegetables, fruits, legumes, and nuts.
+
+
+Understanding Obesity
+# articles/no-article
+Adipose tissue has evolved as an adaptive response to the intermittent availability of food. During periods of abundance of food, surplus calories are converted into triglycerides and stored efficiently within the large lipid droplets found in fat cells. These stored triglycerides act as a readily accessible energy reserve. When required, such as during periods of food scarcity, triglycerides are immediately broken down into free fatty acids and glycerol. These breakdown products then serve as a vital energy source for various tissues and organs throughout the body, ensuring survival and sustenance during limited food availability.
+Obesity occurs when energy intake constantly surpasses energy expenditure, leading to the sustained accumulation of excessive triglycerides in adipose tissue. This condition is cumulative, meaning that even a minor daily surplus of energy intake over expenditure, as little as 7 kcaL per day, can result in obesity over several years or decades. It is imperative to note that despite the prevalence of obesity, there are individuals within these populations who do not fall into the overweight category. This emphasizes the complex interplay of genetic, environmental, and behavioral factors in determining individual weight status.
+
+2.12 Role of Leptin
+# articles/no-article
+
+Leptin, a hormone that inhibits food intake, usually increases as fat stores expand. However, this mechanism alone does not always prevent obesity. Evolutionary factors and the nature of leptin's role shed light on this phenomenon. Leptin can strongly defend against losing body fat, thereby triggering excess food intake when its levels drop below an individual's usual level. However, the response to elevated leptin levels is less decided. At higher levels, administering additional leptin may have little to no effect, a phenomenon known as leptin resistance. As per the study report published in the Nature Journal in its December 5th issue, a new neuronal population called BNC2 has been identified that is potentially influenced by the leptin hormone. Leptin hormone can turn on these neurons. ""","""The body mass index determines obesity. Body mass index refers to medical screening tools that measure the ratio of height to weight. 
+# articles/diseases-and-disorders-common-medical-conditions/obesity
+
+
+The World Health Organization (WHO) defines obesity as follows:
+For Adults - If BMI is greater or equal to 30.
+For Children under the age of 5 years - Obesity is defined as having a weight-for-height that exceeds three standard deviations beyond the median established by the WHO Child Growth Standards.
+
+Types Of Obesity - 
+Obesity and being overweight are two different health concerns. Obesity is a complex chronic disease that may impair health, whereas being overweight is excessive body weight due to fat accumulation. If the body mass index (BMI) falls within the range of 25.0 to 29.9 kg/m², then the person is classified as overweight.
+
+Healthcare professionals classify obesity into three types:
+Class 1 Obesity - BMI between 30 and less than 35 kg/m2.
+Class 2 Obesity - BMI is between 35 and less than 40 kg/m2.
+Class 3 Obesity - BMI is more than 40 kg/m2.
+
+On January 14, 2025, a new revised definition of obesity was published in the Lancet Diabetes and Diabetology journal. The earlier definition of obesity solely depends on BMI as a determining factor, and the BMI does not give an idea of the distribution of fat in the body, muscle mass, or the general health of the body, so the definition was inaccurate. The revised obesity addresses all these shortcomings and better accurately depicts the condition by considering fat distribution and associated health crises and comorbidities, which can reflect the general well-being of the person. As per the revised guidelines, obesity can be categorized into clinical obesity and preclinical obesity. In nonclinical obesity, excess fat distribution and potential health will be there, but it has not yet progressed into disease. In clinical obesity, the person will have excess body fat and the associated health issues.
+
+Consequences Of Obesity
+The following are the consequences of obesity:
+Elevated blood pressure and cholesterol levels.
+Type 2 diabetes.
+"""
