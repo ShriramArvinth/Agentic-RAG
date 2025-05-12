@@ -60,7 +60,7 @@ class QueryResponse(BaseModel):
     chunks: List[str]
     query: str
 
-def get_retriever(top_k: int = 5, embedding_model: str = "pubmedbert-base-embeddings") -> VectorIndexRetriever:
+def get_retriever(top_k, embedding_model) -> VectorIndexRetriever:
     if weaviate_client is None:
         raise HTTPException(status_code=500, detail="Weaviate client not initialized")
     
