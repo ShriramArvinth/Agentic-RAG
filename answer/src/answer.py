@@ -6,6 +6,8 @@ from fastapi import FastAPI, HTTPException
 
 import uvicorn
 import requests
+import logging 
+import sys
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 from anthropic import Anthropic
@@ -13,11 +15,13 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-logging.basicConfig(
-    level=logging.INFO,
-    format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
+from error_logger import (
+    Error,
+    Severity,
+    log_error
 )
-logger = logging.getLogger(__name__)
+
+
 
 # Hardcoded constants
 MAX_TOKENS = 1024
@@ -30,15 +34,24 @@ async def lifespan(app: FastAPI):
     # Anthropic client initialization 
     api_key = os.environ.get("ANTHROPIC_API_KEY")
     if not api_key:
-        logger.error("ANTHROPIC_API_KEY environment variable not set")
+        log_error(
+            Error(
+                module="answer",
+                code=100,
+                description="ANTHROPIC_API_KEY environment variable not set",
+                excpetion=Exception("ANTHROPIC_API_KEY environment variable not set")
+            ),
+            Severity.ERROR
+        )
+        
         raise RuntimeError("ANTHROPIC_API_KEY environment variable not set")
     
-    logger.info("Creating Anthropic client")
+    
     startup_variables["anthropic_client"] = Anthropic(api_key=api_key)
 
     yield
     
-    logger.info("Shutting down")
+    
 
 
 app = FastAPI(
@@ -78,15 +91,16 @@ async def answer_question(request: QuestionRequest) -> Dict[str, str]:
     try:
         prompt_dict = request.prompt_dict
         if "system" not in prompt_dict or "user" not in prompt_dict:
+            
             raise HTTPException(
                 status_code=400,
                 detail="Request body must contain a 'prompt_dict' with 'system' and 'user' keys."
             )
 
-        logger.info(f"Received request with system and user prompts.")
+        
 
         if "anthropic_client" not in startup_variables:
-             logger.error("Anthropic client not initialized during startup.")
+             
              raise HTTPException(
                  status_code=500,
                  detail="Internal server error: Anthropic client not available."
@@ -102,14 +116,31 @@ async def answer_question(request: QuestionRequest) -> Dict[str, str]:
         )
         
         answer = response.content[0].text
-        logger.info(f"Generated answer of length: {len(answer)}")
+        log_error (
+            Error(
+                module="answer",
+                code=101,
+                description="Answer generated successfully.",
+                excpetion=Exception("Answer generated successfully.")
+            ),
+            Severity.INFO
+        )
+        
         
         return {"answer": answer}
     
     except HTTPException as http_exc: # Re-raise HTTP exceptions
         raise http_exc
     except Exception as e:
-        logger.error(f"Error generating answer: {str(e)}")
+        log_error(
+            Error(
+                module="answer",
+                code=102,
+                description=f"Error generating answer: {str(e)}",
+                excpetion=e
+            ),
+            Severity.ERROR
+        )
         raise HTTPException(
             status_code=500, 
             detail=f"Error generating answer: {str(e)}"
