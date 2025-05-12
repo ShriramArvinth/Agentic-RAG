@@ -22,4 +22,6 @@ RUN uv pip install . && \
 
 EXPOSE 8080
 
-CMD ["uvicorn", "retrieve:app", "--host", "0.0.0.0", "--port", "8080", "--app-dir", "/app/src"]
+# run the server from the same directory, to make use of relative imports in the code.
+WORKDIR /app/src
+CMD ["uvicorn", "retrieve:app", "--host", "0.0.0.0", "--port", "8080"]
