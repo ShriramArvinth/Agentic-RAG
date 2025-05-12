@@ -129,7 +129,7 @@ def prompt_constructor_service(state: State):
 
     except Exception as e:
         error_message = f"An error occurred during prompt construction: {str(e)}"
-        print(error_message) # Log the specific error
+        print(error_message)
         return {
             "messages": [
                 message_item(
