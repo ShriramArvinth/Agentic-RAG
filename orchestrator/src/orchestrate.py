@@ -276,7 +276,7 @@ def answer_service(state: State):
         log_error(
             Error(
                 module="orchestrator",
-                code=113,
+                code=107,
                 description=error_message,
                 excpetion=e
             ),
