@@ -103,15 +103,7 @@ def retriever_service(state: State):
         
         else:
             error_message = f"Retriever service expects user_input, but received {state['messages'][-1].type}."
-            log_error(
-                Error(
-                    module="orchestrator",
-                    code=102
-                    description=error_message,
-                    excpetion=Exception(error_message)
-                ),
-                Severity.ERROR
-            )
+            
             raise ValueError(error_message)
 
     except Exception as e: 
@@ -141,7 +133,7 @@ def prompt_constructor_service(state: State):
             log_error(
                 Error(
                     module="orchestrator",
-                    code=103,
+                    code=102,
                     description=error_message,
                     excpetion=Exception(error_message)
                 ),
@@ -179,7 +171,7 @@ def prompt_constructor_service(state: State):
         log_error(
             Error(
                 module="orchestrator",
-                code=104,
+                code=103,
                 description=error_message,
                 excpetion=e
             ),
@@ -208,7 +200,7 @@ def answer_service(state: State):
             log_error(
                 Error(
                     module="orchestrator",
-                    code=105,
+                    code=104,
                     description=error_message,
                     excpetion=Exception(error_message)
                 ),
@@ -258,7 +250,7 @@ def answer_service(state: State):
             log_error(
                 Error(
                     module="orchestrator",
-                    code=106,
+                    code=105,
                     description=error_message,
                     excpetion=last_exception
                 ),
@@ -276,7 +268,7 @@ def answer_service(state: State):
         log_error(
             Error(
                 module="orchestrator",
-                code=113,
+                code=106,
                 description=error_message,
                 excpetion=e
             ),
