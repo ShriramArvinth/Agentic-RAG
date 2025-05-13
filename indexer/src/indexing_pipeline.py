@@ -6,6 +6,7 @@ import os
 import shutil
 import json
 import logging
+import sys
 from typing import Optional
 import pathlib
 
@@ -15,12 +16,18 @@ from src.document_fetch import download_folder
 from src.chunk_data import create_nodes
 from src.weaviate_vectorstore import create_weaviate_client, create_llamaindex_weaviate_collection, upload_data_to_weaviate
 
-# Configure logging
+from src.error_logger import (
+    Error,
+    Severity,
+    log_error
+)
+
+logger= logging.getLogger(__name__)
+
+# Set up logging
 logging.basicConfig(
     level=logging.INFO,
-    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
-)
-logger = logging.getLogger("IndexingPipeline")
+    format=" %(levelname)s - %(message)s")
 
 class IndexingPipeline:
     def __init__(
@@ -47,6 +54,7 @@ class IndexingPipeline:
         # Ensure the destination directory exists
         os.makedirs(self.destination_directory, exist_ok=True)
         
+        logger.info(f"Destination directory {self.destination_directory} created successfully.")
 
     def fetch_documents(self) -> bool:
         """
@@ -55,7 +63,8 @@ class IndexingPipeline:
         Returns:
             bool: True if successful, False otherwise
         """
-        logger.info(f"Downloading documents from {self.bucket_name}/{self.folder_name} to {self.destination_directory}")
+        
+        logger.info(f"Fetching documents from bucket '{self.bucket_name}' and folder '{self.folder_name}'")                                                     
         try:
             download_folder(
                 self.bucket_name,
@@ -64,7 +73,15 @@ class IndexingPipeline:
             )
             return True
         except Exception as e:
-            logger.error(f"Error fetching documents: {str(e)}")
+            log_error(
+                Error(
+                    module="indexing_pipeline",
+                    code=100,
+                    description=f"Error downloading documents: {str(e)}",
+                    excpetion=e
+                ),
+                Severity.ERROR
+            )
             return False
 
     def process_documents(self):
@@ -74,13 +91,24 @@ class IndexingPipeline:
         Returns:
             List of nodes created from the documents
         """
-        logger.info("Processing documents and creating nodes")
+        
+        logger.info(f"Processing documents in {self.destination_directory}")
+        # Assuming create_nodes is a function that processes the documents and creates nodes
         try:
             nodes = create_nodes()
+            
             logger.info(f"Created {len(nodes)} nodes from documents")
             return nodes
         except Exception as e:
-            logger.error(f"Error processing documents: {str(e)}")
+            log_error(
+                Error(
+                    module="indexing_pipeline",
+                    code=101,
+                    description=f"Error processing documents: {str(e)}",
+                    excpetion=e
+                ),
+                Severity.ERROR
+            )
             return None
 
     def upload_to_weaviate(self, nodes):
@@ -94,10 +122,19 @@ class IndexingPipeline:
             List of IDs for the uploaded nodes, or None if failed
         """
         if not nodes:
-            logger.error("No nodes to upload")
+            log_error(
+                Error(
+                    module="indexing_pipeline",
+                    code=102,
+                    description="No nodes to upload to Weaviate",
+                    excpetion=Exception("No nodes to upload to Weaviate")
+                ),
+                Severity.WARN
+            )
             return None
         
-        logger.info(f"Uploading {len(nodes)} nodes to Weaviate collection '{self.collection_name}'")
+        
+        logger.info(f"Uploading {len(nodes)} nodes to Weaviate")
         try:
             client = create_weaviate_client(
                 host=self.instance_config.get("host"),
@@ -108,23 +145,37 @@ class IndexingPipeline:
             # Create collection if it doesn't exist
             create_llamaindex_weaviate_collection(client, self.collection_name)
             
+            logger.info(f"Collection '{self.collection_name}' created or already exists")
+            
             # Upload nodes
             ids = upload_data_to_weaviate(client, nodes, self.collection_name)
             
+            logger.info(f"Uploaded {len(ids)} nodes to Weaviate successfully")
+            
             # Close client connection
             client.close()
+            logger.info("Weaviate client connection closed successfully")   
             
-            logger.info(f"Successfully uploaded {len(ids)} nodes to Weaviate")
+            
             return ids
         except Exception as e:
-            logger.error(f"Error uploading to Weaviate: {str(e)}")
+            log_error(
+                Error(
+                    module="indexing_pipeline",
+                    code=103,
+                    description=f"Error uploading to Weaviate: {str(e)}",
+                    excpetion=e
+                ),
+                Severity.ERROR
+            )
             return None
 
     def cleanup(self):
         """
         Clean up all contents of the destination directory.
         """
-        logger.info(f"Cleaning up all contents in {self.destination_directory}")
+        logger.info(f"Cleaning up files in {self.destination_directory}")
+        
         try:
             # Remove all files and directories in the destination directory
             for item in os.listdir(self.destination_directory):
@@ -133,10 +184,19 @@ class IndexingPipeline:
                     shutil.rmtree(path)
                 else:
                     os.remove(path)
-                logger.info(f"Removed {path}")
+                
+            logger.info(f"Cleaned up files in {self.destination_directory} successfully")
             return True
         except Exception as e:
-            logger.error(f"Error during cleanup: {str(e)}")
+            log_error(
+                Error(
+                    module="indexing_pipeline",
+                    code=104,
+                    description=f"Error cleaning up files: {str(e)}",
+                    excpetion=e
+                ),
+                Severity.ERROR
+            )
             return False
 
     def run(self):
@@ -146,28 +206,62 @@ class IndexingPipeline:
         Returns:
             bool: True if successful, False otherwise
         """
+        
         logger.info("Starting indexing pipeline")
         
         # Step 1: Fetch documents
         if not self.fetch_documents():
-            logger.error("Failed to fetch documents. Stopping pipeline.")
+            log_error(
+                Error(
+                    module="indexing_pipeline",
+                    code=105,
+                    description="Failed to fetch documents. Stopping pipeline.",
+                    excpetion=Exception("Failed to fetch documents. Stopping pipeline.")
+                ),
+                Severity.ERROR
+            )
             return False
         
         # Step 2: Process documents
         nodes = self.process_documents()
         if nodes is None:
-            logger.error("Failed to process documents. Stopping pipeline.")
+            log_error(
+                Error(
+                    module="indexing_pipeline",
+                    code=106,
+                    description="Failed to process documents. Stopping pipeline.",
+                    excpetion=Exception("Failed to process documents. Stopping pipeline.")
+                ),
+                Severity.ERROR
+            )
             return False
         
         # Step 3: Upload to Weaviate
         ids = self.upload_to_weaviate(nodes)
         if ids is None:
-            logger.error("Failed to upload to Weaviate. Stopping pipeline.")
+            log_error(
+                Error(
+                    module="indexing_pipeline",
+                    code=107,
+                    description="Failed to upload to Weaviate. Stopping pipeline.",
+                    excpetion=Exception("Failed to upload to Weaviate. Stopping pipeline.")
+                ),
+                Severity.ERROR
+            )
             return False
         
         # Step 4: Cleanup
         if not self.cleanup():
-            logger.warning("Failed to clean up files, but indexing was successful.")
+            log_error(
+                Error(
+                    module="indexing_pipeline",
+                    code=108,
+                    description="Failed to clean up files. Some files may remain.",
+                    excpetion=Exception("Failed to clean up files. Some files may remain.")
+                ),
+                Severity.WARN
+            )
+        
         
         logger.info("Indexing pipeline completed successfully")
         return True
@@ -186,9 +280,18 @@ def main():
     
     success = pipeline.run()
     if success:
+        
         logger.info("Pipeline executed successfully")
     else:
-        logger.error("Pipeline execution failed")
+        log_error(
+            Error(
+                module="indexing_pipeline",
+                code=109,
+                description="Pipeline execution failed",
+                excpetion=Exception("Pipeline execution failed")
+            ),
+            Severity.ERROR
+        )
     
     return success
 
