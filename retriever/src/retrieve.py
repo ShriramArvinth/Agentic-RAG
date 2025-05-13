@@ -23,6 +23,12 @@ from error_logger import (
     log_error
 )
 
+logger = logging.getLogger(__name__)
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(levelname)s - %(message)s"
+)
+
 weaviate_client = None
 
 def create_weaviate_client():
@@ -39,16 +45,8 @@ def create_weaviate_client():
         )
     )
 
-    log_error(
-        Error(
-            module="retrieve_weaviate_client_connection",
-            code=100,
-            description=f"Connected to Weaviate instance at {config['instance_config']['host']}:{config['instance_config']['port']}",
-            excpetion=Exception("No exception")
-        ),
-        Severity.INFO
-    )
-
+    l
+    logger.info(f"Connected to Weaviate instance at {config['instance_config']['host']}:{config['instance_config']['port']}")
     return client
 
 @asynccontextmanager
@@ -61,17 +59,8 @@ async def lifespan(app: FastAPI):
 
     if weaviate_client:
         weaviate_client.close()
-
-        log_error(
-            Error(
-                module="retrieve_lifespan",
-                code=101,
-                description="Closed Weaviate client connection",
-                excpetion=Exception("No exception")
-            ),
-            Severity.INFO
-        )
-
+        logger.info("Weaviate client connection closed")
+        
 app = FastAPI(
     title="Document Retriever API", 
     description="API for retrieving relevant document chunks based on queries",
@@ -94,7 +83,7 @@ def get_retriever(top_k, embedding_model) -> VectorIndexRetriever:
         log_error(
                 Error(
                     module="retrieve_get_retriever",
-                    code=102,
+                    code=100,
                     description="Weaviate client not initialized",
                     excpetion=Exception("Weaviate client not initialized")
                 ),
@@ -114,7 +103,7 @@ def get_retriever(top_k, embedding_model) -> VectorIndexRetriever:
         log_error(
             Error(
                 module="retrieve_error_creating_retriever",
-                code=103,
+                code=101,
                 description=f"Error creating retriever: {str(e)}",
                 excpetion=e
             ),
@@ -137,7 +126,7 @@ async def retrieve_chunks(request: QueryRequest):
         log_error(
             Error(
                 module="retrieve_error_retrieving_chunks",
-                code=104,
+                code=102,
                 description=f"Retrieval error: {str(e)}",
                 excpetion=e
             ),
