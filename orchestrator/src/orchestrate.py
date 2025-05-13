@@ -20,6 +20,11 @@ from error_logger import (
     Severity,
     log_error
 )
+logger=logging.getLogger(__name__)
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(levelname)s - %(message)s"
+)
 
 @dataclass
 class message_item:
@@ -41,15 +46,8 @@ def retriever_service(state: State):
             query = state["messages"][-1].content["query"]
             retriever_url = os.getenv("RETRIEVER_URL")
 
-            log_error(
-                Error(
-                    module="orchestrator",
-                    code=100,
-                    description=f"Connected to Retriever service at {retriever_url}",
-                    excpetion=Exception("No exception")
-                ),
-                Severity.INFO
-            )
+            
+            logger.info(f"Connected to Retriever service at {retriever_url}")
             
             retry_count = 0
             last_exception = None
@@ -87,12 +85,13 @@ def retriever_service(state: State):
                         print(f"Retry {retry_count}/{max_retries} for retriever service after error: {str(e)}")
                         time.sleep(retry_delay)
                         retry_delay *= 2
+                    
                     else:
                         break
             log_error(
                 Error(
                     module="orchestrator",
-                    code=101,
+                    code=100,
                     description=f"Retriever service failed after {max_retries} retries: {str(last_exception)}",
                     excpetion=last_exception
                 ),
@@ -103,6 +102,7 @@ def retriever_service(state: State):
         
         else:
             error_message = f"Retriever service expects user_input, but received {state['messages'][-1].type}."
+            
             
             raise ValueError(error_message)
 
@@ -133,7 +133,7 @@ def prompt_constructor_service(state: State):
             log_error(
                 Error(
                     module="orchestrator",
-                    code=102,
+                    code=101,
                     description=error_message,
                     excpetion=Exception(error_message)
                 ),
@@ -147,7 +147,7 @@ def prompt_constructor_service(state: State):
             if not user_input_message:
                  
                  raise ValueError("User input query not found in state.") # Raise error if not found
-                 
+                
             
             question = user_input_message.content["query"]
 
@@ -171,7 +171,7 @@ def prompt_constructor_service(state: State):
         log_error(
             Error(
                 module="orchestrator",
-                code=103,
+                code=102,
                 description=error_message,
                 excpetion=e
             ),
@@ -200,7 +200,7 @@ def answer_service(state: State):
             log_error(
                 Error(
                     module="orchestrator",
-                    code=104,
+                    code=103,
                     description=error_message,
                     excpetion=Exception(error_message)
                 ),
@@ -250,7 +250,7 @@ def answer_service(state: State):
             log_error(
                 Error(
                     module="orchestrator",
-                    code=105,
+                    code=104,
                     description=error_message,
                     excpetion=last_exception
                 ),
@@ -268,7 +268,7 @@ def answer_service(state: State):
         log_error(
             Error(
                 module="orchestrator",
-                code=106,
+                code=105,
                 description=error_message,
                 excpetion=e
             ),
