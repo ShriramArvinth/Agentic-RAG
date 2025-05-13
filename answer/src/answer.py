@@ -22,7 +22,11 @@ from error_logger import (
 )
 
 
-
+logger=logging.getLogger(__name__)
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(levelname)s - %(message)s"
+)
 # Hardcoded constants
 MAX_TOKENS = 1024
 
@@ -116,17 +120,9 @@ async def answer_question(request: QuestionRequest) -> Dict[str, str]:
         )
         
         answer = response.content[0].text
-        log_error (
-            Error(
-                module="answer",
-                code=101,
-                description="Answer generated successfully.",
-                excpetion=Exception("Answer generated successfully.")
-            ),
-            Severity.INFO
-        )
         
         
+        logger.info(f"Answer generated successfully: {answer}")
         return {"answer": answer}
     
     except HTTPException as http_exc: # Re-raise HTTP exceptions
@@ -135,7 +131,7 @@ async def answer_question(request: QuestionRequest) -> Dict[str, str]:
         log_error(
             Error(
                 module="answer",
-                code=102,
+                code=101,
                 description=f"Error generating answer: {str(e)}",
                 excpetion=e
             ),
