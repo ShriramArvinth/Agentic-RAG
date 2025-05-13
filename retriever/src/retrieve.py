@@ -45,7 +45,6 @@ def create_weaviate_client():
         )
     )
 
-    l
     logger.info(f"Connected to Weaviate instance at {config['instance_config']['host']}:{config['instance_config']['port']}")
     return client
 
