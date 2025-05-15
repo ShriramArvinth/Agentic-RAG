@@ -1,3 +1,4 @@
+import traceback
 import uvicorn
 from fastapi import FastAPI
 from fastapi.responses import JSONResponse
@@ -5,7 +6,7 @@ from pydantic import BaseModel
 from contextlib import asynccontextmanager
 from langgraph.graph import StateGraph, START, END
 
-from orchestrate import retriever_service, answer_service, prompt_constructor_service, State, message_item
+from query_enrichment_rag import retriever_service, answer_service, prompt_constructor_service, query_enrichment, State, message_item
 
 compiled_graph = None
 
@@ -15,11 +16,13 @@ async def lifespan(app: FastAPI):
     global compiled_graph
 
     graph_builder = StateGraph(State)
+    graph_builder.add_node("query_enrichment", query_enrichment)
     graph_builder.add_node("retriever_service", retriever_service)
     graph_builder.add_node("prompt_constructor_service", prompt_constructor_service)
     graph_builder.add_node("answer_service", answer_service)
 
-    graph_builder.add_edge(START, "retriever_service")
+    graph_builder.add_edge(START, "query_enrichment")
+    graph_builder.add_edge("query_enrichment", "retriever_service")
     graph_builder.add_edge("retriever_service", "prompt_constructor_service")
     graph_builder.add_edge("prompt_constructor_service", "answer_service")
     graph_builder.add_edge("answer_service", END)
@@ -66,7 +69,7 @@ def get_graph_result(query: str) -> dict:
             raise Exception("Answer service node output not found in the graph's stream.")
 
     except Exception as e:
-        print(f"Error during graph execution stream: {e}")
+        print(traceback.format_exc())
         error_message = {'error': f'Error processing query: {str(e)}'}
         return error_message
 

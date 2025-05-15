@@ -8,23 +8,10 @@ from dotenv import load_dotenv
 import os
 import requests.exceptions
 import json
-import logging
-import sys
 from dataclasses import asdict
 from prompt_builder import construct_prompt_dict
 
 load_dotenv()
-
-from error_logger import (
-    Error,
-    Severity,
-    log_error
-)
-logger=logging.getLogger(__name__)
-logging.basicConfig(
-    level=logging.INFO,
-    format="%(levelname)s - %(message)s"
-)
 
 @dataclass
 class message_item:
@@ -45,9 +32,6 @@ def retriever_service(state: State):
         if state["messages"][-1].type == "user_input":
             query = state["messages"][-1].content["query"]
             retriever_url = os.getenv("RETRIEVER_URL")
-
-            
-            logger.info(f"Connected to Retriever service at {retriever_url}")
             
             retry_count = 0
             last_exception = None
@@ -77,7 +61,6 @@ def retriever_service(state: State):
                             )
                         ]
                     }
-                
                 except (requests.exceptions.RequestException, json.JSONDecodeError) as e:
                     last_exception = e
                     retry_count += 1
@@ -85,25 +68,15 @@ def retriever_service(state: State):
                         print(f"Retry {retry_count}/{max_retries} for retriever service after error: {str(e)}")
                         time.sleep(retry_delay)
                         retry_delay *= 2
-                    
                     else:
                         break
-            log_error(
-                Error(
-                    module="orchestrator",
-                    code=100,
-                    description=f"Retriever service failed after {max_retries} retries: {str(last_exception)}",
-                    excpetion=last_exception
-                ),
-                Severity.ERROR
-            )
+            
             # All retries failed
             raise ValueError(f"Retriever service failed after {max_retries} retries: {str(last_exception)}")
         
         else:
             error_message = f"Retriever service expects user_input, but received {state['messages'][-1].type}."
-            
-            
+            print(error_message)
             raise ValueError(error_message)
 
     except Exception as e: 
@@ -130,25 +103,13 @@ def prompt_constructor_service(state: State):
         last_node_output = state["messages"][-1]
 
         if last_node_output.type == "retriever_error":
-            log_error(
-                Error(
-                    module="orchestrator",
-                    code=101,
-                    description=error_message,
-                    excpetion=Exception(error_message)
-                ),
-                Severity.ERROR
-            )
             raise ValueError(f"Failed due to retriever service error: {last_node_output.content.get('error')}")
-            
+
         elif last_node_output.type == "retriever_response":
             chunks = last_node_output.content["chunks"]
             user_input_message = state["messages"][0] if state["messages"][0].type == "user_input" else None
             if not user_input_message:
-                 
                  raise ValueError("User input query not found in state.") # Raise error if not found
-                
-            
             question = user_input_message.content["query"]
 
             prompt_dict = construct_prompt_dict(question, chunks)
@@ -168,15 +129,6 @@ def prompt_constructor_service(state: State):
 
     except Exception as e:
         error_message = f"An error occurred during prompt construction: {str(e)}"
-        log_error(
-            Error(
-                module="orchestrator",
-                code=102,
-                description=error_message,
-                excpetion=e
-            ),
-            Severity.ERROR
-        )
         print(error_message)
         return {
             "messages": [
@@ -197,16 +149,6 @@ def answer_service(state: State):
         last_node_output = state["messages"][-1]
 
         if last_node_output.type == "prompt_construction_error":
-            log_error(
-                Error(
-                    module="orchestrator",
-                    code=103,
-                    description=error_message,
-                    excpetion=Exception(error_message)
-                ),
-                Severity.ERROR
-            )
-            
             raise ValueError(f"Failed due to prompt construction error: {last_node_output.content.get('error')}")
 
         elif last_node_output.type == "prompt_constructed":
@@ -247,33 +189,14 @@ def answer_service(state: State):
                         retry_delay *= 2
                     else:
                         break
-            log_error(
-                Error(
-                    module="orchestrator",
-                    code=104,
-                    description=error_message,
-                    excpetion=last_exception
-                ),
-                Severity.ERROR
-            )
             
             raise ValueError(f"Answer service failed after {max_retries} retries: {str(last_exception)}")
 
         else:
-            
             raise ValueError(f"Unexpected message type before answer service: {last_node_output.type}")
 
     except Exception as e:
         error_message = f"An error occurred during answer generation: {str(e)}"
-        log_error(
-            Error(
-                module="orchestrator",
-                code=105,
-                description=error_message,
-                excpetion=e
-            ),
-            Severity.ERROR
-        )
         print(error_message) 
         return {
             "messages": [
