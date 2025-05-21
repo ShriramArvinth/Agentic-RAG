@@ -6,7 +6,7 @@ from pydantic import BaseModel
 from contextlib import asynccontextmanager
 from langgraph.graph import StateGraph, START, END
 
-from query_enrichment_rag import retriever_service, answer_service, prompt_constructor_service, query_enrichment, State, message_item
+from query_enrichment_hyde_rag import retriever_service, answer_service, prompt_constructor_service, hypothetical_document_embeddings, query_enrichment, combine_hyde_and_enriched_query, State, message_item
 
 compiled_graph = None
 
@@ -16,13 +16,18 @@ async def lifespan(app: FastAPI):
     global compiled_graph
 
     graph_builder = StateGraph(State)
+    graph_builder.add_node("hypothetical_document_embeddings", hypothetical_document_embeddings)
     graph_builder.add_node("query_enrichment", query_enrichment)
+    graph_builder.add_node("combine_hyde_and_enriched_query", combine_hyde_and_enriched_query)
     graph_builder.add_node("retriever_service", retriever_service)
     graph_builder.add_node("prompt_constructor_service", prompt_constructor_service)
     graph_builder.add_node("answer_service", answer_service)
 
+    graph_builder.add_edge(START, "hypothetical_document_embeddings")
     graph_builder.add_edge(START, "query_enrichment")
-    graph_builder.add_edge("query_enrichment", "retriever_service")
+    graph_builder.add_edge("hypothetical_document_embeddings", "combine_hyde_and_enriched_query")
+    graph_builder.add_edge("query_enrichment", "combine_hyde_and_enriched_query")
+    graph_builder.add_edge("combine_hyde_and_enriched_query", "retriever_service")
     graph_builder.add_edge("retriever_service", "prompt_constructor_service")
     graph_builder.add_edge("prompt_constructor_service", "answer_service")
     graph_builder.add_edge("answer_service", END)
@@ -38,57 +43,80 @@ app = FastAPI(lifespan=lifespan)
 class QuestionRequest(BaseModel):
     query: str
 
-# run the graph
+class FinalOutputError(Exception):
+    """Custom exception for issues with the final output structure or content."""
+    pass
+
 def get_graph_result(query: str) -> dict:
-
     try:
-        found_answer_service = False
-        for step_output in compiled_graph.stream(
-                input = {
-                    "messages": [
-                        message_item(
-                            type="user_input",
-                            content={
-                                "query": query,  # Keep as "query" internally to match orchestrate.py
-                            }
-                        )
-                    ]
-                },
-                stream_mode="updates"
-            ):
-            if "answer_service" in step_output:
-                found_answer_service = True 
-                node_result = step_output["answer_service"]
-                message: message_item = node_result["messages"][-1]
-                if message.type == "answer_error":
-                    raise Exception(f"Answer service did not produce a result: {message.content['error']}")
-                message_dict = message.to_dict()
-                return message_dict
+        graph_input = {
+            "messages": [
+                message_item(
+                    type="user_input",
+                    content={"query": query}
+                )
+            ]
+        }
 
-        if not found_answer_service:
-            raise Exception("Answer service node output not found in the graph's stream.")
+        final_graph_state = compiled_graph.invoke(input=graph_input)
+
+        messages = final_graph_state["messages"]
+
+        # handle all possible exception cases for the final answer
+        if not isinstance(messages, list):
+            raise FinalOutputError("The value for 'messages' in final graph state is not a list.")
+        if not messages:
+            raise FinalOutputError("The 'messages' list in the final graph state is empty.")
+        last_message = messages[-1]
+        if not hasattr(last_message, 'type'):
+            raise FinalOutputError("The last message in 'messages' does not have a 'type' attribute.")
+        if last_message.type != "answer_response":
+            raise FinalOutputError(
+                f"Expected 'answer_response' from the last message, but received type '{last_message.type}'."
+            )
+        if not hasattr(last_message, 'content'):
+            raise FinalOutputError("The last message in 'messages' does not have a 'content' attribute.")
+        if not isinstance(last_message.content, dict):
+            raise FinalOutputError("The 'content' of the last message is not a dictionary.")
+        if "answer" not in last_message.content:
+            raise FinalOutputError(
+                "The content of the 'answer_response' message is missing the 'answer' key."
+            )
+
+        return last_message.to_dict() if hasattr(last_message, 'to_dict') else last_message
+
+    except FinalOutputError as foe:
+        print("Error validating final graph output:")
+        print(traceback.format_exc())
+        return {'error': f'Graph result validation failed: {str(foe)}'}
 
     except Exception as e:
+        print("An unhandled exception occurred during graph execution or result processing:")
         print(traceback.format_exc())
-        error_message = {'error': f'Error processing query: {str(e)}'}
-        return error_message
+        return {'error': f'Graph execution failed'}
 
 @app.post("/query")
-async def query_endpoint(request: QuestionRequest): 
+async def query_endpoint(request: QuestionRequest):
+    result = get_graph_result(request.query)
 
-    try:
-        result = get_graph_result(request.query)
+    if not isinstance(result, dict):
+        print(f"critical: get_graph_result did not return a dictionary. received type: {type(result)}")
+        return JSONResponse(
+            content={'error': 'internal server error: unexpected response format from processing layer.'},
+            status_code=500
+        )
 
-        if isinstance(result, dict) and 'error' in result:
-            status_code = 500
-            return JSONResponse(content=result, status_code=status_code)
-        else:
-            return result["content"]
+    if 'error' in result:
+        return JSONResponse(content=result, status_code=500)  
 
-    except Exception as e:
-        # Handle unexpected exceptions even though there should be none as everything is already handled in get_graph_result
-        error_message = {'error': f'Unexpected error occurred: {str(e)}'}
-        return JSONResponse(content=error_message, status_code=500)
+    if 'content' not in result:
+        print(f"ERROR: Successful result from get_graph_result is missing 'content' key. Result: {result}")
+        return JSONResponse(
+            content={'error': 'Internal server error: Malformed successful response from processing layer.'},
+            status_code=500
+        )
+
+    return result['content']
 
 
 if __name__ == "__main__":

@@ -7,5 +7,5 @@
     "bucket_name": "ai_chat_tes_resources",
     "folder_name": "tes/wld/knowledge.txt",
     "destination_directory": "../datasource/",
-    "collection_name": "Weight_loss_drugs_test_1"
+    "collection_name": "Weight_loss_drugs_test"
 }

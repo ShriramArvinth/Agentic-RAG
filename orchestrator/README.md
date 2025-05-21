@@ -1,3 +1,5 @@
+### Basic RAG
+
 For creating the graph, all the specific nodes are defined inside `{rag type}_rag.py`. The messages between the states are defined in the following format:
 
 First of all, some nodes are common to most RAG strategies. These are:
@@ -6,8 +8,8 @@ First of all, some nodes are common to most RAG strategies. These are:
 - Answer (synthesizes the final answer)
 
 All messages are stored in a list. Each item in this list (message) would have the following structure:
-    - type
-    - content
+- type
+- content
 
 This structure is flexible enough that any node can indicate its type and its content, and therefore any node in the graph can find out- "to which of the other nodes does a particular message in the messages list belong to" by reading the `type` field. And each node can define thier own output schema in the `content` field. Since each node has their own output schema, the next node (as per the control flow) is the only node that knows this schema- and we can avoid confusions by making the output schema unique for each node. 
 
@@ -28,3 +30,7 @@ The retriever node's output will always be in this format:
 ```
 
 And finally, `serve_graph.py` will import the nodes from one of the files, define the graph and serve it.
+
+### Query enrichment + HYDE RAG
+
+Here, we run 2 nodes (query enrichment, hypoetical embeddings) nodes in parallel, and store their results in a separate key called `retriever_results` inside the global graph state. This new key will only serve the purpose of collecting the results from the retriever and pass it to the next node.
