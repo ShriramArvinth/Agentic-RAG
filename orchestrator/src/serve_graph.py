@@ -5,6 +5,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 from contextlib import asynccontextmanager
 from langgraph.graph import StateGraph, START, END
+from error_logger import Error, Severity, log_error
 
 from query_enrichment_hyde_rag import retriever_service, answer_service, prompt_constructor_service, hypothetical_document_embeddings, query_enrichment, combine_hyde_and_enriched_query, State, message_item
 
@@ -100,13 +101,21 @@ def get_graph_result(query: str) -> dict:
         }
 
     except FinalOutputError as foe:
-        print("Error validating final graph output:")
-        print(traceback.format_exc())
+        log_error(Error(
+            module="serve_graph",
+            code=2001,
+            description=f"Error validating final graph output: {str(foe)}",
+            excpetion=foe
+        ), Severity.ERROR)
         return {'error': f'Graph result validation failed: {str(foe)}'}
 
     except Exception as e:
-        print("An unhandled exception occurred during graph execution or result processing:")
-        print(traceback.format_exc())
+        log_error(Error(
+            module="serve_graph",
+            code=2002,
+            description=f"An unhandled exception occurred during graph execution or result processing",
+            excpetion=e
+        ), Severity.ERROR)
         return {'error': f'Graph execution failed'}
 
 @app.post("/query")
@@ -114,7 +123,12 @@ async def query_endpoint(request: QuestionRequest):
     result = get_graph_result(request.query)
 
     if not isinstance(result, dict):
-        print(f"critical: get_graph_result did not return a dictionary. received type: {type(result)}")
+        log_error(Error(
+            module="serve_graph",
+            code=2003,
+            description=f"get_graph_result did not return a dictionary. received type: {type(result)}",
+            excpetion=TypeError(f"Expected dict but got {type(result)}")
+        ), Severity.CRITICAL)
         return JSONResponse(
             content={'error': 'internal server error: unexpected response format from processing layer.'},
             status_code=500

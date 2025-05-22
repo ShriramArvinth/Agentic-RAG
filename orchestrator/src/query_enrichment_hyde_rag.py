@@ -12,6 +12,7 @@ from anthropic import Anthropic
 from textwrap import dedent
 from dataclasses import asdict
 from prompt_builder import construct_prompt_dict
+from error_logger import log_error, Severity, Error
 
 load_dotenv()
 
@@ -101,7 +102,12 @@ def hypothetical_document_embeddings(state: State):
         }
 
     except Exception as e:
-        print(f"An error occurred during hypothetical document embeddings: {str(e)}")
+        log_error(Error(
+            module="query_enrichment_hyde_rag",
+            code=1001,
+            description=f"An error occurred during hypothetical document embeddings: {str(e)}",
+            excpetion=e
+        ), Severity.ERROR)
         raise e
 
 def query_enrichment(state: State):
@@ -181,7 +187,12 @@ def query_enrichment(state: State):
         }
 
     except Exception as e:
-        print(f"An error occurred during query enrichment: {str(e)}")
+        log_error(Error(
+            module="query_enrichment_hyde_rag",
+            code=1002,
+            description=f"An error occurred during query enrichment: {str(e)}",
+            excpetion=e
+        ), Severity.ERROR)
         raise e
 
 def combine_hyde_and_enriched_query(state: State):
@@ -226,7 +237,12 @@ def combine_hyde_and_enriched_query(state: State):
             ]
         }
     except Exception as e:
-        print(f"An error occurred during combining HYDE and enriched queries: {str(e)}")
+        log_error(Error(
+            module="query_enrichment_hyde_rag",
+            code=1003,
+            description=f"An error occurred during combining HYDE and enriched queries: {str(e)}",
+            excpetion=e
+        ), Severity.ERROR)
         raise e
 
 def retriever_service(state: State):
@@ -240,7 +256,12 @@ def retriever_service(state: State):
 
         # make sure that the query modification was successful
         if "combined_query" not in state["messages"][-1].content:
-            print(f"Expected key 'combined_query', but found keys: {list(state['messages'][-1].content.keys())}")
+            log_error(Error(
+                module="query_enrichment_hyde_rag",
+                code=1004,
+                description=f"Expected key 'combined_query', but found keys: {list(state['messages'][-1].content.keys())}",
+                excpetion=KeyError("combined_query")
+            ), Severity.ERROR)
             raise KeyError("combined_query")
 
         query = state["messages"][-1].content["combined_query"]
@@ -277,7 +298,12 @@ def retriever_service(state: State):
                 last_exception = e
                 retry_count += 1
                 if retry_count < max_retries:
-                    print(f"Retry {retry_count}/{max_retries} for retriever service after error: {str(e)}")
+                    log_error(Error(
+                        module="query_enrichment_hyde_rag",
+                        code=1005,
+                        description=f"Retry {retry_count}/{max_retries} for retriever service after error: {str(e)}",
+                        excpetion=e
+                    ), Severity.WARN)
                     time.sleep(retry_delay)
                     retry_delay *= 2
                 else:
@@ -287,7 +313,12 @@ def retriever_service(state: State):
         raise RetryFailureError(f"Retriever service failed after {max_retries} retries: {str(last_exception)}")
     
     except Exception as e: 
-        print(f"An error occured in the retriever service.")
+        log_error(Error(
+            module="query_enrichment_hyde_rag",
+            code=1006,
+            description=f"An error occurred in the retriever service: {str(e)}",
+            excpetion=e
+        ), Severity.ERROR)
         raise e
 
 def prompt_constructor_service(state: State):
@@ -316,7 +347,12 @@ def prompt_constructor_service(state: State):
         }
 
     except Exception as e:
-        print(f"An error occurred during prompt construction: {str(e)}")
+        log_error(Error(
+            module="query_enrichment_hyde_rag",
+            code=1007,
+            description=f"An error occurred during prompt construction: {str(e)}",
+            excpetion=e
+        ), Severity.ERROR)
         raise e
 
 def answer_service(state: State):
@@ -366,7 +402,12 @@ def answer_service(state: State):
                 last_exception = e
                 retry_count += 1
                 if retry_count < max_retries:
-                    print(f"Retry {retry_count}/{max_retries} for answer service after error: {str(e)}")
+                    log_error(Error(
+                        module="query_enrichment_hyde_rag",
+                        code=1008,
+                        description=f"Retry {retry_count}/{max_retries} for answer service after error: {str(e)}",
+                        excpetion=e
+                    ), Severity.WARN)
                     time.sleep(retry_delay)
                     retry_delay *= 2  
                 else:
@@ -375,5 +416,10 @@ def answer_service(state: State):
         raise ValueError(f"Answer service failed after {max_retries} retries: {str(last_exception)}")
 
     except Exception as e:
-        print(f"An error occurred in the answer service.") 
-        raise e 
+        log_error(Error(
+            module="query_enrichment_hyde_rag",
+            code=1009,
+            description=f"An error occurred in the answer service: {str(e)}",
+            excpetion=e
+        ), Severity.ERROR)
+        raise e
