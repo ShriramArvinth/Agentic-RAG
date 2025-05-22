@@ -67,9 +67,8 @@ def get_graph_result(query: str) -> dict:
             raise FinalOutputError("The value for 'messages' in final graph state is not a list.")
         if not messages:
             raise FinalOutputError("The 'messages' list in the final graph state is empty.")
+
         last_message = messages[-1]
-        if not hasattr(last_message, 'type'):
-            raise FinalOutputError("The last message in 'messages' does not have a 'type' attribute.")
         if last_message.type != "answer_response":
             raise FinalOutputError(
                 f"Expected 'answer_response' from the last message, but received type '{last_message.type}'."
@@ -83,7 +82,22 @@ def get_graph_result(query: str) -> dict:
                 "The content of the 'answer_response' message is missing the 'answer' key."
             )
 
-        return last_message.to_dict() if hasattr(last_message, 'to_dict') else last_message
+        answer = last_message.to_dict()
+
+        # get the retrieved chunks
+        retrieved_chunks = next(
+            (message.to_dict() for message in messages if message.type == "retriever_response"),
+            None
+        )
+        if retrieved_chunks is None:
+            raise FinalOutputError(
+                f"No 'retriever_response' message found in the final graph state. Available message types: {[msg.type for msg in messages]}"
+            )
+          
+        return {
+           "answer": answer,
+           "retrieved_chunks": retrieved_chunks,
+        }
 
     except FinalOutputError as foe:
         print("Error validating final graph output:")
@@ -109,14 +123,11 @@ async def query_endpoint(request: QuestionRequest):
     if 'error' in result:
         return JSONResponse(content=result, status_code=500)  
 
-    if 'content' not in result:
-        print(f"ERROR: Successful result from get_graph_result is missing 'content' key. Result: {result}")
-        return JSONResponse(
-            content={'error': 'Internal server error: Malformed successful response from processing layer.'},
-            status_code=500
-        )
 
-    return result['content']
+    return {
+        "answer": result["answer"]["content"]["answer"],
+        "retriever": result["retrieved_chunks"]["content"]["chunks"]
+    }
 
 
 if __name__ == "__main__":

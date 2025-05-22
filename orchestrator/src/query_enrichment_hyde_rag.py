@@ -8,6 +8,8 @@ from dotenv import load_dotenv
 import os
 import requests.exceptions
 import json
+from anthropic import Anthropic
+from textwrap import dedent
 from dataclasses import asdict
 from prompt_builder import construct_prompt_dict
 
@@ -16,35 +18,6 @@ load_dotenv()
 # define custom exception classes
 class RetryFailureError(Exception):
     """Custom exception for retry failures."""
-
-@dataclass
-class message_item:
-    type: str
-    content: dict[str, str]
-
-    def to_dict(self):
-        return asdict(self)
-
-class State(TypedDict): 
-    messages: Annotated[list[message_item], add]
-    retriever_results: Annotated[list[message_item], add]
-
-import time
-from typing import Annotated
-import requests
-from dataclasses import dataclass
-from typing_extensions import TypedDict
-from operator import add
-from dotenv import load_dotenv 
-import os
-import requests.exceptions
-import json
-from anthropic import Anthropic
-from textwrap import dedent
-from dataclasses import asdict
-from prompt_builder import construct_prompt_dict
-
-load_dotenv()
 
 @dataclass
 class message_item:
@@ -130,17 +103,6 @@ def hypothetical_document_embeddings(state: State):
     except Exception as e:
         print(f"An error occurred during hypothetical document embeddings: {str(e)}")
         raise e
-        # print(traceback.format_exc())
-        # return {
-            # "messages": [
-                # message_item(
-                    # type="hypothetical_document_embeddings_error",
-                    # content={
-                        # "error": error_message,
-                    # }
-                # )
-            # ]
-        # }
 
 def query_enrichment(state: State):
     try:
@@ -221,17 +183,6 @@ def query_enrichment(state: State):
     except Exception as e:
         print(f"An error occurred during query enrichment: {str(e)}")
         raise e
-        # print(traceback.format_exc())
-        # return {
-            # "messages": [
-                # message_item(
-                    # type="query_enrichment_error",
-                    # content={
-                        # "error": error_message,
-                    # }
-                # )
-            # ]
-        # }
 
 def combine_hyde_and_enriched_query(state: State):
     try:
@@ -277,17 +228,6 @@ def combine_hyde_and_enriched_query(state: State):
     except Exception as e:
         print(f"An error occurred during combining HYDE and enriched queries: {str(e)}")
         raise e
-        # print(traceback.format_exc())
-        # return {
-            # "messages": [
-                # message_item(
-                    # type="hyde_and_query_enrichment_error",
-                    # content={
-                        # "error": error_message,
-                    # }
-                # )
-            # ]
-        # }
 
 def retriever_service(state: State):
     max_retries = 3
@@ -349,16 +289,6 @@ def retriever_service(state: State):
     except Exception as e: 
         print(f"An error occured in the retriever service.")
         raise e
-        # return {
-            # "messages": [
-                # message_item(
-                    # type="retriever_error",
-                    # content={
-                        # "error": f"An error occurred during retriever processing: {str(e)}",
-                    # }
-                # )
-            # ]
-        # }
 
 def prompt_constructor_service(state: State):
     try:
@@ -388,17 +318,6 @@ def prompt_constructor_service(state: State):
     except Exception as e:
         print(f"An error occurred during prompt construction: {str(e)}")
         raise e
-        # print(error_message)
-        # return {
-            # "messages": [
-                # message_item(
-                    # type="prompt_construction_error",
-                    # content={
-                        # "error": error_message,
-                    # }
-                # )
-            # ]
-        # }
 
 def answer_service(state: State):
     max_retries = 3
@@ -458,13 +377,3 @@ def answer_service(state: State):
     except Exception as e:
         print(f"An error occurred in the answer service.") 
         raise e 
-        # return {
-        #     "messages": [
-        #         message_item(
-        #             type="answer_error",
-        #             content={
-        #                 "error": f"An error occurred during answer generation: {str(e)}",
-        #             }
-        #         )
-        #     ]
-        # }
