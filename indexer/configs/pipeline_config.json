@@ -5,7 +5,9 @@
         "grpc_port": 50051
     },
     "bucket_name": "ai_chat_tes_resources",
-    "folder_name": "tes/t1d/knowledge.txt",
+    "folder_name": "tes/epilepsy_and_seizures",
+    "sections_count": 67,
+    "knowledge_type": "articles",
     "destination_directory": "../datasource/",
-    "collection_name": "Type_1_Diabetes_test"
+    "collection_name": "Epilepsy_and_seizures_test"
 }

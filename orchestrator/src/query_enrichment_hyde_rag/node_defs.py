@@ -263,6 +263,9 @@ def retriever_service(state: State):
         collection_name_mapping = {
             "wld": "Weight_loss_drugs_test",
             "t1d": "Type_1_Diabetes_test",
+            "epilepsy_and_seizures": "Epilepsy_and_seizures_test",
+            "hiv_aids": "Hiv_aids_test",
+            "breast_cancer": "Breast_cancer_test",
         }
 
         retry_count = 0
