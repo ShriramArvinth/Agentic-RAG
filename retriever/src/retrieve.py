@@ -76,7 +76,7 @@ class QueryResponse(BaseModel):
     chunks: List[str]
     query: str
 
-def get_retriever(top_k, embedding_model) -> VectorIndexRetriever:
+def get_retriever(top_k: int, embedding_model: str, collection_name: str) -> VectorIndexRetriever:
     
     if weaviate_client is None:
         log_error(
@@ -91,7 +91,7 @@ def get_retriever(top_k, embedding_model) -> VectorIndexRetriever:
         raise HTTPException(status_code=500, detail="Weaviate client not initialized")
     
     try:
-        vector_store = WeaviateVectorStore(weaviate_client=weaviate_client, index_name="Weight_loss_drugs_test")
+        vector_store = WeaviateVectorStore(weaviate_client=weaviate_client, index_name=collection_name)
         retriever: VectorIndexRetriever = VectorStoreIndex.from_vector_store(
             vector_store,
             embed_model=HuggingFaceEmbedding(f'../models/{embedding_model}/')
@@ -113,7 +113,11 @@ def get_retriever(top_k, embedding_model) -> VectorIndexRetriever:
 @app.post("/retrieve", response_model=QueryResponse)
 async def retrieve_chunks(request: QueryRequest):
     try:
-        retriever = get_retriever(top_k=request.top_k, embedding_model=request.embedding_model)
+        retriever = get_retriever(
+            top_k=request.top_k,
+            embedding_model=request.embedding_model,
+            collection_name=request.collection_name
+        )
         nodes = retriever.retrieve(request.query)
         
         # Extract just the text content from each node
