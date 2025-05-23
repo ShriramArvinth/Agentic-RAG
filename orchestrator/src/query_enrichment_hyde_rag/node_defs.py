@@ -11,8 +11,8 @@ import json
 from anthropic import Anthropic
 from textwrap import dedent
 from dataclasses import asdict
-from prompt_builder import construct_prompt_dict
-from error_logger import log_error, Severity, Error
+from src.prompt_builder import construct_prompt_dict
+from src.error_logger import log_error, Severity, Error
 
 load_dotenv()
 
@@ -36,22 +36,16 @@ def hypothetical_document_embeddings(state: State):
     try:
         assert state["messages"][-1].type == "user_input", f"Expected user_input but got: {state['messages'][-1].type}"
         query = state["messages"][-1].content["query"]
+        specialty = state["messages"][-1].content["specialty"]
 
         client = Anthropic(
             api_key=os.getenv("ANTHROPIC_API_KEY"),
         )
 
-        # add in some context about the knowledge base for hypothetical document embeddings
-        medical_kb_base_info = dedent(f"""
-            This knowledge base primarily covers:
-            - **Conditions:** Obesity (types, causes, symptoms, health risks - Type 2 Diabetes, Hypertension, Heart Disease, Stroke, Metabolic Syndrome, Fatty Liver, Cancers, Mental Health, Sexual Health, Fertility, Pregnancy, Asthma, Sleep Apnea, Osteoarthritis, Gout, Kidney Disease, Multiple Sclerosis), Being Overweight.
-            - **Measurements:** Body Mass Index (BMI), Waist-to-Height Ratio.
-            - **Treatments & Strategies:** Lifestyle Management (Diet Therapy, Physical Activity, Behavioral Therapy, Sleep, Stress), Pharmacotherapy (Weight Loss Drugs), Surgical Interventions (Bariatric Surgery), Counseling.
-            - **Weight Loss Drug Types/Mechanisms:** Appetite Suppressants, Metabolic Modulators, Fat Absorption Inhibitors, Thermogenic Agents, GLP-1 Receptor Agonists, GIP Receptor Agonists, Amylin Receptor Agonists, Triple Agonists (GLP-1/GIP/GCG), SGLT-2 Inhibitors.
-            - **Specific Prominent Weight Loss Drugs:** Orlistat, Phentermine, Topiramate, Semaglutide (Wegovy, Ozempic, Rybelsus), Tirzepatide (Mounjaro, Zepbound), Liraglutide (Saxenda), Naltrexone-Bupropion (Contrave), Setmelanotide (Imcivree).
-            - **Drug Considerations:** Side Effects (Gastrointestinal, Headache, Fatigue, Mood, Cardiovascular, Liver/Kidney), Drug Interactions, Contraindications (Pregnancy, Lactation, specific conditions), Long-Term Use, Nutritional Deficiencies, Cost, Insurance Coverage, FDA Approval/Recall.
-            - **Related Factors:** Genetics, Hormones (Leptin, Ghrelin, Insulin, Cortisol, GLP-1, GIP, GCG, Amylin), Sleep Patterns, Environmental Factors, Psychological Factors, Fertility.                                           
-        """)
+        # Read the knowledge base info from the specialty-specific file
+        kb_base_info_path = os.path.join(os.path.dirname(__file__), f"{specialty}_base_info.txt")
+        with open(kb_base_info_path, 'r') as f:
+            medical_kb_base_info = f.read()
 
         hyde_prompt = dedent(f"""
             You are a highly knowledgeable assistant specializing in medical and health-related topics. Your task is to generate a clear, concise, and accurate response to the user's query based on the provided knowledge base.
@@ -114,22 +108,16 @@ def query_enrichment(state: State):
     try:
         assert state["messages"][-1].type == "user_input", f"Expected user_input but got {state['messages'][-1].type}"
         query = state["messages"][-1].content["query"]
+        specialty = state["messages"][-1].content["specialty"]
 
         client = Anthropic(
             api_key=os.getenv("ANTHROPIC_API_KEY"),
         )
 
-        # add in some context about the knowledge base for query enrichment
-        medical_kb_base_info = dedent(f"""
-            This knowledge base primarily covers:
-            - **Conditions:** Obesity (types, causes, symptoms, health risks - Type 2 Diabetes, Hypertension, Heart Disease, Stroke, Metabolic Syndrome, Fatty Liver, Cancers, Mental Health, Sexual Health, Fertility, Pregnancy, Asthma, Sleep Apnea, Osteoarthritis, Gout, Kidney Disease, Multiple Sclerosis), Being Overweight.
-            - **Measurements:** Body Mass Index (BMI), Waist-to-Height Ratio.
-            - **Treatments & Strategies:** Lifestyle Management (Diet Therapy, Physical Activity, Behavioral Therapy, Sleep, Stress), Pharmacotherapy (Weight Loss Drugs), Surgical Interventions (Bariatric Surgery), Counseling.
-            - **Weight Loss Drug Types/Mechanisms:** Appetite Suppressants, Metabolic Modulators, Fat Absorption Inhibitors, Thermogenic Agents, GLP-1 Receptor Agonists, GIP Receptor Agonists, Amylin Receptor Agonists, Triple Agonists (GLP-1/GIP/GCG), SGLT-2 Inhibitors.
-            - **Specific Prominent Weight Loss Drugs:** Orlistat, Phentermine, Topiramate, Semaglutide (Wegovy, Ozempic, Rybelsus), Tirzepatide (Mounjaro, Zepbound), Liraglutide (Saxenda), Naltrexone-Bupropion (Contrave), Setmelanotide (Imcivree).
-            - **Drug Considerations:** Side Effects (Gastrointestinal, Headache, Fatigue, Mood, Cardiovascular, Liver/Kidney), Drug Interactions, Contraindications (Pregnancy, Lactation, specific conditions), Long-Term Use, Nutritional Deficiencies, Cost, Insurance Coverage, FDA Approval/Recall.
-            - **Related Factors:** Genetics, Hormones (Leptin, Ghrelin, Insulin, Cortisol, GLP-1, GIP, GCG, Amylin), Sleep Patterns, Environmental Factors, Psychological Factors, Fertility.                                           
-        """)
+        # Read the knowledge base info from the specialty-specific file
+        kb_base_info_path = os.path.join(os.path.dirname(__file__), f"{specialty}_base_info.txt")
+        with open(kb_base_info_path, 'r') as f:
+            medical_kb_base_info = f.read()
         
         query_enrichment_prompt = dedent(f"""
             You are a medical query enrichment assistant.
@@ -265,7 +253,17 @@ def retriever_service(state: State):
             raise KeyError("combined_query")
 
         query = state["messages"][-1].content["combined_query"]
+        user_input_message = next((msg for msg in state["messages"] if msg.type == "user_input"), None)
+        if not user_input_message:
+            raise ValueError("User input query not found in state.")
+        specialty = user_input_message.content["specialty"]
         retriever_url = os.getenv("RETRIEVER_URL")
+
+        # specialty to collection name mapping
+        collection_name_mapping = {
+            "wld": "Weight_loss_drugs_test",
+            "t1d": "Type_1_Diabetes_test",
+        }
 
         retry_count = 0
         last_exception = None
@@ -279,7 +277,7 @@ def retriever_service(state: State):
                         "query": query,
                         "embedding_model": "pubmedbert-base-embeddings",
                         "top_k": 5,
-                        "collection_name": "Weight_loss_drugs_test"
+                        "collection_name": collection_name_mapping.get(specialty)
                     }, timeout=30
                 )
                 response.raise_for_status()

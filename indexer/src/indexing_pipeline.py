@@ -1,12 +1,12 @@
-from document_fetch import init_import_structure
-# Initialize the module import structure
-init_import_structure()
+import sys
+from pathlib import Path
+sys.path[0] = str(Path(__file__).parent.parent)
+print(sys.path[0])
 
 import os
 import shutil
 import json
 import logging
-from typing import Optional
 import pathlib
 
 

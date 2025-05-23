@@ -30,5 +30,7 @@ orchestrator/.env
 orchestrator/build/*
 orchestrator/src/orchestrator.egg-info/*
 orchestrator/src/__pycache__/
+orchestrator/src/normal_rag/__pycache__/
+orchestrator/src/query_enrichment_hyde_rag/__pycache__/
 orchestrator/.mcp_docker/*
 orchestrator/.vscode/*

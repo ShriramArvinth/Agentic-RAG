@@ -58,7 +58,6 @@ def create_nodes():
         ]
     )
     nodes = pipeline.run(documents = documents) 
-    print(len(nodes))
     return nodes
 
 

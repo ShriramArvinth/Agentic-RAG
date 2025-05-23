@@ -9,7 +9,7 @@ import os
 import requests.exceptions
 import json
 from dataclasses import asdict
-from prompt_builder import construct_prompt_dict
+from src.prompt_builder import construct_prompt_dict
 
 load_dotenv()
 

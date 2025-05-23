@@ -5,7 +5,7 @@
         "grpc_port": 50051
     },
     "bucket_name": "ai_chat_tes_resources",
-    "folder_name": "tes/wld/knowledge.txt",
+    "folder_name": "tes/t1d/knowledge.txt",
     "destination_directory": "../datasource/",
-    "collection_name": "Weight_loss_drugs_test"
+    "collection_name": "Type_1_Diabetes_test"
 }

@@ -7,10 +7,6 @@ from google.cloud.storage import Client, transfer_manager
 import sys
 from pathlib import Path
 
-def init_import_structure():
-    sys.path[0] = str(Path(__file__).parent.parent)
-    print(sys.path[0])
-
 def download_bucket(bucket_name):
 
     try:

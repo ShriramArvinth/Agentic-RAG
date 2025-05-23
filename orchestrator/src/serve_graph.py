@@ -1,3 +1,8 @@
+import sys
+from pathlib import Path
+sys.path[0] = str(Path(__file__).parent.parent)
+print(sys.path[0])
+
 import traceback
 import uvicorn
 from fastapi import FastAPI
@@ -5,9 +10,9 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 from contextlib import asynccontextmanager
 from langgraph.graph import StateGraph, START, END
-from error_logger import Error, Severity, log_error
+from src.error_logger import Error, Severity, log_error
 
-from query_enrichment_hyde_rag import retriever_service, answer_service, prompt_constructor_service, hypothetical_document_embeddings, query_enrichment, combine_hyde_and_enriched_query, State, message_item
+from src.query_enrichment_hyde_rag.node_defs import retriever_service, answer_service, prompt_constructor_service, hypothetical_document_embeddings, query_enrichment, combine_hyde_and_enriched_query, State, message_item
 
 compiled_graph = None
 
@@ -43,18 +48,22 @@ app = FastAPI(lifespan=lifespan)
 
 class QuestionRequest(BaseModel):
     query: str
+    specialty: str
 
 class FinalOutputError(Exception):
     """Custom exception for issues with the final output structure or content."""
     pass
 
-def get_graph_result(query: str) -> dict:
+def get_graph_result(query: str, specialty: str) -> dict:
     try:
         graph_input = {
             "messages": [
                 message_item(
                     type="user_input",
-                    content={"query": query}
+                    content={
+                        "query": query,
+                        "specialty": specialty
+                    }
                 )
             ]
         }
@@ -120,7 +129,10 @@ def get_graph_result(query: str) -> dict:
 
 @app.post("/query")
 async def query_endpoint(request: QuestionRequest):
-    result = get_graph_result(request.query)
+    result = get_graph_result(
+        request.query,
+        request.specialty
+    )
 
     if not isinstance(result, dict):
         log_error(Error(
@@ -146,4 +158,4 @@ async def query_endpoint(request: QuestionRequest):
 
 if __name__ == "__main__":
 
-    uvicorn.run("serve_graph:app", host="0.0.0.0", port=8001, reload=True)
+    uvicorn.run(app, host="0.0.0.0", port=8001)
