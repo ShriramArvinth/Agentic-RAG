@@ -57,8 +57,8 @@ def hypothetical_document_embeddings(state: State):
 
             User Query: "{query}"
 
-            Output in JSON format with keys:
-            "hyde_query":  (string). 
+            Output in proper JSON format with keys:
+            "hyde_query":  (str). 
 
             Do not annotate your response with \'\'\'json or anything else.
         """)
@@ -80,8 +80,11 @@ def hypothetical_document_embeddings(state: State):
         )
 
         try:
-            hyde_query = json.loads(response.content[0].text)["hyde_query"]
+            hyde_query = json.loads(response.content[0].text, strict=False)["hyde_query"]
         except (KeyError, json.JSONDecodeError) as e:
+            print(e)
+            print(e.doc.split('\n')[e.lineno - 1])
+            print("-" * (e.colno - 1) + "^")
             raise ValueError(f"Failed to parse hyde query from response: {str(e)}")
 
         return {
