@@ -16,7 +16,7 @@ from src.error_logger import log_error, Severity, Error
 
 load_dotenv()
 
-# define custom exception classes
+# custom exception class
 class RetryFailureError(Exception):
     """Custom exception for retry failures."""
 
