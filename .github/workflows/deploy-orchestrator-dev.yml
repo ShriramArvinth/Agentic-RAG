@@ -30,6 +30,14 @@ jobs:
       - name: secret-scanning
         uses: trufflesecurity/trufflehog@main
 
+      - name: Create Secrets Directory
+        run: mkdir -p secrets
+
+      - name: Store Service Account Credentials in JSON File
+        env:
+          GCP_AI_PRODUCTS_DEV: ${{ secrets.GCP_AI_PRODUCTS_DEV }}
+        run: |
+          echo "$GCP_AI_PRODUCTS_DEV" > secrets/service_account.json
       - id: 'auth'
         name: 'Authenticate to Google Cloud'
         uses: 'google-github-actions/auth@v2'
