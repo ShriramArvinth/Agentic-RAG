@@ -1,3 +1,5 @@
+.vscode/*
+
 # indexer
 indexer/.venv/
 indexer/secrets/

@@ -1,7 +1,8 @@
 cross functional requirements
 
 - fault tolerence ??
-- error handling - error codes .. with severity - error / critical
+- error handling - error codes .. with severity - error / critical -- proper logging everywhere
+- proper function names and variable names.
 
 indexer runtime parameters 
 ===
@@ -26,3 +27,13 @@ rag strategy
 
 
 --retry in orchestrator
+
+This is production grade code. You'll have to follow all the best practices with proper logging, being product agnostic, and being adaptable and configurable to be able to integrate with any of our existing products.
+
+Therefore, we've decided that this core framework should also have the followups and citation builtin.
+
+make the code configurable with code based configs(gcp) and runtime configs (parameters). Input would consist of query and the knowledge path.
+
+The knowledge path should consist of the product and a subdomain inside the product -- for example: tes/wld, tes/t1d. Using this, the knowledge source should be inferred in gcp, along with required prompts for query enrichment, model used, etc.
+
+The code configuration (hardcoded) should consist of the weaviate instance, other core technical details like the timeout for retry logic, etc.
