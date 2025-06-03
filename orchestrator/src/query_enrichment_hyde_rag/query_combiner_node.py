@@ -48,6 +48,6 @@ def combine_hyde_and_enriched_query(state: State):
             module="query_enrichment_hyde_rag",
             code=1003,
             description=f"An error occurred during combining HYDE and enriched queries: {str(e)}",
-            excpetion=e
+            exception=e
         ), Severity.ERROR)
         raise e

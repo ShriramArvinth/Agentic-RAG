@@ -33,6 +33,6 @@ def prompt_constructor_service(state: State):
             module="query_enrichment_hyde_rag",
             code=1007,
             description=f"An error occurred during prompt construction: {str(e)}",
-            excpetion=e
+            exception=e
         ), Severity.ERROR)
         raise e

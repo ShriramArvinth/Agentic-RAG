@@ -65,7 +65,7 @@ def answer_service(state: State):
                         module="query_enrichment_hyde_rag",
                         code=1008,
                         description=f"Retry {retry_count}/{max_retries} for answer service after error: {str(e)}",
-                        excpetion=e
+                        exception=e
                     ), Severity.WARN)
                     time.sleep(retry_delay)
                     retry_delay *= 2  
@@ -79,6 +79,6 @@ def answer_service(state: State):
             module="query_enrichment_hyde_rag",
             code=1009,
             description=f"An error occurred in the answer service: {str(e)}",
-            excpetion=e
+            exception=e
         ), Severity.ERROR)
         raise e

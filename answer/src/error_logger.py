@@ -5,6 +5,7 @@ import traceback
 from google.cloud import logging as cloud_logging
 from google.oauth2 import service_account
 import os
+from pathlib import Path
 
 logging.basicConfig(level=logging.WARNING)
 
@@ -13,7 +14,7 @@ class Error:
     module: str
     code: int
     description: str
-    excpetion: Exception
+    exception: Exception
 
 class Severity(Enum):
     INFO = 'INFO'
@@ -32,18 +33,15 @@ def log_error(error: Error, severity: Severity):
     elif severity == Severity.CRITICAL:
         logger.setLevel(logging.CRITICAL)
     
-    stack_trace = ''.join(traceback.format_exception(None, error.excpetion, error.excpetion.__traceback__))
+    stack_trace = ''.join(traceback.format_exception(None, error.exception, error.exception.__traceback__))
     log_message = f"module={error.module} code={error.code} description=\"{error.description}\" stack_trace=\"{stack_trace}\""
 
 
     if is_running_in_gcp():
         print("Running in GCP")
         # Google Cloud Logging
-
-        #  /app/api/
-        current_dir = os.getcwd()
-        service_account_file = os.path.join(current_dir, "../secrets/service_account.json")
-        creds = service_account.Credentials.from_service_account_file(filename = service_account_file)
+        service_account_file = Path(__file__).parent.parent / "secrets" / "service_account.json"
+        creds = service_account.Credentials.from_service_account_file(filename=str(service_account_file))
         client = cloud_logging.Client(
             credentials=creds
         )

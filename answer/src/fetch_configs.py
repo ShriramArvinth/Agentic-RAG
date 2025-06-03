@@ -20,7 +20,7 @@ def authenticate_gcp() -> Optional[Client]:
                 module="fetch_configs",
                 code=1000,
                 description="Successfully authenticated to GCP",
-                excpetion=Exception()
+                exception=Exception()
             ),
             Severity.INFO
         )
@@ -32,7 +32,7 @@ def authenticate_gcp() -> Optional[Client]:
                 module="fetch_configs",
                 code=1002,
                 description=f"Error authenticating to GCP: {e}",
-                excpetion=e
+                exception=e
             ),
             Severity.ERROR
         )
@@ -75,7 +75,7 @@ def fetch_data_files_from_gcs(bucket_name: str, directory_name: str, file_paths_
                     module="fetch_configs",
                     code=3000,
                     description=f"Fetching file {target_blob_path} from bucket {bucket_name}",
-                    excpetion=Exception()
+                    exception=Exception()
                 ),
                 Severity.INFO
             )
@@ -89,7 +89,7 @@ def fetch_data_files_from_gcs(bucket_name: str, directory_name: str, file_paths_
                     module="fetch_configs",
                     code=3002,
                     description=f"Successfully fetched file content as string from {target_blob_path} in bucket {bucket_name}",
-                    excpetion=Exception()
+                    exception=Exception()
                 ),
                 Severity.INFO
             )
@@ -103,7 +103,7 @@ def fetch_data_files_from_gcs(bucket_name: str, directory_name: str, file_paths_
                 module="fetch_configs",
                 code=3003,
                 description=log_description,
-                excpetion=e
+                exception=e
             ),
             Severity.ERROR
         )

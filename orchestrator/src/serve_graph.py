@@ -45,7 +45,7 @@ async def query_endpoint(request: QuestionRequest):
             module="serve_graph",
             code=2003,
             description=f"get_graph_result did not return a dictionary. received type: {type(result)}",
-            excpetion=TypeError(f"Expected dict but got {type(result)}")
+            exception=TypeError(f"Expected dict but got {type(result)}")
         ), Severity.CRITICAL)
         return JSONResponse(
             content={'error': 'internal server error: unexpected response format from processing layer.'},

@@ -125,7 +125,7 @@ def get_retriever(top_k: int, embedding_model: str, collection_name: str) -> Vec
                     module="retrieve_get_retriever",
                     code=100,
                     description="Weaviate client not initialized",
-                    excpetion=Exception("Weaviate client not initialized")
+                    exception=Exception("Weaviate client not initialized")
                 ),
                 Severity.ERROR
             )
@@ -145,7 +145,7 @@ def get_retriever(top_k: int, embedding_model: str, collection_name: str) -> Vec
                 module="retrieve_error_creating_retriever",
                 code=101,
                 description=f"Error creating retriever: {str(e)}",
-                excpetion=e
+                exception=e
             ),
             Severity.ERROR
         )
@@ -198,7 +198,7 @@ async def retrieve_chunks(request: QueryRequest):
                 module="retrieve_error_retrieving_chunks",
                 code=102,
                 description=f"Retrieval error: {str(e)}",
-                excpetion=e
+                exception=e
             ),
             Severity.ERROR
         )

@@ -22,7 +22,7 @@ def retriever_service(state: State):
                 module="query_enrichment_hyde_rag",
                 code=1004,
                 description=f"Expected key 'combined_query', but found keys: {list(state['messages'][-1].content.keys())}",
-                excpetion=KeyError("combined_query")
+                exception=KeyError("combined_query")
             ), Severity.ERROR)
             raise KeyError("combined_query")
 
@@ -66,7 +66,7 @@ def retriever_service(state: State):
                         module="query_enrichment_hyde_rag",
                         code=1005,
                         description=f"Retry {retry_count}/{max_retries} for retriever service after error: {str(e)}",
-                        excpetion=e
+                        exception=e
                     ), Severity.WARN)
                     time.sleep(retry_delay)
                     retry_delay *= 2
@@ -81,6 +81,6 @@ def retriever_service(state: State):
             module="query_enrichment_hyde_rag",
             code=1006,
             description=f"An error occurred in the retriever service: {str(e)}",
-            excpetion=e
+            exception=e
         ), Severity.ERROR)
         raise e

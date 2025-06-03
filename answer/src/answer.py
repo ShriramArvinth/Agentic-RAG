@@ -42,7 +42,7 @@ async def lifespan(app: FastAPI):
                 module="answer",
                 code=100,
                 description="ANTHROPIC_API_KEY environment variable not set",
-                excpetion=Exception("ANTHROPIC_API_KEY environment variable not set")
+                exception=Exception("ANTHROPIC_API_KEY environment variable not set")
             ),
             Severity.ERROR
         )
@@ -170,7 +170,7 @@ async def answer_question(request: QuestionRequest) -> Dict[str, str]:
                 module="answer",
                 code=101,
                 description=f"Error generating answer: {str(e)}",
-                excpetion=e
+                exception=e
             ),
             Severity.ERROR
         )

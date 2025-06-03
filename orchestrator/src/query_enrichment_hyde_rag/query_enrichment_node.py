@@ -30,7 +30,7 @@ def query_enrichment(state: State):
                 module="query_enrichment_node",
                 code=1001,
                 description=error_msg,
-                excpetion=ValueError(error_msg)
+                exception=ValueError(error_msg)
             ), Severity.CRITICAL)
             raise ValueError(error_msg)
 
@@ -86,6 +86,6 @@ def query_enrichment(state: State):
             module="query_enrichment_hyde_rag",
             code=1002,
             description=f"An error occurred during query enrichment: {str(e)}",
-            excpetion=e
+            exception=e
         ), Severity.ERROR)
         raise e

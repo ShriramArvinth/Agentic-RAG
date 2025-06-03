@@ -30,7 +30,7 @@ def hypothetical_document_embeddings(state: State):
                 module="hyde_node",
                 code=1001,
                 description=error_msg,
-                excpetion=ValueError(error_msg)
+                exception=ValueError(error_msg)
             ), Severity.CRITICAL)
             raise ValueError(error_msg)
 
@@ -89,6 +89,6 @@ def hypothetical_document_embeddings(state: State):
             module="query_enrichment_hyde_rag",
             code=1001,
             description=f"An error occurred during hypothetical document embeddings: {str(e)}",
-            excpetion=e
+            exception=e
         ), Severity.ERROR)
         raise e

@@ -90,7 +90,7 @@ def get_graph_result(graph_instance: CompiledStateGraph, query: str, productSpec
             module="graph_handler", # Updated module name
             code=2001,
             description=f"Error validating final graph output: {str(foe)}",
-            excpetion=foe
+            exception=foe
         ), Severity.ERROR)
         return {'error': f'Graph result validation failed: {str(foe)}'}
 
@@ -99,6 +99,6 @@ def get_graph_result(graph_instance: CompiledStateGraph, query: str, productSpec
             module="graph_handler", # Updated module name
             code=2002,
             description=f"An unhandled exception occurred during graph execution or result processing",
-            excpetion=e
+            exception=e
         ), Severity.ERROR)
         return {'error': f'Graph execution failed'}
