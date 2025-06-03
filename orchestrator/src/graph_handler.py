@@ -1,19 +1,12 @@
 import json
 from typing import Optional
 
-from langgraph.graph import StateGraph, START, END
 from langgraph.graph.state import CompiledStateGraph
 
 from src.error_logger import Error, Severity, log_error
-from src.query_enrichment_hyde_rag.node_defs import (
-    retriever_service,
-    answer_service,
-    prompt_constructor_service,
-    hypothetical_document_embeddings,
-    query_enrichment,
-    combine_hyde_and_enriched_query,
-    State,
-    message_item
+from src.query_enrichment_hyde_rag import (
+    message_item,
+    build_query_enrichment_hyde_rag_graph
 )
 from src.fetch_configs import fetch_initial_config
 
@@ -23,26 +16,8 @@ class FinalOutputError(Exception):
 
 def init_graph() -> CompiledStateGraph:
     """Initializes and compiles the LangGraph state graph."""
-    graph_builder = StateGraph(State)
-    graph_builder.add_node("hypothetical_document_embeddings", hypothetical_document_embeddings)
-    graph_builder.add_node("query_enrichment", query_enrichment)
-    graph_builder.add_node("combine_hyde_and_enriched_query", combine_hyde_and_enriched_query)
-    graph_builder.add_node("retriever_service", retriever_service)
-    graph_builder.add_node("prompt_constructor_service", prompt_constructor_service)
-    graph_builder.add_node("answer_service", answer_service)
-
-    graph_builder.add_edge(START, "hypothetical_document_embeddings")
-    graph_builder.add_edge(START, "query_enrichment")
-    graph_builder.add_edge("hypothetical_document_embeddings", "combine_hyde_and_enriched_query")
-    graph_builder.add_edge("query_enrichment", "combine_hyde_and_enriched_query")
-    graph_builder.add_edge("combine_hyde_and_enriched_query", "retriever_service")
-    graph_builder.add_edge("retriever_service", "prompt_constructor_service")
-    graph_builder.add_edge("prompt_constructor_service", "answer_service")
-    graph_builder.add_edge("answer_service", END)
-
-    compiled_graph_obj = graph_builder.compile()
-    print("Graph compiled successfully.")
-    return compiled_graph_obj
+    # Use the graph builder from the query_enrichment_hyde_rag module
+    return build_query_enrichment_hyde_rag_graph()
 
 def get_graph_result(graph_instance: CompiledStateGraph, query: str, productSpecialtyKey: str) -> dict:
     """
