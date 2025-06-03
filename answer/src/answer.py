@@ -1,25 +1,24 @@
 import os
 import logging
-from typing import Dict, Callable, List, Union
+from typing import Dict
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, HTTPException
-
+import json
 import uvicorn
-import requests
 import logging 
-import sys
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 from anthropic import Anthropic
 from dotenv import load_dotenv
-
-load_dotenv()
-
 from error_logger import (
     Error,
     Severity,
     log_error
 )
+from fetch_configs import fetch_initial_config, fetch_data_files_from_gcs
+
+load_dotenv()
+
 
 
 logger=logging.getLogger(__name__)
@@ -54,20 +53,17 @@ async def lifespan(app: FastAPI):
     startup_variables["anthropic_client"] = Anthropic(api_key=api_key)
 
     yield
-    
-    
-
 
 app = FastAPI(
     title="Answer API",
-    description="API for answering questions using Anthropic's Claude 3.7 Sonnet model",
+    description="API for answering questions",
     version="0.1.0",
     lifespan=lifespan
 )
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],  # Modify in production
+    allow_origins=["*"],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -76,23 +72,66 @@ app.add_middleware(
 # Request format basemodel
 class QuestionRequest(BaseModel):
     prompt_dict: Dict[str, str] = Field(..., description="Dictionary containing 'system' and 'user' prompts")
+    productSpecialtyKey: str
 
 class AnswerResponse(BaseModel):
     answer: str
 
+def fetch_service_specific_configs(service_specific_configs: dict, config_names: list[str], bucket_name: str, directory_name: str = "") -> list[str]:
+    results = []
+    file_paths_in_bucket = []
+
+    # first pass: separate inline vs file, preserve order
+    for name in config_names:
+        cfg = next((c for c in service_specific_configs if c["name"] == name), None)
+        if cfg is None:
+            raise ValueError(f"Config '{name}' not found in service_specific_configs")
+        cfg_type = cfg.get("type")
+        if cfg_type == "inline":
+            results.append(cfg["value"])
+        elif cfg_type == "file":
+            file_paths_in_bucket.append(cfg["value"])
+            results.append(None)
+        else:
+            raise ValueError(f"Unknown config type '{cfg_type}' for '{name}'")
+
+    # fetch all file-type configs at once
+    fetched_files = fetch_data_files_from_gcs(
+        bucket_name=bucket_name,
+        directory_name=directory_name,
+        file_paths_in_bucket=file_paths_in_bucket
+    )
+
+    # second pass: fill in file results in original order
+    file_idx = 0
+    for i, val in enumerate(results):
+        if val is None:
+            results[i] = fetched_files[file_idx]
+            file_idx += 1
+
+    return results
 
 @app.post("/answer", response_model=AnswerResponse)
 async def answer_question(request: QuestionRequest) -> Dict[str, str]:
-    """
-    Endpoint to call a model, given a prompt.    
-
-    Args:
-        request: QuestionRequest containing the prompt_dict with 'system' and 'user' prompts
-        
-    Returns:
-        Dictionary containing the answer
-    """
     try:
+        key_parts = request.productSpecialtyKey.split('/', 1)
+        if len(key_parts) < 2:
+            raise ValueError(f"Invalid productSpecialtyKey format: '{request.productSpecialtyKey}'. Expected 'bucket_name/directory_name'.")
+        bucket_name, directory_name = key_parts
+        config_content_str = fetch_initial_config(bucket_name, directory_name)
+        parsed_configs = json.loads(config_content_str)
+        answer_group= next(
+            (group for group in parsed_configs["group"] if group["name"] == "answer"),
+            None
+        )
+
+        [model] = fetch_service_specific_configs(
+            service_specific_configs=answer_group["configs"],
+            bucket_name=bucket_name,
+            directory_name=directory_name,
+            config_names=["answer llm"]
+        )
+
         prompt_dict = request.prompt_dict
         if "system" not in prompt_dict or "user" not in prompt_dict:
             
@@ -100,8 +139,6 @@ async def answer_question(request: QuestionRequest) -> Dict[str, str]:
                 status_code=400,
                 detail="Request body must contain a 'prompt_dict' with 'system' and 'user' keys."
             )
-
-        
 
         if "anthropic_client" not in startup_variables:
              
@@ -111,7 +148,7 @@ async def answer_question(request: QuestionRequest) -> Dict[str, str]:
              )
 
         response = startup_variables["anthropic_client"].messages.create(
-            model="claude-3-7-sonnet-latest",
+            model=model,
             system=prompt_dict["system"], # Use system prompt from request
             messages=[
                 {"role": "user", "content": prompt_dict["user"]} # Use user prompt from request

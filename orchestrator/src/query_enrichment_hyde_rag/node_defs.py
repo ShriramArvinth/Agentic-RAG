@@ -13,6 +13,8 @@ from textwrap import dedent
 from dataclasses import asdict
 from src.prompt_builder import construct_prompt_dict
 from src.error_logger import log_error, Severity, Error
+from src.fetch_configs import fetch_data_files_from_gcs
+from langchain.prompts import PromptTemplate
 
 load_dotenv()
 
@@ -32,39 +34,69 @@ class State(TypedDict):
     messages: Annotated[list[message_item], add]
     retriever_results: Annotated[list[message_item], add]
 
+def fetch_service_specific_configs(service_specific_configs: dict, config_names: list[str], bucket_name: str, directory_name: str = "") -> list[str]:
+    results = []
+    file_paths_in_bucket = []
+
+    # first pass: separate inline vs file, preserve order
+    for name in config_names:
+        cfg = next((c for c in service_specific_configs if c["name"] == name), None)
+        if cfg is None:
+            raise ValueError(f"Config '{name}' not found in service_specific_configs")
+        cfg_type = cfg.get("type")
+        if cfg_type == "inline":
+            results.append(cfg["value"])
+        elif cfg_type == "file":
+            file_paths_in_bucket.append(cfg["value"])
+            results.append(None)
+        else:
+            raise ValueError(f"Unknown config type '{cfg_type}' for '{name}'")
+
+    # fetch all file-type configs at once
+    fetched_files = fetch_data_files_from_gcs(
+        bucket_name=bucket_name,
+        directory_name=directory_name,
+        file_paths_in_bucket=file_paths_in_bucket
+    )
+
+    # second pass: fill in file results in original order
+    file_idx = 0
+    for i, val in enumerate(results):
+        if val is None:
+            results[i] = fetched_files[file_idx]
+            file_idx += 1
+
+    return results
+
 def hypothetical_document_embeddings(state: State):
     try:
         assert state["messages"][-1].type == "user_input", f"Expected user_input but got: {state['messages'][-1].type}"
         query = state["messages"][-1].content["query"]
-        specialty = state["messages"][-1].content["specialty"]
-
+        bucket, directory = state["messages"][-1].content["productSpecialtyKey"]
+        configs_json = state["messages"][-1].content["config"]
+        orchestrator_group = next(
+            (group for group in configs_json["group"] if group["name"] == "orchestrator"),
+            None
+        )
         client = Anthropic(
             api_key=os.getenv("ANTHROPIC_API_KEY"),
         )
 
-        # Read the knowledge base info from the specialty-specific file
-        kb_base_info_path = os.path.join(os.path.dirname(__file__), f"{specialty}_base_info.txt")
-        with open(kb_base_info_path, 'r') as f:
-            medical_kb_base_info = f.read()
-
-        hyde_prompt = dedent(f"""
-            You are a highly knowledgeable assistant specializing in medical and health-related topics. Your task is to generate a clear, concise, and accurate response to the user's query based on the provided knowledge base.
-
-            Medical Knowledge Base Key Concepts:
-            --- Concepts Start ---
-            {medical_kb_base_info}
-            --- Concepts End ---
-
-            User Query: "{query}"
-
-            Output in proper JSON format with keys:
-            "hyde_query":  (str). 
-
-            Do not annotate your response with \'\'\'json or anything else.
-        """)
+        medical_kb_base_info, hyde_model, hyde_query_prompt_template = fetch_service_specific_configs(
+            service_specific_configs=orchestrator_group["configs"],
+            bucket_name=bucket,
+            directory_name=directory,
+            config_names=["medical knowledge base details", "hyde model", "hyde query prompt template"] 
+        )
+        
+        hyde_query_prompt_template = PromptTemplate.from_template(hyde_query_prompt_template)
+        hyde_prompt = hyde_query_prompt_template.format(
+            medical_kb_base_info=medical_kb_base_info,
+            query=query
+        )
 
         response = client.messages.create(
-            model="claude-3-5-haiku-latest",
+            model=hyde_model,
             max_tokens=1024,
             system=[
                 {
@@ -111,43 +143,33 @@ def query_enrichment(state: State):
     try:
         assert state["messages"][-1].type == "user_input", f"Expected user_input but got {state['messages'][-1].type}"
         query = state["messages"][-1].content["query"]
-        specialty = state["messages"][-1].content["specialty"]
+        bucket, directory = state["messages"][-1].content["productSpecialtyKey"]
+        configs_json = state["messages"][-1].content["config"]
+        orchestrator_group = next(
+            (group for group in configs_json["group"] if group["name"] == "orchestrator"),
+            None
+        )
 
         client = Anthropic(
             api_key=os.getenv("ANTHROPIC_API_KEY"),
         )
 
-        # Read the knowledge base info from the specialty-specific file
-        kb_base_info_path = os.path.join(os.path.dirname(__file__), f"{specialty}_base_info.txt")
-        with open(kb_base_info_path, 'r') as f:
-            medical_kb_base_info = f.read()
+        medical_kb_base_info, query_enrichment_model, query_enrichment_prompt_template_str = fetch_service_specific_configs(
+            service_specific_configs=orchestrator_group["configs"],
+            bucket_name=bucket,
+            directory_name=directory,
+            config_names=["medical knowledge base details", "query enrichment model", "query enrichment prompt template"]
+        )
         
-        query_enrichment_prompt = dedent(f"""
-            You are a medical query enrichment assistant.
-            Your task is to analyze a user's medical question in the context of the provided overview of medical concepts.
-            Using the user's original query and the terminology/topics from the "Medical Knowledge Base Key Concepts" overview, generate ONE single, optimized search query string.
-            This optimized query should use relevant medical terms that will improve the chances of finding highly related documents in a medical knowledge base covering these concepts.
-            DO NOT answer the original user query directly.
-            DO NOT include any conversational text, explanations, or formatting outside of the specified JSON structure.
-
-            while giving this prompt, give the related symptoms, dieseases, and the drugs -- at the end of the day, the enriched query should contain these information.
-
-            Medical Knowledge Base Key Concepts:
-            --- Concepts Start ---
-            {medical_kb_base_info}
-            --- Concepts End ---
-
-            User Query: "{query}"
-
-            Output in JSON format with keys:
-            "enriched_query":  (string). 
-
-            Do not annotate your response with \'\'\'json or anything else.
-        """)
+        query_enrichment_prompt_template = PromptTemplate.from_template(query_enrichment_prompt_template_str)
+        query_enrichment_prompt = query_enrichment_prompt_template.format(
+            medical_kb_base_info=medical_kb_base_info,
+            query=query
+        )
 
         response = client.messages.create(
-            model = "claude-3-5-haiku-latest",
-            max_tokens = 1024,
+            model=query_enrichment_model,
+            max_tokens=1024,
             system=[
                 {
                     "type": "text",
@@ -162,7 +184,7 @@ def query_enrichment(state: State):
         )
         
         try:
-            enriched_query = json.loads(response.content[0].text)["enriched_query"]
+            enriched_query = json.loads(response.content[0].text, strict=False)["enriched_query"]
         except (KeyError, json.JSONDecodeError) as e:
             raise ValueError(f"Failed to parse enriched query from response: {str(e)}")
 
@@ -259,17 +281,8 @@ def retriever_service(state: State):
         user_input_message = next((msg for msg in state["messages"] if msg.type == "user_input"), None)
         if not user_input_message:
             raise ValueError("User input query not found in state.")
-        specialty = user_input_message.content["specialty"]
+        productSpecialtyKey = user_input_message.content["productSpecialtyKey"]
         retriever_url = os.getenv("RETRIEVER_URL")
-
-        # specialty to collection name mapping
-        collection_name_mapping = {
-            "wld": "Weight_loss_drugs_test",
-            "t1d": "Type_1_Diabetes_test",
-            "epilepsy_and_seizures": "Epilepsy_and_seizures_test",
-            "hiv_aids": "Hiv_aids_test",
-            "breast_cancer": "Breast_cancer_test",
-        }
 
         retry_count = 0
         last_exception = None
@@ -280,10 +293,8 @@ def retriever_service(state: State):
                     url=retriever_url,
                     headers={"Content-Type": "application/json"},
                     json={
-                        "query": query,
-                        "embedding_model": "pubmedbert-base-embeddings",
-                        "top_k": 5,
-                        "collection_name": collection_name_mapping.get(specialty)
+                        "queries": [query],
+                        "productSpecialtyKey": "/".join(productSpecialtyKey),
                     }, timeout=30
                 )
                 response.raise_for_status()
@@ -293,7 +304,7 @@ def retriever_service(state: State):
                         message_item(
                             type="retriever_response",
                             content={
-                                "chunks": data["chunks"],
+                                "chunks": data["results"][0]["chunks"],
                             }
                         )
                     ]
@@ -373,6 +384,10 @@ def answer_service(state: State):
             raise KeyError(f"'prompt_dict' key not found in the content of 'prompt_constructed' message. Found keys: {list(state['messages'][-1].content.keys())}")
 
         prompt_dict = state["messages"][-1].content["prompt_dict"]
+        user_input_message = next((msg for msg in state["messages"] if msg.type == "user_input"), None)
+        if not user_input_message:
+            raise ValueError("User input query not found in state.")
+        productSpecialtyKey = user_input_message.content["productSpecialtyKey"]
         answer_url = os.getenv("ANSWER_URL")
         if not answer_url:
             raise ValueError("ANSWER_URL environment variable is not set or empty.")
@@ -385,7 +400,10 @@ def answer_service(state: State):
                 response = requests.post(
                     url=answer_url,
                     headers={"Content-Type": "application/json"},
-                    json={"prompt_dict": prompt_dict}, 
+                    json={
+                        "prompt_dict": prompt_dict,
+                        "productSpecialtyKey": "/".join(productSpecialtyKey),
+                    }, 
                     timeout=30  
                 )
                 response.raise_for_status()  

@@ -28,6 +28,7 @@ answer/build/*
 
 # orchestrator
 orchestrator/.venv/
+orchestrator/secrets/
 orchestrator/.env
 orchestrator/build/*
 orchestrator/src/orchestrator.egg-info/*

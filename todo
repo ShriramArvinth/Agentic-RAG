@@ -28,12 +28,127 @@ rag strategy
 
 --retry in orchestrator
 
-This is production grade code. You'll have to follow all the best practices with proper logging, being product agnostic, and being adaptable and configurable to be able to integrate with any of our existing products.
+
+
+
+
+____________________________________________________________________________________________________
+
+
+
+
+
+
+
+
+This is production grade code. All the best practices with proper logging, being product agnostic, and being adaptable and configurable to be able to integrate with any of our existing products.
 
 Therefore, we've decided that this core framework should also have the followups and citation builtin.
 
 make the code configurable with code based configs(gcp) and runtime configs (parameters). Input would consist of query and the knowledge path.
 
-The knowledge path should consist of the product and a subdomain inside the product -- for example: tes/wld, tes/t1d. Using this, the knowledge source should be inferred in gcp, along with required prompts for query enrichment, model used, etc.
+The knowledge path should consist of the product and a subdomain inside the product -- for example: tes/wld, tes/t1d. Using this, the knowledge source should be inferred in gcp, along with required prompts (they can also be prompt template strings which can later be used by LangChain in the code.) for query enrichment, model used, etc.
 
 The code configuration (hardcoded) should consist of the weaviate instance, other core technical details like the timeout for retry logic, etc.
+
+
+
+The configs file should be in JSON format. It should contain the configs and other app specific data (like prompts) that can be configured during runtime.
+Therefore, the incoming appSource variable should be a string where it contains 2 peices of information. The first should be the product name, and the second should be
+the specialty/sub-domain inside the product's name.
+
+eg:
+tes/wld        config_name: << name of the config >>
+
+tes/t1d
+
+also, make sure that you incorporate the fact that 
+the prompts used inside the graph (these prompts would vary on the basis of the specialty) and therefore, based on the incoming application and the specialty,
+the prompts should also change. And these would already be avaliable as part of variables, so they should be loaded when this happens.
+
+when we register a product, we will set their configs in gcp and then load them into the framework during application startup.
+we will have only one bucket that will hold all the configs -- configs for retriever, orchestrator and the answer service will be held in a separate bucket for each product.
+
+each bucket will represent a product and it will contain folders for each subdomain. Each of these subdomain folders will contain one file called the config file that will hold this content in json format:
+[
+    {
+        config_type: << can be either inline / filename / secret >>
+        description: << description for this config >>
+        value: << can hold an inline / filename / secret value -- based on the config type >>
+    },
+    {
+
+    },
+    {
+
+    }
+]
+
+when the retriever starts, it will load the config file from gcp to get to know which is the instance it should contact -- meaning, when a query comes into the orchestrator
+it would be of the type << product_name/product_subdomain >> -- the same will be passed to the retriever also, using this, it should infer which collection it should query from.
+And also, we will have only one instance coz having separate instances for different products in the same VM would not fare well due to compute constraints. 
+
+so, basically, there are two types of configs -- the service level configs -- that are needed for the base system to function properly (they can be stored as part of the code level configs) it can contain
+technical details like the timeout limit, rate limit, retry limit and other details. The other config is the data based config - this would be the configs as to which datastore should it connect to
+the dependency service details (the services that are a dependency to the current service). like the password for the service, the api key for the service, and the project details as it is going to pull configs from that project. 
+
+
+The flow:
+Orchestrator:
+the input would be of the form << product/subdomain >>. based on this input, the system should get the following from gcp -- the prompts for hyde and query enrichment, the final prompt template. It should also have the retriever's url and xapikey ready when it starts up. 
+it should also have the url and password (xapikey) of the answer service ready during startup. Then, it should also have some code based configs like retry limit, timeout limit, api rate limit and so on. These limits would be the same no matter the application as it is part of the code.
+
+retriever:
+the input would be of the form << product/subdomain >> -- which is the same as the orcestrator. Based on this input, it should decide the collection name that its going to pull the nodes/chunks from. This would be pulled from gcp.
+
+answer:
+the input would be the prompt and the user's query. In case we decide to make use of custom prompt templates, then those would be product specific and should be stored in GCP in a bucket.
+
+Therefore, each product will have a separate bucket where each bucket will have configs for the retriever, orchestrator, and the answer service.
+
+how do you register a product?
+this reveals that the services will always be running. When you want to add in a new product, we create a new bucket for it. This bucket will have the configs for the retriever, answer and the orchestrator.
+
+________________________________________________________________________________________________________________________
+
+
+gcp bucket structure
+
+input tes/wld/
+
+tes
+    wld
+        config.json
+
+            group: [{
+                name: "orchestrator",
+                configs: [{
+                    name: "answer-prompt",
+                    type: "file",
+                    value: "answer/prompt.txt"
+                }, {
+                    name: "orchestrator-prompt",
+                    type: "inline",
+                    value: "orchestrator/prompt"
+                }]
+            }]
+
+            group: [{
+                name: default-group  
+                configs: [{
+                    name: "answer-prompt",
+                    type: "file",
+                    value: "answer/prompt.txt"
+                }, {
+                    name: "orchestrator-prompt",
+                    type: "inline",
+                    value: "orchestrator/prompt"
+                }]
+            }]
+
+
+
+shared python lib used by all the services (answer, orchestrator, retrieve)
+    - retrieves the configuration
+    - getConfig(path, group)
+    - entire config

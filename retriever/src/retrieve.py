@@ -1,5 +1,6 @@
 import json
 import pathlib
+from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 from typing import List
@@ -12,16 +13,20 @@ from llama_index.core import VectorStoreIndex
 from llama_index.embeddings.huggingface import HuggingFaceEmbedding
 import uvicorn
 import logging
-import sys
+import asyncio
 from llama_index.core.indices.vector_store.retrievers import (
     VectorIndexRetriever,
 )
+from fetch_configs import fetch_initial_config, fetch_data_files_from_gcs
+import os
 
 from error_logger import (
     Error,
     Severity,
     log_error
 )
+
+load_dotenv()
 
 logger = logging.getLogger(__name__)
 logging.basicConfig(
@@ -32,20 +37,19 @@ logging.basicConfig(
 weaviate_client = None
 
 def create_weaviate_client():
-    config = json.loads(
-        pathlib.Path(__file__).parent.parent.joinpath("configs/config_1.json").read_text()
-    )
-
-    client: WeaviateClient = weaviate.connect_to_local(
-        host=config["instance_config"]["host"],
-        port=config["instance_config"]["port"],
-        grpc_port=config["instance_config"]["grpc_port"],
+    host = os.getenv("WEAVIATE_HOST")
+    port = int(os.getenv("WEAVIATE_PORT"))
+    grpc_port = int(os.getenv("WEAVIATE_GRPC_PORT"))
+    client = weaviate.use_async_with_local(
+        host=host,
+        port=port,
+        grpc_port=grpc_port,
         additional_config=AdditionalConfig(
             timeout=Timeout(init=30, query=60, insert=120)
         )
     )
 
-    logger.info(f"Connected to Weaviate instance at {config['instance_config']['host']}:{config['instance_config']['port']}")
+    logger.info(f"Connected to Weaviate instance at {host}:{port}")
     return client
 
 @asynccontextmanager
@@ -53,6 +57,7 @@ async def lifespan(app: FastAPI):
 
     global weaviate_client
     weaviate_client = create_weaviate_client()
+    await weaviate_client.connect()
 
     yield
 
@@ -67,14 +72,50 @@ app = FastAPI(
 )
 
 class QueryRequest(BaseModel):
-    collection_name: str
-    embedding_model: str = "pubmedbert-base-embeddings"
+    queries: list[str]
+    productSpecialtyKey: str
+
+# Updated response models
+class SingleQueryResult(BaseModel):
     query: str
-    top_k: int = 5
+    chunks: List[str]
 
 class QueryResponse(BaseModel):
-    chunks: List[str]
-    query: str
+    results: List[SingleQueryResult]
+
+def fetch_service_specific_configs(service_specific_configs: dict, config_names: list[str], bucket_name: str, directory_name: str = "") -> list[str]:
+    results = []
+    file_paths_in_bucket = []
+
+    # first pass: separate inline vs file, preserve order
+    for name in config_names:
+        cfg = next((c for c in service_specific_configs if c["name"] == name), None)
+        if cfg is None:
+            raise ValueError(f"Config '{name}' not found in service_specific_configs")
+        cfg_type = cfg.get("type")
+        if cfg_type == "inline":
+            results.append(cfg["value"])
+        elif cfg_type == "file":
+            file_paths_in_bucket.append(cfg["value"])
+            results.append(None)
+        else:
+            raise ValueError(f"Unknown config type '{cfg_type}' for '{name}'")
+
+    # fetch all file-type configs at once
+    fetched_files = fetch_data_files_from_gcs(
+        bucket_name=bucket_name,
+        directory_name=directory_name,
+        file_paths_in_bucket=file_paths_in_bucket
+    )
+
+    # second pass: fill in file results in original order
+    file_idx = 0
+    for i, val in enumerate(results):
+        if val is None:
+            results[i] = fetched_files[file_idx]
+            file_idx += 1
+
+    return results
 
 def get_retriever(top_k: int, embedding_model: str, collection_name: str) -> VectorIndexRetriever:
     
@@ -113,17 +154,43 @@ def get_retriever(top_k: int, embedding_model: str, collection_name: str) -> Vec
 @app.post("/retrieve", response_model=QueryResponse)
 async def retrieve_chunks(request: QueryRequest):
     try:
-        retriever = get_retriever(
-            top_k=request.top_k,
-            embedding_model=request.embedding_model,
-            collection_name=request.collection_name
+        key_parts = request.productSpecialtyKey.split('/', 1)
+        if len(key_parts) < 2:
+            raise ValueError(f"Invalid productSpecialtyKey format: '{request.productSpecialtyKey}'. Expected 'bucket_name/directory_name'.")
+        bucket_name, directory_name = key_parts
+        config_content_str = fetch_initial_config(bucket_name, directory_name)
+        parsed_configs = json.loads(config_content_str)
+        retriever_group= next(
+            (group for group in parsed_configs["group"] if group["name"] == "retriever"),
+            None
         )
-        nodes = retriever.retrieve(request.query)
+
+        collection_name, embedding_model, top_k = fetch_service_specific_configs(
+            service_specific_configs=retriever_group["configs"],
+            bucket_name=bucket_name,
+            directory_name=directory_name,
+            config_names=["Vector Store", "embedding model", "top k"]
+        )
+
+        retriever = get_retriever(
+            top_k=int(top_k),
+            embedding_model=embedding_model,
+            collection_name=collection_name
+        )
+
+        # Helper async function to retrieve chunks for a single query
+        async def _get_chunks_for_query(query_str: str, retriever_instance: VectorIndexRetriever) -> SingleQueryResult:
+            nodes = await retriever_instance.aretrieve(query_str)  # Use aretrieve for async
+            chunks = [node.get_content() for node in nodes]
+            return SingleQueryResult(query=query_str, chunks=chunks)
+
+        # Create a list of tasks for concurrent execution
+        tasks = [_get_chunks_for_query(q, retriever) for q in request.queries]
         
-        # Extract just the text content from each node
-        chunks = [node.get_content() for node in nodes]
+        # Run all tasks concurrently
+        query_results: List[SingleQueryResult] = await asyncio.gather(*tasks)
         
-        return QueryResponse(chunks=chunks, query=request.query)
+        return QueryResponse(results=query_results)
     
     except Exception as e:
         log_error(

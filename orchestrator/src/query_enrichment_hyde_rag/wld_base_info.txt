@@ -1,8 +1,0 @@
-This knowledge base primarily covers:
-- **Conditions:** Obesity (types, causes, symptoms, health risks - Type 2 Diabetes, Hypertension, Heart Disease, Stroke, Metabolic Syndrome, Fatty Liver, Cancers, Mental Health, Sexual Health, Fertility, Pregnancy, Asthma, Sleep Apnea, Osteoarthritis, Gout, Kidney Disease, Multiple Sclerosis), Being Overweight.
-- **Measurements:** Body Mass Index (BMI), Waist-to-Height Ratio.
-- **Treatments & Strategies:** Lifestyle Management (Diet Therapy, Physical Activity, Behavioral Therapy, Sleep, Stress), Pharmacotherapy (Weight Loss Drugs), Surgical Interventions (Bariatric Surgery), Counseling.
-- **Weight Loss Drug Types/Mechanisms:** Appetite Suppressants, Metabolic Modulators, Fat Absorption Inhibitors, Thermogenic Agents, GLP-1 Receptor Agonists, GIP Receptor Agonists, Amylin Receptor Agonists, Triple Agonists (GLP-1/GIP/GCG), SGLT-2 Inhibitors.
-- **Specific Prominent Weight Loss Drugs:** Orlistat, Phentermine, Topiramate, Semaglutide (Wegovy, Ozempic, Rybelsus), Tirzepatide (Mounjaro, Zepbound), Liraglutide (Saxenda), Naltrexone-Bupropion (Contrave), Setmelanotide (Imcivree).
-- **Drug Considerations:** Side Effects (Gastrointestinal, Headache, Fatigue, Mood, Cardiovascular, Liver/Kidney), Drug Interactions, Contraindications (Pregnancy, Lactation, specific conditions), Long-Term Use, Nutritional Deficiencies, Cost, Insurance Coverage, FDA Approval/Recall.
-- **Related Factors:** Genetics, Hormones (Leptin, Ghrelin, Insulin, Cortisol, GLP-1, GIP, GCG, Amylin), Sleep Patterns, Environmental Factors, Psychological Factors, Fertility.                                           

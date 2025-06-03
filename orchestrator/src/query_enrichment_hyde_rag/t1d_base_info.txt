@@ -1,9 +1,0 @@
-This knowledge base focuses on Type 1 Diabetes (T1D) and includes information on:
-**Condition:** Type 1 Diabetes (autoimmune, beta cell destruction, insulin deficiency), difference from Type 2 Diabetes.
-**Causes & Risk Factors:** Genetics (HLA, family history), Environmental triggers (viral infections, gut microbiome, diet, stress), age of onset.
-**Symptoms:** 4Ts (Frequent Urination, Thirst, Fatigue, Weight Loss), DKA (Diabetic Ketoacidosis), Hypoglycemia (low blood sugar), vision changes (retinopathy), nerve damage (neuropathy), kidney damage (nephropathy), foot problems, infections, mood changes.
-**Diagnosis:** Blood Sugar Tests (Fasting, Random, Postprandial, OGTT), HbA1c, Autoantibody Test, Ketone Test, C-peptide Test, diagnostic criteria.
-**Treatment & Management:** Insulin Therapy (types, injections, pens, pumps), Blood Glucose Monitoring (SMBG, CGM), Lifestyle modifications (diet, exercise, carb counting), Technological Aids (insulin pumps, artificial pancreas systems, CGM, apps), Adjunctive therapies (Pramlintide, SGLT2 inhibitors, Teplizumab), Medical follow-ups, Health markers (HbA1c, BP, Cholesterol, Kidney function, Retinal/Nerve exams, BMI), Mental health support, Diabetes education.
-**Complications:** Short-term (Hypoglycemia, DKA), Long-term (Heart Disease, Neuropathy, Retinopathy, Nephropathy, Foot problems).
-**Future Developments:** Gene Therapy, Beta-Cell Regeneration (Stem Cells), Immunotherapy, Artificial Pancreas, Improved Insulin, Non-invasive monitoring, AI/Machine Learning, Potential Cures.
-**Related Concepts:** Pregnancy, Fertility, Myths and Facts.
