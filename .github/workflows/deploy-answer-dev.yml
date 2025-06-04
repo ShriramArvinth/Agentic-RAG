@@ -36,9 +36,11 @@ jobs:
         env:
           GCP_AI_PRODUCTS_DEV: ${{ secrets.GCP_AI_PRODUCTS_DEV }}
           GCP_AI_PRODUCTS_DEV_STORAGE: ${{ secrets.GCP_AI_PRODUCTS_DEV_STORAGE }}
+          GCP_AI_PRODUCTS_DEV_VERTEX: ${{ secrets.GCP_AI_PRODUCTS_DEV_VERTEX }}
         run: |
           echo "$GCP_AI_PRODUCTS_DEV" > secrets/service_account.json
           echo "$GCP_AI_PRODUCTS_DEV_STORAGE" > secrets/buckets_service_account.json
+          echo "$GCP_AI_PRODUCTS_DEV_VERTEX" > secrets/vertex_service_account.json
 
       - id: 'auth'
         name: 'Authenticate to Google Cloud'
