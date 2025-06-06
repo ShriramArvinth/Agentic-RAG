@@ -56,20 +56,30 @@ def get_graph_result(graph_instance: CompiledStateGraph, query: str, productSpec
             raise FinalOutputError("The 'messages' list in the final graph state is empty.")
 
         last_message = messages[-1]
-        if last_message.type != "answer_response":
+        if last_message.type != "followup_response":
             raise FinalOutputError(
-                f"Expected 'answer_response' from the last message, but received type '{last_message.type}'."
+                f"Expected 'followup_response' from the last message, but received type '{last_message.type}'."
             )
         if not hasattr(last_message, 'content'):
             raise FinalOutputError("The last message in 'messages' does not have a 'content' attribute.")
         if not isinstance(last_message.content, dict):
             raise FinalOutputError("The 'content' of the last message is not a dictionary.")
-        if "answer" not in last_message.content:
+        if "questions" not in last_message.content:
             raise FinalOutputError(
-                "The content of the 'answer_response' message is missing the 'answer' key."
+                "The content of the 'followup_response' message is missing the 'questions' key."
             )
 
-        answer = last_message.to_dict()
+        followups = last_message.to_dict()
+
+        # Find the answer message
+        answer = next(
+            (message.to_dict() for message in messages if message.type == "answer_response"),
+            None
+        )
+        if answer is None:
+            raise FinalOutputError(
+                f"No 'answer_response' message found in the final graph state. Available message types: {[msg.type for msg in messages]}"
+            )
 
         retrieved_chunks = next(
             (message.to_dict() for message in messages if message.type == "retriever_response"),
@@ -83,6 +93,7 @@ def get_graph_result(graph_instance: CompiledStateGraph, query: str, productSpec
         return {
            "answer": answer,
            "retrieved_chunks": retrieved_chunks,
+           "followups": followups,
         }
 
     except FinalOutputError as foe:

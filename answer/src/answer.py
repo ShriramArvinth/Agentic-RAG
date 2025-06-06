@@ -8,49 +8,41 @@ import uvicorn
 import logging 
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
-from anthropic import Anthropic
 from dotenv import load_dotenv
 from error_logger import (
     Error,
+    Info,
     Severity,
-    log_error
+    log_error,
+    log_info
 )
 from fetch_configs import fetch_initial_config, fetch_data_files_from_gcs
+from model_providers import ModelFactory
 
 load_dotenv()
-
-
-
-logger=logging.getLogger(__name__)
-logging.basicConfig(
-    level=logging.INFO,
-    format="%(levelname)s - %(message)s"
-)
-# Hardcoded constants
-MAX_TOKENS = 1024
 
 startup_variables = {}
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-
-    # Anthropic client initialization 
-    api_key = os.environ.get("ANTHROPIC_API_KEY")
-    if not api_key:
+    # Initialize the model factory
+    try:
+        startup_variables["model_factory"] = ModelFactory()
+        log_info(Info(
+            module="answer",
+            message="Model factory initialized successfully"
+        ))
+    except Exception as e:
         log_error(
             Error(
                 module="answer",
                 code=100,
-                description="ANTHROPIC_API_KEY environment variable not set",
-                exception=Exception("ANTHROPIC_API_KEY environment variable not set")
+                description=f"Failed to initialize model factory: {str(e)}",
+                exception=e
             ),
             Severity.ERROR
         )
-        
-        raise RuntimeError("ANTHROPIC_API_KEY environment variable not set")
-    
-    
-    startup_variables["anthropic_client"] = Anthropic(api_key=api_key)
+        raise RuntimeError(f"Failed to initialize model factory: {str(e)}")
 
     yield
 
@@ -73,6 +65,7 @@ app.add_middleware(
 class QuestionRequest(BaseModel):
     prompt_dict: Dict[str, str] = Field(..., description="Dictionary containing 'system' and 'user' prompts")
     productSpecialtyKey: str
+    model_name: str = Field(None, description="Optional model name to override config-based model selection")
 
 class AnswerResponse(BaseModel):
     answer: str
@@ -125,41 +118,42 @@ async def answer_question(request: QuestionRequest) -> Dict[str, str]:
             None
         )
 
-        [model] = fetch_service_specific_configs(
+        # Always fetch model from config first
+        [config_model] = fetch_service_specific_configs(
             service_specific_configs=answer_group["configs"],
             bucket_name=bucket_name,
             directory_name=directory_name,
             config_names=["answer llm"]
         )
 
+        # Use model_name from request if provided, otherwise use config model
+        if request.model_name:
+            model = request.model_name
+            log_info(Info(
+                module="answer", 
+                message=f"Using model from request: {model} (config model: {config_model})"
+            ))
+        else:
+            model = config_model
+            log_info(Info(
+                module="answer",
+                message=f"Using model from config: {model}"
+            ))
+
         prompt_dict = request.prompt_dict
-        if "system" not in prompt_dict or "user" not in prompt_dict:
-            
-            raise HTTPException(
-                status_code=400,
-                detail="Request body must contain a 'prompt_dict' with 'system' and 'user' keys."
-            )
-
-        if "anthropic_client" not in startup_variables:
-             
-             raise HTTPException(
-                 status_code=500,
-                 detail="Internal server error: Anthropic client not available."
-             )
-
-        response = startup_variables["anthropic_client"].messages.create(
+        
+        # Use the model factory to generate response
+        model_factory = startup_variables["model_factory"]
+        answer = model_factory.generate_response(
             model=model,
-            system=prompt_dict["system"], # Use system prompt from request
-            messages=[
-                {"role": "user", "content": prompt_dict["user"]} # Use user prompt from request
-            ],
-            max_tokens=MAX_TOKENS
+            system_prompt=prompt_dict["system"],
+            user_prompt=prompt_dict["user"]
         )
         
-        answer = response.content[0].text
-        
-        
-        logger.info(f"Answer generated successfully: {answer}")
+        log_info(Info(
+            module="answer",
+            message=f"Answer generated successfully: {answer}"
+        ))
         return {"answer": answer}
     
     except HTTPException as http_exc: # Re-raise HTTP exceptions

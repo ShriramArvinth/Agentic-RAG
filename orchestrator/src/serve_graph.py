@@ -58,7 +58,8 @@ async def query_endpoint(request: QuestionRequest):
 
     return {
         "answer": result["answer"]["content"]["answer"],
-        "retriever": result["retrieved_chunks"]["content"]["chunks"]
+        "retriever": result["retrieved_chunks"]["content"]["chunks"],
+        "followups": result["followups"]["content"]["questions"]
     }
 
 

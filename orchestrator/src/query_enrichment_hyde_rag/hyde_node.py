@@ -1,7 +1,7 @@
 import os
 import json
+import requests
 from dotenv import load_dotenv
-from anthropic import Anthropic
 from langchain.prompts import PromptTemplate
 from .shared_types import State, message_item
 from .utils import fetch_service_specific_configs
@@ -22,19 +22,7 @@ def hypothetical_document_embeddings(state: State):
             None
         )
         
-        # Get API key with error handling
-        api_key = os.getenv("ANTHROPIC_API_KEY")
-        if not api_key:
-            error_msg = "ANTHROPIC_API_KEY environment variable is not set or empty"
-            log_error(Error(
-                module="hyde_node",
-                code=1001,
-                description=error_msg,
-                exception=ValueError(error_msg)
-            ), Severity.CRITICAL)
-            raise ValueError(error_msg)
-
-        client = Anthropic(api_key=api_key)
+        answer_url = os.getenv("ANSWER_URL")
 
         medical_kb_base_info, hyde_model, hyde_query_prompt_template = fetch_service_specific_configs(
             service_specific_configs=orchestrator_group["configs"],
@@ -49,24 +37,25 @@ def hypothetical_document_embeddings(state: State):
             query=query
         )
 
-        response = client.messages.create(
-            model=hyde_model,
-            max_tokens=1024,
-            system=[
-                {
-                    "type": "text",
-                    "text": "You are a helpful assistant" + "\n",
-                },
-            ],
-            messages=[{
-                "role": "user",
-                "content": hyde_prompt,
-            }],
-            stream=False
-        )
+        # Prepare request for answer service
+        request_data = {
+            "prompt_dict": {
+                "system": "You are a helpful assistant",
+                "user": hyde_prompt
+            },
+            "productSpecialtyKey": f"{bucket}/{directory}",
+            "model_name": hyde_model
+        }
+
+        # Call answer service
+        response = requests.post(answer_url, json=request_data)
+        response.raise_for_status()
+        
+        answer_response = response.json()
+        response_text = answer_response.get("answer", "")
 
         try:
-            hyde_query = json.loads(response.content[0].text, strict=False)["hyde_query"]
+            hyde_query = json.loads(response_text, strict=False)["hyde_query"]
         except (KeyError, json.JSONDecodeError) as e:
             print(e)
             print(e.doc.split('\n')[e.lineno - 1])

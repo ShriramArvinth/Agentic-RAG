@@ -16,11 +16,35 @@ class Error:
     description: str
     exception: Exception
 
+@dataclass
+class Info:
+    module: str
+    message: str
+
 class Severity(Enum):
     INFO = 'INFO'
     WARN = 'WARN'
     ERROR = 'ERROR'
     CRITICAL = 'CRITICAL'
+
+def log_info(info: Info):
+    logger = logging.getLogger(info.module)
+    logger.setLevel(logging.INFO)
+    
+    log_message = f"module={info.module} message=\"{info.message}\""
+
+    if is_running_in_gcp():
+        # Google Cloud Logging
+        service_account_file = Path(__file__).parent.parent / "secrets" / "service_account.json"
+        creds = service_account.Credentials.from_service_account_file(filename=str(service_account_file))
+        client = cloud_logging.Client(
+            credentials=creds
+        )
+        cloud_logger = client.logger(info.module)
+        cloud_logger.log_text(log_message, severity='INFO')
+    else:
+        # Console Logging
+        logger.info(log_message)
 
 def log_error(error: Error, severity: Severity):
     logger = logging.getLogger(error.module)
