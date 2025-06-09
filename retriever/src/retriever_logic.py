@@ -144,7 +144,7 @@ def fetch_service_specific_configs(service_specific_configs: dict, config_names:
 def process_chunks_by_type(chunks: List[str], query_type: str, chunk_token_bias: dict) -> List[str]:
     """
     Process chunks based on query type using chunk token bias configuration.
-    Cuts off chunks based on the token bias value and rounds forward to nearest sentence end.
+    Cuts off chunks based on the global token bias value and rounds forward to nearest sentence end.
     """
     # Get the token bias for this query type
     token_limit = chunk_token_bias.get(query_type)
@@ -154,39 +154,52 @@ def process_chunks_by_type(chunks: List[str], query_type: str, chunk_token_bias:
         return chunks
     
     processed_chunks = []
+    total_chars_used = 0
+    # Convert token limit to character limit (rough estimation: 1 token ≈ 4 characters)
+    global_char_limit = int(token_limit * 4)
     
     for chunk in chunks:
-        # Approximate token count (rough estimation: 1 token ≈ 4 characters)
-        char_limit = int(token_limit * 4)
+        # Check if we've already reached the global limit
+        if total_chars_used >= global_char_limit:
+            break
+            
+        # Calculate remaining character budget
+        remaining_chars = global_char_limit - total_chars_used
         
-        # If chunk is within limit, keep as-is
-        if len(chunk) <= char_limit:
+        # If entire chunk fits within remaining budget, add it as-is
+        if len(chunk) <= remaining_chars:
             processed_chunks.append(chunk)
+            total_chars_used += len(chunk)
             continue
         
-        # Cut off at approximate token limit
-        truncated = chunk[:char_limit]
+        # Chunk needs to be truncated to fit remaining budget
+        truncated = chunk[:remaining_chars]
         
         # Check if truncation point is at a sentence ending
         sentence_endings = ['.', '!', '?']
         
         # Check if we're at the end of the chunk or if the character at truncation point is a sentence ending
-        if char_limit >= len(chunk):
+        if remaining_chars >= len(chunk):
             # We're at or beyond the end of the chunk, keep the whole chunk
             processed_chunk = chunk
-        elif char_limit > 0 and chunk[char_limit - 1] in sentence_endings:
+        elif remaining_chars > 0 and chunk[remaining_chars - 1] in sentence_endings:
             # Check if it's a proper sentence ending (followed by space or end of string)
-            if char_limit == len(chunk) or chunk[char_limit].isspace():
+            if remaining_chars == len(chunk) or chunk[remaining_chars].isspace():
                 # Truncation is at a sentence ending, keep the truncated portion
                 processed_chunk = truncated
             else:
                 # Not a proper sentence ending, search forward
-                processed_chunk = _search_forward_for_sentence_end(chunk, char_limit, sentence_endings)
+                processed_chunk = _search_forward_for_sentence_end(chunk, remaining_chars, sentence_endings)
         else:
             # Truncation is not at a sentence ending, search forward
-            processed_chunk = _search_forward_for_sentence_end(chunk, char_limit, sentence_endings)
+            processed_chunk = _search_forward_for_sentence_end(chunk, remaining_chars, sentence_endings)
         
         processed_chunks.append(processed_chunk)
+        total_chars_used += len(processed_chunk)
+        
+        # If we've reached or exceeded the limit after processing this chunk, stop
+        if total_chars_used >= global_char_limit:
+            break
     
     return processed_chunks
 
