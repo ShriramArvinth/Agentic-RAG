@@ -24,7 +24,7 @@ class GeminiProvider(BaseModelProvider):
         self.initialized = False
         self._initialize_vertex_ai()
     
-    def _initialize_vertex_ai(self, service_acc: int = None):
+    def _initialize_vertex_ai(self):
         """
         Initialize Vertex AI client.
         
@@ -34,7 +34,7 @@ class GeminiProvider(BaseModelProvider):
         try:
             current_file = Path(__file__)
             secrets_dir = current_file.parent.parent.parent/ "secrets"
-            service_account_file_path = secrets_dir / f"service_account{service_acc if service_acc else ''}.json"
+            service_account_file_path = secrets_dir / f"vertex_service_account.json"
             
             if not service_account_file_path.exists():
                 raise FileNotFoundError(f"Service account file not found at {service_account_file_path}")
