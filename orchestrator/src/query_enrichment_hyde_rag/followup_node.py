@@ -4,6 +4,7 @@ import json
 import requests
 import requests.exceptions
 from .shared_types import State, message_item
+from .utils import fetch_service_specific_configs
 from src.error_logger import log_error, Severity, Error
 
 
@@ -31,14 +32,27 @@ def followup_service(state: State):
         
         question = user_input_message.content["query"]
         productSpecialtyKey = user_input_message.content["productSpecialtyKey"]
+        bucket, directory = productSpecialtyKey
+        configs_json = user_input_message.content["config"]
         
-        # Construct the followup prompt
-        system_prompt = (
-            "You are provided with the last_question and the last_answer in a chat between a user and a healthcare bot. "
-            "These questions are mostly related  to healthcare topics."
-            "Instruction 1: You will recommend 3 potential questions from the user's point of view in the same healthcare topic."
+        # Get orchestrator group configs
+        orchestrator_group = next(
+            (group for group in configs_json["group"] if group["name"] == "orchestrator"),
+            None
         )
         
+        if orchestrator_group is None:
+            raise ValueError("Orchestrator group not found in configs")
+        
+        # Fetch the followup system prompt configuration from GCP
+        [followup_system_prompt] = fetch_service_specific_configs(
+            service_specific_configs=orchestrator_group["configs"],
+            bucket_name=bucket,
+            directory_name=directory,
+            config_names=["followup system prompt"]
+        )
+        
+        # Construct the followup prompt using GCP config
         user_prompt = (
             f"Last question: {question}\n\n"
             f"Last answer: {answer}\n\n"
@@ -47,7 +61,7 @@ def followup_service(state: State):
         )
         
         prompt_dict = {
-            "system": system_prompt,
+            "system": followup_system_prompt,
             "user": user_prompt
         }
 
