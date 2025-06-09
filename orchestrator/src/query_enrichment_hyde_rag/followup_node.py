@@ -58,6 +58,7 @@ def followup_service(state: State):
             f"Last answer: {answer}\n\n"
             f"Based on the above question and answer, generate 3 potential follow-up questions that a user might ask. "
             f"Output in JSON format with keys: \"questions\" (list)."
+            f"Do not annotate your answer with ```json or any other formatting."
         )
         
         prompt_dict = {
