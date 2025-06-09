@@ -1,13 +1,13 @@
 {
     "instance_config": {
         "host": "35.202.131.76",
-        "port": 8080,
-        "grpc_port": 50051
+        "port": 8081,
+        "grpc_port": 50052
     },
     "bucket_name": "ai_chat_tes_resources",
-    "folder_name": "tes/epilepsy_and_seizures",
-    "sections_count": 67,
-    "knowledge_type": "articles",
+    "folder_name": "tes/wld/knowledge.txt",
+    "sections_count": 13,
+    "knowledge_type": "ebook",
     "destination_directory": "../datasource/",
-    "collection_name": "Epilepsy_and_seizures_test"
+    "collection_name": "Wght_Lss_DDrgs_Tst_Cllctn"
 }

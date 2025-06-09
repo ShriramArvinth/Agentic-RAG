@@ -48,7 +48,8 @@ class IndexingPipeline:
         self.destination_directory = pipeline_config.get("destination_directory")
         self.collection_name = pipeline_config.get("collection_name")
         self.instance_config = pipeline_config.get("instance_config")
-        
+        self.knowledge_type = pipeline_config.get("knowledge_type")
+        self.expected_section_count = pipeline_config.get("sections_count")
        
         os.makedirs(self.destination_directory, exist_ok=True)
 
@@ -100,7 +101,8 @@ class IndexingPipeline:
         
         
         try:
-            nodes = create_nodes()
+            nodes = create_nodes(expected_section_count=self.expected_section_count,
+                knowledge_type=self.knowledge_type)
             logger.info(f"Created {len(nodes)} enriched nodes from documents")
             print(f"Nodes: {nodes}")
             return nodes

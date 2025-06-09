@@ -26,18 +26,27 @@ def create_weaviate_client(host, port , grpc_port):
 
 def create_llamaindex_weaviate_collection(client: WeaviateClient, collection_name: str):
     
-    schema = [
-        Property(name="summary", data_type=DataType.TEXT),
-        Property(name="title", data_type=DataType.TEXT),
-        Property(name="questions", data_type=DataType.TEXT),
-        Property(name="keywords", data_type=DataType.TEXT),
-        Property(name="text", data_type=DataType.TEXT),
-        Property(name="node_id", data_type=DataType.TEXT),
-        Property(name="symptom", data_type=DataType.TEXT),
-        Property(name="disease", data_type=DataType.TEXT),
-        Property(name="drug", data_type=DataType.TEXT),
-        Property(name="word_count", data_type=DataType.NUMBER),
-        Property(name="metadata", data_type=DataType.TEXT),
+    NODE_SCHEMA: List[Property] = [
+        Property(
+            name="text",
+            data_type=DataType.TEXT,
+            description="Text property"
+        ),
+        Property(
+            name="ref_doc_id",
+            data_type=DataType.TEXT,
+            description="The ref_doc_id of the Node"
+        ),
+        Property(
+            name="node_info",
+            data_type=DataType.TEXT,
+            description="node_info (in JSON)"
+        ),
+        Property(
+            name="relationships",
+            data_type=DataType.TEXT,
+            description="The relationships of the node (in JSON)"
+        ),
     ]
 
     try:
@@ -45,7 +54,7 @@ def create_llamaindex_weaviate_collection(client: WeaviateClient, collection_nam
             name=collection_name,
             description=f"Medical data collection: {collection_name}",
             vectorizer_config=wvc.config.Configure.Vectorizer.none(),
-            properties=schema,
+            properties=NODE_SCHEMA,
         )
         print(f" Created collection: {collection_name}")
 
@@ -70,7 +79,7 @@ def upload_data_to_weaviate(client: WeaviateClient, nodes_data: List[Dict], coll
     print(f"Processing {len(nodes_data)} nodes...")
     
     
-    embed_model = HuggingFaceEmbedding(model_name="sentence-transformers/all-mpnet-base-v2")
+   
     
    
     collection = client.collections.get(collection_name)
@@ -116,14 +125,13 @@ def upload_data_to_weaviate(client: WeaviateClient, nodes_data: List[Dict], coll
         )
         raise ValueError("No valid objects to upload")
     
-    print(f"Generating embeddings for {len(texts)} texts...")
-    embeddings = embed_model.get_text_embedding_batch(texts)
+    
     
     
     uploaded_uuids = []
     
     print(f"Uploading {len(valid_objects)} objects...")
-    for obj, embedding in zip(valid_objects, embeddings):
+    for obj in valid_objects:
         try:
            
             object_uuid = str(uuid.uuid4())
@@ -131,7 +139,7 @@ def upload_data_to_weaviate(client: WeaviateClient, nodes_data: List[Dict], coll
            
             result_uuid = collection.data.insert(
                 properties=obj,
-                vector=embedding,
+               
                 uuid=object_uuid
             )
             
@@ -153,17 +161,5 @@ def upload_data_to_weaviate(client: WeaviateClient, nodes_data: List[Dict], coll
     print(f" Successfully uploaded {len(uploaded_uuids)} nodes")
     return uploaded_uuids
 
-def main_upload(nodes_data: List[Dict], collection_name: str):
-    
-    client = create_weaviate_client()
-    
-    try:
-        create_llamaindex_weaviate_collection(client, collection_name)
-        uploaded_ids = upload_data_to_weaviate(client, nodes_data, collection_name)
-        print(f" Upload complete! {len(uploaded_ids)} nodes uploaded to '{collection_name}'")
-        print(f"Uploaded IDs: {uploaded_ids}")
-        return uploaded_ids
-        
-    finally:
-        client.close()
+
 

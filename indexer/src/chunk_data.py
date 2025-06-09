@@ -2,14 +2,17 @@ from llama_index.core.readers.json import JSONReader
 from llama_index.core.schema import Document
 import json
 import logging
+import re
 import asyncio
-from typing import List, Dict
+from typing import List, Dict 
 from llama_index.core.node_parser import (
     SemanticSplitterNodeParser
 )
 from llama_index.core import Settings
 from llama_index.embeddings.huggingface import HuggingFaceEmbedding
 from llama_index.llms.anthropic import Anthropic
+import os
+from dotenv import load_dotenv
 logger = logging.getLogger(__name__)
 
 
@@ -23,10 +26,19 @@ from llama_index.core.extractors import (
     
     BaseExtractor
 )
+
 from llama_index.core.ingestion import IngestionPipeline
 
+load_dotenv()
+
+api_key = os.getenv("ANTHROPIC_API_KEY")
+if not api_key:
+    raise ValueError("Please set the ANTHROPIC_API_KEY environment variable")
+else:
+    logger.info("Anthropic API key loaded successfully")
+
 llm = Anthropic(
-    api_key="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",
+    api_key=api_key,
     model="claude-3-5-sonnet-latest"
 )
 
@@ -47,12 +59,9 @@ class SymptomExtractor(BaseExtractor):
             try:
                 response_obj = self.llm.complete(prompt)
              
-                if hasattr(response_obj, "completion"):
-                    text_response = response_obj.completion
-                elif hasattr(response_obj, "text"):
-                    text_response = response_obj.text
-                else:
-                    text_response = str(response_obj)
+                
+                text_response = response_obj.text
+                
                     
                 text_response = text_response.strip()
                 
@@ -85,12 +94,9 @@ class DiseaseExtractor(BaseExtractor):
             try:
                 response_obj = self.llm.complete(prompt)
                
-                if hasattr(response_obj, "completion"):
-                    text_response = response_obj.completion
-                elif hasattr(response_obj, "text"):
-                    text_response = response_obj.text
-                else:
-                    text_response = str(response_obj)
+               
+                text_response = response_obj.text
+                
                     
                 text_response = text_response.strip()
                
@@ -123,12 +129,9 @@ class DrugExtractor(BaseExtractor):
           try:
                 response_obj = self.llm.complete(prompt)
               
-                if hasattr(response_obj, "completion"):
-                    text_response = response_obj.completion
-                elif hasattr(response_obj, "text"):
-                    text_response = response_obj.text
-                else:
-                    text_response = str(response_obj)
+               
+                text_response = response_obj.text
+                
                     
                 text_response = text_response.strip()
                 
@@ -164,12 +167,9 @@ class SummaryExtractor(BaseExtractor):
                 response_obj = self.llm.complete(prompt)
                 
                
-                if hasattr(response_obj, "completion"):
-                    text_response = response_obj.completion
-                elif hasattr(response_obj, "text"):
-                    text_response = response_obj.text
-                else:
-                    text_response = str(response_obj)
+               
+                text_response = response_obj.text
+                
                     
                 text_response = text_response.strip()
                
@@ -209,12 +209,9 @@ class TitleExtractor(BaseExtractor):
                 response_obj = self.llm.complete(prompt)
                 
                
-                if hasattr(response_obj, "completion"):
-                    text_response = response_obj.completion
-                elif hasattr(response_obj, "text"):
-                    text_response = response_obj.text
-                else:
-                    text_response = str(response_obj)
+               
+                text_response = response_obj.text
+               
                     
                 text_response = text_response.strip()
                
@@ -255,12 +252,9 @@ class KeywordExtractor(BaseExtractor):
                 response_obj = self.llm.complete(prompt)
                 
               
-                if hasattr(response_obj, "completion"):
-                    text_response = response_obj.completion
-                elif hasattr(response_obj, "text"):
-                    text_response = response_obj.text
-                else:
-                    text_response = str(response_obj)
+              
+                text_response = response_obj.text
+               
                     
                 text_response = text_response.strip()
                
@@ -301,12 +295,9 @@ class QuestionsExtractor(BaseExtractor):
                 response_obj = self.llm.complete(prompt)
                 
                 
-                if hasattr(response_obj, "completion"):
-                    text_response = response_obj.completion
-                elif hasattr(response_obj, "text"):
-                    text_response = response_obj.text
-                else:
-                    text_response = str(response_obj)
+                
+                text_response = response_obj.text
+                
                     
                 text_response = text_response.strip()
                
@@ -332,34 +323,20 @@ class WordCountExtractor(BaseExtractor):
     async def aextract(self, nodes: List) -> List[Dict]:
         results = []
         for node in nodes:
-            prompt = (
-                "Count the total number of words in the following text. "
-                "Count every word separated by spaces, punctuation, or line breaks. "
-                "Provide only the numerical count as your response. "
-                "If the text is really empty, then only respond with '0'.\n\n"
-                "Text:\n"
-                f"{node.text}\n\n"
-                "Word Count:"
-            )
+            
             
             try:
-                response_obj = self.llm.complete(prompt)
+                import re
+                text = node.text
                 
                 
-                if hasattr(response_obj, "completion"):
-                    text_response = response_obj.completion
-                elif hasattr(response_obj, "text"):
-                    text_response = response_obj.text
-                else:
-                    text_response = str(response_obj)
-                    
-                text_response = text_response.strip()
-                
-                
-                try:
-                    word_count = int(text_response)
-                except ValueError:
-                    word_count = text_response if text_response else "0"
+                pattern = r'\b\w+\b'
+                word_split = re.findall(pattern,text)
+                word_count = len(word_split)
+
+
+   
+   
                                 
             except Exception as ex:
                 word_count = f"Error counting words: {ex}"
@@ -384,57 +361,68 @@ def divide_knowledge_into_sections(knowledge, regex_pattern):
         return [match.strip() for match in matches if match.strip()]
 
 
-def create_nodes():
+def create_nodes(expected_section_count: int, knowledge_type: str):
    
     datasource = "../datasource/knowledge.txt"
     with open(datasource, "r") as file:
         knowledge = file.read()
 
-    sections = divide_knowledge_into_sections(
-        knowledge,
-        r'(Section \d+.*?)(?=Section \d|$)',
-    )
+
+    main_chunks = []
+
+    if knowledge_type == "ebook":
+        sections = divide_knowledge_into_sections(
+            knowledge,
+            r'(Section \d+.*?)(?=Section \d|$)',
+        )
+        main_chunks = sections
+
+    elif knowledge_type == "articles":
+        pattern = re.compile(
+            r'<article>\s*<slug>(.*?)</slug>\s*<content>(.*?)</content>\s*</article>',
+            re.DOTALL
+        )
+        matches = pattern.findall(knowledge)
+
+        for slug, content in matches:
+            main_chunks.append(f"{slug.strip()}\n{content.strip()}")
+
+    assert len(main_chunks) == expected_section_count, f"Expected {expected_section_count} main chunks, but found {len(main_chunks)}"
 
     documents = []
-    for section in sections:
+    for chunk in main_chunks:
         documents.append(
-            Document(text = section)
-        ) 
+            Document(text = chunk)
+        )
+
+    
 
     
     embed_model = HuggingFaceEmbedding('../models/pubmedbert-base-embeddings', trust_remote_code=True)
     node_parser = SemanticSplitterNodeParser(
         buffer_size=1, breakpoint_percentile_threshold=95, embed_model=embed_model
     )
-
-    pipeline = IngestionPipeline(
-        transformations = [
-            node_parser,
-            embed_model,
-        ]
-    )
-
-    nodes = pipeline.run(documents = documents) 
-    logger.info(f"Created {len(nodes)} nodes from the documents")
-    extractors = [
-                   SummaryExtractor(llm=llm),
-                   TitleExtractor(llm=llm),
-                   KeywordExtractor(llm=llm),
-                   QuestionsExtractor(llm=llm),
-                   SymptomExtractor(llm=llm),
-                   DiseaseExtractor(llm=llm),
-                   DrugExtractor(llm=llm),
-                   WordCountExtractor(llm=llm)
-                 ]
+    
    
-    md_pipeline = IngestionPipeline(transformations=extractors)
-            
-    enriched_nodes = md_pipeline.run(documents=nodes)
-    logger.info(f"Enriched {len(enriched_nodes)} nodes with metadata")        
-           
+
+    pipeline = IngestionPipeline(transformations = [node_parser, embed_model] + [
+    SummaryExtractor(llm=llm),
+    TitleExtractor(llm=llm),
+    KeywordExtractor(llm=llm),
+    QuestionsExtractor(llm=llm),
+    SymptomExtractor(llm=llm),
+    DiseaseExtractor(llm=llm),
+    DrugExtractor(llm=llm),
+    WordCountExtractor()
+]
+    )
+    nodes = pipeline.run(documents = documents) 
+  
+
+   
             
     formatted_enriched_nodes = []
-    for i, node in enumerate(enriched_nodes):
+    for i, node in enumerate(nodes):
             formatted_node = {
                                 "id": f"node-{i+1}",
                                 "text": node.text,
@@ -444,7 +432,7 @@ def create_nodes():
         
         
             
-    logger.info(f"Formatted {len(formatted_enriched_nodes)} nodes with metadata")        
+    logger.info(f"Created {len(formatted_enriched_nodes)} enriched nodes with formatting")        
     return formatted_enriched_nodes
         
             
