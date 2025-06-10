@@ -24,27 +24,36 @@ def hypothetical_document_embeddings(state: State):
         
         answer_url = os.getenv("ANSWER_URL")
 
-        medical_kb_base_info, hyde_model, hyde_query_prompt_template = fetch_service_specific_configs(
+        medical_kb_base_info, hyde_model, hyde_query_prompt_template, condition_name = fetch_service_specific_configs(
             service_specific_configs=orchestrator_group["configs"],
             bucket_name=bucket,
             directory_name=directory,
-            config_names=["medical knowledge base details", "hyde model", "hyde query prompt template"] 
+            config_names=["medical knowledge base details", "hyde model", "hyde query prompt template", "condition name"] 
         )
         
         hyde_query_prompt_template = PromptTemplate.from_template(hyde_query_prompt_template)
         hyde_prompt = hyde_query_prompt_template.format(
             medical_kb_base_info=medical_kb_base_info,
-            query=query
+            query=query,
+            condition_name=condition_name
         )
 
-        # Prepare request for answer service
         request_data = {
             "prompt_dict": {
                 "system": "You are a helpful assistant",
                 "user": hyde_prompt
             },
             "productSpecialtyKey": f"{bucket}/{directory}",
-            "model_name": hyde_model
+            "model_name": hyde_model,
+            "json_schema": {
+                "title": "Hyde_Query_Schema",
+                "description": "JSON schema for the hyde_query field in the response",
+                "type": "object",
+                "properties": {
+                    "hyde_query": {"type": "string"}
+                },
+                "required": ["hyde_query"]
+            }
         }
 
         # Call answer service
@@ -55,6 +64,7 @@ def hypothetical_document_embeddings(state: State):
         response_text = answer_response.get("answer", "")
 
         try:
+            print(response_text)
             hyde_query = json.loads(response_text, strict=False)["hyde_query"]
         except (KeyError, json.JSONDecodeError) as e:
             print(e)

@@ -24,27 +24,36 @@ def query_enrichment(state: State):
 
         answer_url = os.getenv("ANSWER_URL")
 
-        medical_kb_base_info, query_enrichment_model, query_enrichment_prompt_template_str = fetch_service_specific_configs(
+        medical_kb_base_info, query_enrichment_model, query_enrichment_prompt_template_str, condition_name = fetch_service_specific_configs(
             service_specific_configs=orchestrator_group["configs"],
             bucket_name=bucket,
             directory_name=directory,
-            config_names=["medical knowledge base details", "query enrichment model", "query enrichment prompt template"]
+            config_names=["medical knowledge base details", "query enrichment model", "query enrichment prompt template", "condition name"]
         )
         
         query_enrichment_prompt_template = PromptTemplate.from_template(query_enrichment_prompt_template_str)
         query_enrichment_prompt = query_enrichment_prompt_template.format(
             medical_kb_base_info=medical_kb_base_info,
-            query=query
+            query=query,
+            condition_name=condition_name
         )
 
-        # Prepare request for answer service
         request_data = {
             "prompt_dict": {
                 "system": "You are a helpful assistant",
                 "user": query_enrichment_prompt
             },
             "productSpecialtyKey": f"{bucket}/{directory}",
-            "model_name": query_enrichment_model
+            "model_name": query_enrichment_model,
+            "json_schema": {
+                "title": "Enriched_Query_Schema",
+                "description": "JSON schema for the enriched_query field in the response",
+                "type": "object",
+                "properties": {
+                    "enriched_query": {"type": "string"}
+                },
+                "required": ["enriched_query"]
+            }
         }
 
         # Call answer service
@@ -55,6 +64,7 @@ def query_enrichment(state: State):
         response_text = answer_response.get("answer", "")
         
         try:
+            print(response_text)
             enriched_query = json.loads(response_text, strict=False)["enriched_query"]
         except (KeyError, json.JSONDecodeError) as e:
             raise ValueError(f"Failed to parse enriched query from response: {str(e)}")

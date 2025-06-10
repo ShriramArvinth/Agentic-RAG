@@ -15,15 +15,6 @@ def authenticate_gcp() -> Optional[Client]:
         )
         
         storage_client = Client(credentials=credentials)
-        log_error(
-            Error(
-                module="fetch_configs",
-                code=1000,
-                description="Successfully authenticated to GCP",
-                exception=Exception()
-            ),
-            Severity.INFO
-        )
         return storage_client
         
     except Exception as e:
@@ -70,30 +61,10 @@ def fetch_data_files_from_gcs(bucket_name: str, directory_name: str, file_paths_
             if not blob.exists():
                 raise FileNotFoundError(f"File {target_blob_path} not found in bucket {bucket_name}")
             
-            log_error(
-                Error(
-                    module="fetch_configs",
-                    code=3000,
-                    description=f"Fetching file {target_blob_path} from bucket {bucket_name}",
-                    exception=Exception()
-                ),
-                Severity.INFO
-            )
-
             content_bytes = blob.download_as_bytes()
             content_str = content_bytes.decode('utf-8')
             all_contents.append(content_str)
             
-            log_error(
-                Error(
-                    module="fetch_configs",
-                    code=3002,
-                    description=f"Successfully fetched file content as string from {target_blob_path} in bucket {bucket_name}",
-                    exception=Exception()
-                ),
-                Severity.INFO
-            )
-        
         return all_contents
         
     except Exception as e:

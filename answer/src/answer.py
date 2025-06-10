@@ -139,7 +139,10 @@ async def answer_question(request: QuestionRequest) -> Dict[str, str]:
         messages.append(HumanMessage(content=user_prompt_content))
         
         response = chat_model.invoke(messages)
-        answer = response.content
+        if request.json_schema:
+            answer = json.dumps(response)
+        else:
+            answer = response.content
 
         return {"answer": answer}
 

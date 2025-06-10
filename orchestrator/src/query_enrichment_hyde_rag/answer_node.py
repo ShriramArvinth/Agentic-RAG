@@ -6,6 +6,7 @@ import requests.exceptions
 from .shared_types import State, message_item
 from .utils import fetch_service_specific_configs
 from src.error_logger import log_error, Severity, Error
+from langchain.prompts import PromptTemplate
 
 
 def answer_service(state: State):
@@ -42,13 +43,18 @@ def answer_service(state: State):
             raise ValueError("Orchestrator group not found in configs")
         
         # Fetch the final step configurations from GCP
-        final_step_system_prompt, final_step_template_with_context, final_step_template_without_context = fetch_service_specific_configs(
+        final_step_system_prompt, final_step_template_with_context, final_step_template_without_context, condition_name = fetch_service_specific_configs(
             service_specific_configs=orchestrator_group["configs"],
             bucket_name=bucket,
             directory_name=directory,
-            config_names=["final step system prompt", "final step prompt template with context", "final step prompt template without context"]
+            config_names=["final step system prompt", "final step prompt template with context", "final step prompt template without context", "condition name"]
         )
-        
+
+        final_step_system_prompt = PromptTemplate.from_template(final_step_system_prompt)
+        final_step_system_prompt = final_step_system_prompt.format(
+            condition_name=condition_name
+        )
+
         # Construct the prompt dictionary using GCP configs
         user_prompt = f"""
 Please answer the following question:
