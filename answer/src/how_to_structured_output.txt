@@ -1,0 +1,32 @@
+this is how you define a json schema and then get structured output from the llm.
+
+
+json_schema = {
+    "title": "joke",
+    "description": "Joke to tell user.",
+    "type": "object",
+    "properties": {
+        "setup": {
+            "type": "string",
+            "description": "The setup of the joke",
+        },
+        "punchline": {
+            "type": "string",
+            "description": "The punchline to the joke",
+        },
+        "rating": {
+            "type": "integer",
+            "description": "How funny the joke is, from 1 to 10",
+            "default": None,
+        },
+    },
+    "required": ["setup", "punchline"],
+}
+
+llm = llm.with_structured_output(json_schema)
+
+llm.invoke("Tell me a joke about cats")
+
+
+Now, I don't want structured output for every incoming request. Add an optional parameter
+in the request that accepts a json schema as input, and gets the structured output from the LLM and then returns it.

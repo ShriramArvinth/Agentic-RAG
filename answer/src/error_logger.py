@@ -62,8 +62,6 @@ def log_error(error: Error, severity: Severity):
 
 
     if is_running_in_gcp():
-        print("Running in GCP")
-        # Google Cloud Logging
         service_account_file = Path(__file__).parent.parent / "secrets" / "service_account.json"
         creds = service_account.Credentials.from_service_account_file(filename=str(service_account_file))
         client = cloud_logging.Client(
@@ -80,8 +78,6 @@ def log_error(error: Error, severity: Severity):
         elif severity == Severity.CRITICAL:
             cloud_logger.log_text(log_message, severity='CRITICAL')
     else:
-        print("Running in Non-GCP")
-        # Console Logging
         if severity == Severity.INFO:
             logger.info(log_message)
         elif severity == Severity.WARN:
