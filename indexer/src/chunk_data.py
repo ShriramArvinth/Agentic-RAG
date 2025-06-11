@@ -10,29 +10,9 @@ from llama_index.embeddings.huggingface import HuggingFaceEmbedding
 from llama_index.core.ingestion import IngestionPipeline
 from custom_metadata_extractors import SectionSlugExtractor
 
-def divide_knowledge_into_sections(knowledge, regex_pattern):
-    """
-    Divides the knowledge into main_chunks based on the provided regex pattern.
-
-    Args:
-        knowledge (str): The knowledge string to be divided.
-        regex_pattern (str): The regex pattern used for splitting the knowledge.
-
-    Returns:
-        list: A list of main_chunks obtained from the knowledge.
-    """
-    import re
-
-    # Use re.findall with re.DOTALL to find all matches based on the regex pattern
-    matches = re.findall(regex_pattern, knowledge, re.DOTALL)
-    
-    # If matches are found, return them as main_chunks
-    if matches:
-        return [match.strip() for match in matches if match.strip()]
-
-
 def create_nodes(expected_section_count: int, knowledge_type: str):
     # Each text file in the directory would correspond to one Specialty
+
     datasource = "../datasource/knowledge.txt"
     with open(datasource, "r") as file:
         knowledge = file.read()
@@ -40,9 +20,9 @@ def create_nodes(expected_section_count: int, knowledge_type: str):
     main_chunks = []
 
     if knowledge_type == "ebook":
-        pattern = r"<chapter>\s*<content>(.*?)</content>\s*</chapter>"
-        sections = divide_knowledge_into_sections(knowledge, pattern)
-        main_chunks = sections
+        chapter_pattern = re.compile(r"<chapter>\s*<content>(.*?)</content>\s*</chapter>", re.DOTALL)
+        matches = chapter_pattern.findall(knowledge)
+        main_chunks = [match.strip() for match in matches if match.strip()]
 
     elif knowledge_type == "articles":
         pattern = re.compile(
@@ -78,13 +58,6 @@ def create_nodes(expected_section_count: int, knowledge_type: str):
     return nodes
 
 def write_nodes_to_file(nodes, output_file_path="nodes_content.txt"):
-    """
-    Writes the content of all nodes to a text file.
-
-    Args:
-        nodes (list): A list of nodes, where each node has a 'text' attribute.
-        output_file_path (str): The path to the output text file.
-    """
     with open(output_file_path, "w", encoding="utf-8") as f:
         for i, node in enumerate(nodes):
             f.write(f"--- Node {i+1} ---\n")
