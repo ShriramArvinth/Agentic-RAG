@@ -8,6 +8,7 @@ from llama_index.core.node_parser import (
 from llama_index.core import Settings
 from llama_index.embeddings.huggingface import HuggingFaceEmbedding
 from llama_index.core.ingestion import IngestionPipeline
+from custom_metadata_extractors import SectionSlugExtractor
 
 def divide_knowledge_into_sections(knowledge, regex_pattern):
     """
@@ -39,10 +40,8 @@ def create_nodes(expected_section_count: int, knowledge_type: str):
     main_chunks = []
 
     if knowledge_type == "ebook":
-        sections = divide_knowledge_into_sections(
-            knowledge,
-            r'(Section \d+.*?)(?=Section \d|$)',
-        )
+        pattern = r"<chapter>\s*<content>(.*?)</content>\s*</chapter>"
+        sections = divide_knowledge_into_sections(knowledge, pattern)
         main_chunks = sections
 
     elif knowledge_type == "articles":
@@ -71,12 +70,36 @@ def create_nodes(expected_section_count: int, knowledge_type: str):
     pipeline = IngestionPipeline(
         transformations = [
             node_parser,
+            SectionSlugExtractor(),
             embed_model,
         ]
     )
     nodes = pipeline.run(documents = documents) 
     return nodes
 
+def write_nodes_to_file(nodes, output_file_path="nodes_content.txt"):
+    """
+    Writes the content of all nodes to a text file.
+
+    Args:
+        nodes (list): A list of nodes, where each node has a 'text' attribute.
+        output_file_path (str): The path to the output text file.
+    """
+    with open(output_file_path, "w", encoding="utf-8") as f:
+        for i, node in enumerate(nodes):
+            f.write(f"--- Node {i+1} ---\n")
+            # write section_slug metadata if available
+            slugs = node.metadata.get("section_slug", [])
+            f.write(f"section_slug: {slugs}\n")
+            f.write(node.get_content())  # Assuming node.text or node.get_content() gives the text
+            f.write("\n\n")
+    print(f"Successfully wrote {len(nodes)} nodes to {output_file_path}")
+
+
 
 if __name__ == "__main__":
-    create_nodes()
+    nodes = create_nodes(
+        expected_section_count=14,
+        knowledge_type="ebook"
+    )
+    write_nodes_to_file(nodes, "../datasource/nodes_content.txt")
