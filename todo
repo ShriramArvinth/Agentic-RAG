@@ -172,3 +172,20 @@ no, the project should be divided into 4 modules, indexer, answer, retriever and
 
 now, in the answer, retriever and orchestrator directories, i make use of error logging in the hyde_and_query enrichment directories also. in the retriever directory, i make use of error loggin in retriever.py . in answer/
 i make use of error logging in answer.py. like that find out other places where error logging occurs, find associated main function files, and only those files are supposed to print the stack trace. 
+
+streaming by making use of the "stream custom data" manual from llamaindex.
+
+on some nodes, they contain only single sentences and are just very small. such nodes should be complimented with content from neighbouring nodes when they are selected.
+
+multiple graph runs at the same time
+
+if there is a possiblity where the node is like this:
+nodestart
+# slug
+some content
+some content
+# slug
+a single line
+nodeend
+
+this should not appear and shoud be separated into different chunks and should be placed at the start of the next node

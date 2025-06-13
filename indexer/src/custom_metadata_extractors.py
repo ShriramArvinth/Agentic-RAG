@@ -3,12 +3,6 @@ from typing import List, Dict
 from llama_index.core.extractors import BaseExtractor
 
 class SectionSlugExtractor(BaseExtractor):
-    """
-    Custom extractor to pull 'section_slug' metadata from node content.
-
-    It finds markdown-style slugs at the start of each node content
-    and carries the last seen slug forward if none is found in a node.
-    """
     async def aextract(self, nodes) -> List[Dict]:
         slug_re = re.compile(r"^#\s*articles/([^\s]+)", re.MULTILINE)
         last_slugs: List[str] = []

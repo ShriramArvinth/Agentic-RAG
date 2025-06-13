@@ -17,6 +17,10 @@ from error_logger import (
     log_error,
     log_info
 )
+from llama_index.core.schema import BaseNode, NodeWithScore
+from serialization import serialize_node_custom
+import asyncio
+from collections import Counter
 
 class WeaviateRetriever:
     """
@@ -141,100 +145,122 @@ def fetch_service_specific_configs(service_specific_configs: dict, config_names:
     return results
 
 
-def process_chunks_by_type(chunks: List[str], query_type: str, chunk_token_bias: dict) -> List[str]:
+def process_nodes_by_type(nodes: List[BaseNode], query_type: str, chunk_token_bias: dict) -> List[BaseNode]:
     """
-    Process chunks based on query type using chunk token bias configuration.
-    Cuts off chunks based on the global token bias value and rounds forward to nearest sentence end.
+    Process nodes based on query type using chunk token bias configuration.
     """
-    # Get the token bias for this query type
+    # Retrieve token limit for this query type
     token_limit = chunk_token_bias.get(query_type)
-    
-    # If no bias found for this query type, return chunks as-is
     if token_limit is None:
-        return chunks
-    
-    processed_chunks = []
-    total_chars_used = 0
-    # Convert token limit to character limit (rough estimation: 1 token ≈ 4 characters)
+        # If no bias configured, return original nodes unchanged
+        return nodes
+
+    # Prepare to collect processed nodes and track character usage
+    processed_nodes: List[BaseNode] = []
+    total_chars_used = 0  # characters used so far
+    # Convert token limit to approximate character budget (1 token ≈ 4 chars)
     global_char_limit = int(token_limit * 4)
-    
-    for chunk in chunks:
-        # Check if we've already reached the global limit
+    # Define punctuation marks for sentence boundary detection
+    sentence_endings = ['.', '!', '?']
+
+    for node in nodes:
+        # Stop processing if global character budget is exhausted
         if total_chars_used >= global_char_limit:
             break
-            
-        # Calculate remaining character budget
+        # Extract the text content of the node
+        content = node.get_content()
+        # Compute remaining character allowance
         remaining_chars = global_char_limit - total_chars_used
-        
-        # If entire chunk fits within remaining budget, add it as-is
-        if len(chunk) <= remaining_chars:
-            processed_chunks.append(chunk)
-            total_chars_used += len(chunk)
-            continue
-        
-        # Chunk needs to be truncated to fit remaining budget
-        truncated = chunk[:remaining_chars]
-        
-        # Check if truncation point is at a sentence ending
-        sentence_endings = ['.', '!', '?']
-        
-        # Check if we're at the end of the chunk or if the character at truncation point is a sentence ending
-        if remaining_chars >= len(chunk):
-            # We're at or beyond the end of the chunk, keep the whole chunk
-            processed_chunk = chunk
-        elif remaining_chars > 0 and chunk[remaining_chars - 1] in sentence_endings:
-            # Check if it's a proper sentence ending (followed by space or end of string)
-            if remaining_chars == len(chunk) or chunk[remaining_chars].isspace():
-                # Truncation is at a sentence ending, keep the truncated portion
+        if len(content) <= remaining_chars:
+            # Content fits entirely; include node as-is
+            processed_nodes.append(node)
+            total_chars_used += len(content)
+        else:
+            # Truncate content to fit remaining budget
+            truncated = content[:remaining_chars]
+            # find sentence end forward
+            def find_end(text, start):
+                # Locate nearest sentence ending after truncation point
+                for i in range(start, len(text)):
+                    if text[i] in sentence_endings and (i == len(text)-1 or text[i+1].isspace()):
+                        return text[:i+1]
+                return text
+            if remaining_chars > 0 and (remaining_chars >= len(content) or content[remaining_chars-1] in sentence_endings and (remaining_chars == len(content) or content[remaining_chars].isspace())):
+                # Truncation point is clean; no further adjustment
                 processed_chunk = truncated
             else:
-                # Not a proper sentence ending, search forward
-                processed_chunk = _search_forward_for_sentence_end(chunk, remaining_chars, sentence_endings)
-        else:
-            # Truncation is not at a sentence ending, search forward
-            processed_chunk = _search_forward_for_sentence_end(chunk, remaining_chars, sentence_endings)
-        
-        processed_chunks.append(processed_chunk)
-        total_chars_used += len(processed_chunk)
-        
-        # If we've reached or exceeded the limit after processing this chunk, stop
-        if total_chars_used >= global_char_limit:
-            break
-    
-    return processed_chunks
+                # Extend truncated text to complete the sentence boundary
+                processed_chunk = find_end(content, remaining_chars)
+            # Update node with processed content and track usage
+            node.set_content(processed_chunk)
+            processed_nodes.append(node)
+            total_chars_used += len(processed_chunk)
+    return processed_nodes
 
 
-def _search_forward_for_sentence_end(chunk: str, start_pos: int, sentence_endings: list) -> str:
+async def multi_stage_retrieve(
+    query_items: List[BaseNode],
+    retriever: VectorIndexRetriever,
+    chunk_token_bias: dict
+) -> List[tuple[str, str, List[dict]]]:
     """
-    Search forward from start_pos to find the next sentence ending.
-    Returns the chunk cut at the sentence ending, or the whole chunk if we reach the end.
+    1. Fetch raw NodeWithScore lists in parallel.
+    2. Deduplicate nodes across all query types by ID.
+    3. Process each type's BaseNodes in parallel.
+    4. Serialize processed NodeWithScore lists in parallel.
     """
-    for i in range(start_pos, len(chunk)):
-        if chunk[i] in sentence_endings:
-            # Check if it's a proper sentence ending (followed by space or end of string)
-            if i == len(chunk) - 1 or chunk[i + 1].isspace():
-                return chunk[:i + 1]
-    
-    # If no sentence ending found and we've reached the end, return the whole chunk
-    return chunk
+    # Stage 1: Raw retrieval
+    raw_tasks: List[tuple] = []
+    async with asyncio.TaskGroup() as group:
+        for qi in query_items:
+            task = group.create_task(retriever.aretrieve(qi.query))
+            raw_tasks.append((qi, task))
 
+    # Group by query type
+    raw_by_type: dict[str, List[NodeWithScore]] = {}
+    for qi, task in raw_tasks:
+        results = task.result()
+        raw_by_type.setdefault(qi.type, []).extend(results)
 
-async def retrieve_chunks_for_query(query: str, query_type: str, retriever: VectorIndexRetriever, chunk_token_bias: dict) -> tuple[str, str, List[str]]:
-    """
-    Retrieve and process chunks for a single query.
-    
-    Returns:
-        tuple: (query, query_type, processed_chunks)
-    """
-    nodes = await retriever.aretrieve(query)
-    chunks = [node.get_content() for node in nodes]
-    
-    # Process chunks based on query type
-    processed_chunks = process_chunks_by_type(chunks, query_type, chunk_token_bias)
-    
-    log_info(Info(
-        module="retriever_logic",
-        message=f"Successfully retrieved and processed {len(processed_chunks)} chunks for query type '{query_type}'"
-    ))
-    
-    return query, query_type, processed_chunks
+    # Stage 2: Deduplication across types
+    all_node_ids = [nws.node.node_id for lst in raw_by_type.values() for nws in lst]
+    duplicate_ids = {nid for nid, count in Counter(all_node_ids).items() if count > 1}
+    # Remove duplicates immediately
+    for typ, lst in raw_by_type.items():
+        raw_by_type[typ] = [nws for nws in lst if nws.node.node_id not in duplicate_ids]
+
+    # Stage 3: Processing - prune out nodes that exceed token limits
+    process_tasks: List[tuple] = []
+    async with asyncio.TaskGroup() as group2:
+        for qi in query_items:
+            node_scores = raw_by_type.get(qi.type, [])
+            base_nodes = [nws.node for nws in node_scores]
+            task = group2.create_task(
+                asyncio.to_thread(process_nodes_by_type, base_nodes, qi.type, chunk_token_bias)
+            )
+            process_tasks.append((qi, node_scores, task))
+
+    processed_results: List[tuple] = []
+    for qi, node_scores, task in process_tasks:
+        processed_nodes = task.result()
+        processed_results.append((qi, node_scores, processed_nodes))
+
+    # Stage 4: Serialization
+    serialize_tasks: List[tuple] = []
+    async with asyncio.TaskGroup() as group3:
+        for qi, node_scores, processed in processed_results:
+            proc_ids = {node.node_id for node in processed}
+            filtered_scores = [nws for nws in node_scores if nws.node.node_id in proc_ids]
+            task = group3.create_task(
+                asyncio.to_thread(
+                    lambda scores: [serialize_node_custom(nws) for nws in scores],
+                    filtered_scores
+                )
+            )
+            serialize_tasks.append((qi, task))
+
+    final_results: List[tuple] = []
+    for qi, task in serialize_tasks:
+        serialized_nodes = task.result()
+        final_results.append((qi.query, qi.type, serialized_nodes))
+    return final_results

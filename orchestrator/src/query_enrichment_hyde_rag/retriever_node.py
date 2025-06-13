@@ -5,6 +5,30 @@ import requests
 import requests.exceptions
 from .shared_types import State, message_item, RetryFailureError
 from src.error_logger import log_error, Severity, Error
+from typing import Dict, Any, List
+from llama_index.core.schema import BaseNode, ImageNode, IndexNode, TextNode, NodeWithScore
+
+
+def deserialize_node_custom(serialized_object: Dict[str, Any]) -> NodeWithScore:
+    # reconstruct NodeWithScore from serialized JSON
+    score = serialized_object.get("score")
+    node_payload = serialized_object.get("node", {})
+    metadata = node_payload.get("metadata", {})
+    text = metadata.get("text")
+    node_json = metadata.get("_node_content")
+    node_type = metadata.get("_node_type")
+    if node_json is None:
+        raise ValueError("Node content not found in metadata dict.")
+    if node_type == IndexNode.class_name():
+        reconstructed_node = IndexNode.from_json(node_json)
+    elif node_type == ImageNode.class_name():
+        reconstructed_node = ImageNode.from_json(node_json)
+    else:
+        reconstructed_node = TextNode.from_json(node_json)
+    if text is not None:
+        reconstructed_node.set_content(text)
+    reconstructed_node.embedding = node_payload.get("embedding")
+    return NodeWithScore(node=reconstructed_node, score=score)
 
 
 def retriever_service(state: State):
@@ -53,34 +77,38 @@ def retriever_service(state: State):
                 response.raise_for_status()
                 data = response.json()
                 
-                # interleave chunks from all 3 types
-                query_chunks = [result["chunks"] for result in data["results"]]
-                interleaved_chunks = []
-                max_length = max(len(chunks) for chunks in query_chunks) if query_chunks else 0
+                # Flatten the 2d list - interleave nodes from all 3 types while flattening
+                query_nodes: List[List[NodeWithScore]] = [result["nodes"] for result in data["results"]]
+                interleaved_nodes: List[NodeWithScore] = []
+                max_length = max(len(nodes) for nodes in query_nodes) if query_nodes else 0
                 for i in range(max_length):
-                    for chunks in query_chunks:
-                        if i < len(chunks):
-                            interleaved_chunks.append(chunks[i])
+                    for nodes in query_nodes:
+                        if i < len(nodes):
+                            interleaved_nodes.append(nodes[i])
                 
-                # Remove duplicates while preserving order
-                unique_chunks = []
-                seen = set()
-                for chunk in interleaved_chunks:
-                    if chunk not in seen:
-                        seen.add(chunk)
-                        unique_chunks.append(chunk)
-                
+
+                # prepare the content of the chunk
+                formatted_chunks: List[str] = []
+                for serialized in interleaved_nodes:
+                    node_with_score: NodeWithScore = deserialize_node_custom(serialized)
+                    slug_list = node_with_score.node.metadata["section_slug"]
+                    # prepend a # for every slug
+                    slug_str = ", ".join(map(lambda s: f"# {s}", slug_list))
+                    content = node_with_score.node.get_content()
+                    chunk_text = f"{slug_str}\n\n{content}"
+                    formatted_chunks.append(chunk_text)
+
                 return {
                     "messages": [
                         message_item(
                             type="retriever_response",
                             content={
-                                "chunks": unique_chunks,
-                                "query_results": data["results"],
+                                "chunks": formatted_chunks,
                             }
                         )
                     ]
                 }
+
             except (requests.exceptions.RequestException, json.JSONDecodeError) as e:
                 last_exception = e
                 retry_count += 1

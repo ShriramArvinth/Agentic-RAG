@@ -8,7 +8,7 @@ from llama_index.core.node_parser import (
 from llama_index.core import Settings
 from llama_index.embeddings.huggingface import HuggingFaceEmbedding
 from llama_index.core.ingestion import IngestionPipeline
-from custom_metadata_extractors import SectionSlugExtractor
+from src.custom_metadata_extractors import SectionSlugExtractor
 
 def create_nodes(expected_section_count: int, knowledge_type: str):
     # Each text file in the directory would correspond to one Specialty
@@ -32,7 +32,10 @@ def create_nodes(expected_section_count: int, knowledge_type: str):
         matches = pattern.findall(knowledge)
 
         for slug, content in matches:
-            main_chunks.append(f"{slug.strip()}\n{content.strip()}")
+            main_chunks.append(f"# articles/{slug.strip()}\n\n{content.strip()}")
+    
+    else:
+        raise ValueError(f"Unsupported knowledge type: {knowledge_type}")
 
     assert len(main_chunks) == expected_section_count, f"Expected {expected_section_count} main chunks, but found {len(main_chunks)}"
 
@@ -72,7 +75,7 @@ def write_nodes_to_file(nodes, output_file_path="nodes_content.txt"):
 
 if __name__ == "__main__":
     nodes = create_nodes(
-        expected_section_count=14,
-        knowledge_type="ebook"
+        expected_section_count=67,
+        knowledge_type="articles"
     )
     write_nodes_to_file(nodes, "../datasource/nodes_content.txt")

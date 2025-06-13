@@ -66,7 +66,7 @@ Please answer the following question:
         # Add context if available
         if chunks and len(chunks) > 0:
             user_prompt += """
-Here is some relevant context that may help you answer the question:
+Here is some relevant context that may help you answer the question. 
 
 """
             # Add each context chunk with a separator
@@ -82,6 +82,10 @@ Here is some relevant context that may help you answer the question:
 """
             # Use the final step prompt template with context from GCP
             user_prompt += final_step_template_with_context
+            user_prompt += """
+These context chunks also contain
+slugs at the beginning. While answering, make use of these slugs to embed them in markdown format. Always provide the slugs from the context if it has them:
+"""
         else:
             # Use the final step prompt template without context from GCP
             user_prompt += final_step_template_without_context

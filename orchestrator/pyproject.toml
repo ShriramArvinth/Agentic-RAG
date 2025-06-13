@@ -13,4 +13,6 @@ dependencies = [
     "fastapi[standard]>=0.115.12",
     "langchain[anthropic]>=0.3.24",
     "langgraph>=0.3.34",
+    "llama-index>=0.12.30",
+    "llama-index-core>=0.12.30",
 ]

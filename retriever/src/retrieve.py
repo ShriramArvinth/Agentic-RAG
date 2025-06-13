@@ -10,8 +10,10 @@ from fetch_configs import fetch_initial_config
 from retriever_logic import (
     WeaviateRetriever,
     fetch_service_specific_configs,
-    retrieve_chunks_for_query
+    multi_stage_retrieve
 )
+from collections import Counter
+from serialization import serialize_node_custom
 from error_logger import (
     Error,
     Info,
@@ -54,7 +56,7 @@ class QueryRequest(BaseModel):
 class SingleQueryResult(BaseModel):
     query: str
     type: str
-    chunks: List[str]
+    nodes: List[dict]
 
 class QueryResponse(BaseModel):
     results: List[SingleQueryResult]
@@ -89,26 +91,16 @@ async def retrieve_chunks(request: QueryRequest):
             collection_name=collection_name
         )
 
-        # Create a list of tasks for concurrent execution
-        tasks = [
-            retrieve_chunks_for_query(q.query, q.type, retriever, chunk_token_bias) 
-            for q in request.queries
-        ]
-        
-        # Run all tasks concurrently
-        query_results_data = await asyncio.gather(*tasks)
-        
-        # Convert to response format
-        query_results = [
-            SingleQueryResult(query=query, type=query_type, chunks=chunks)
-            for query, query_type, chunks in query_results_data
-        ]
-        
+        # Run multi-stage retrieval: raw fetch, dedupe, process, serialize
+        results_data = await multi_stage_retrieve(request.queries, retriever, chunk_token_bias)
+        # Convert into response models
+        query_results = [SingleQueryResult(query=q, type=qtype, nodes=nodes) for q, qtype, nodes in results_data]
+
         log_info(Info(
             module="retrieve_api",
-            message=f"Successfully processed {len(request.queries)} queries for product specialty: {request.productSpecialtyKey}"
+            message=f"Successfully processed {len(query_results)} unique-type queries for product specialty: {request.productSpecialtyKey}"
         ))
-        
+         
         return QueryResponse(results=query_results)
     
     except Exception as e:

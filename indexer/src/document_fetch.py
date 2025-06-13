@@ -187,10 +187,5 @@ def download_folder(bucket_name, folder_name, destination_directory=str, workers
     print("Post-processing complete.")
 
 if __name__ == "__main__":
-    # Example usage
-    init_import_structure()
-    bucket_name = "ai_chat_tes_resources"
-    folder_name = "tes/wld/knowledge.txt"
-    destination_directory = "../datasource/"
-
-    # download_folder(bucket_name, folder_name, destination_directory)
+    # download_folder("ai_chat_tes_resources", "tes/wld/knowledge.txt", "../datasource/")
+    pass
