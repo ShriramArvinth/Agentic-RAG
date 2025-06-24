@@ -15,8 +15,8 @@ def answer_service(state: State):
 
     try:
         # Check that the last message is from the retriever service
-        assert state["messages"][-1].type == "retriever_response", (
-            f"Answer service expects 'retriever_response' message type, "
+        assert state["messages"][-1].type == "all_chunks", (
+            f"Answer service expects 'all_chunks' message type, "
             f"but received {state['messages'][-1].type}."
         )
 
@@ -127,6 +127,7 @@ slugs at the beginning. While answering, make use of these slugs to embed them i
                         )
                     ]
                 }
+
             except (requests.exceptions.RequestException, json.JSONDecodeError, KeyError) as e:
                 last_exception = e
                 retry_count += 1

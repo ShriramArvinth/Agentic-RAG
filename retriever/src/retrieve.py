@@ -46,7 +46,7 @@ app = FastAPI(
 
 class QueryItem(BaseModel):
     query: str
-    type: str
+    bias: int
 
 class QueryRequest(BaseModel):
     queries: list[QueryItem]
@@ -55,7 +55,6 @@ class QueryRequest(BaseModel):
 # Updated response models
 class SingleQueryResult(BaseModel):
     query: str
-    type: str
     nodes: List[dict]
 
 class QueryResponse(BaseModel):
@@ -75,15 +74,13 @@ async def retrieve_chunks(request: QueryRequest):
             None
         )
 
-        collection_name, embedding_model, top_k, chunk_token_bias_str = fetch_service_specific_configs(
+        collection_name, embedding_model, top_k = fetch_service_specific_configs(
             service_specific_configs=retriever_group["configs"],
             bucket_name=bucket_name,
             directory_name=directory_name,
-            config_names=["Vector Store", "embedding model", "top k", "chunk token bias"]
+            config_names=["Vector Store", "embedding model", "top k"]
         )
 
-        # Parse chunk token bias JSON
-        chunk_token_bias = json.loads(chunk_token_bias_str)
 
         retriever = weaviate_retriever.get_retriever(
             top_k=int(top_k),
@@ -91,10 +88,8 @@ async def retrieve_chunks(request: QueryRequest):
             collection_name=collection_name
         )
 
-        # Run multi-stage retrieval: raw fetch, dedupe, process, serialize
-        results_data = await multi_stage_retrieve(request.queries, retriever, chunk_token_bias)
-        # Convert into response models
-        query_results = [SingleQueryResult(query=q, type=qtype, nodes=nodes) for q, qtype, nodes in results_data]
+        results_data = await multi_stage_retrieve(request.queries, retriever)
+        query_results = [SingleQueryResult(query=q, nodes=nodes) for q, nodes in results_data]
 
         log_info(Info(
             module="retrieve_api",

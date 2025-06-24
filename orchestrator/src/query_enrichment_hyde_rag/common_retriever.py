@@ -3,11 +3,16 @@ import time
 import json
 import requests
 import requests.exceptions
-from .shared_types import State, message_item, RetryFailureError
+from typing_extensions import TypedDict
+from .shared_types import RetryFailureError
 from src.error_logger import log_error, Severity, Error
 from typing import Dict, Any, List
-from llama_index.core.schema import BaseNode, ImageNode, IndexNode, TextNode, NodeWithScore
+from llama_index.core.schema import ImageNode, IndexNode, TextNode, NodeWithScore
 
+class ContextGetterInput(TypedDict):
+    input_string: str
+    prune_bias: int
+    productSpecialtyKey: str
 
 def deserialize_node_custom(serialized_object: Dict[str, Any]) -> NodeWithScore:
     # reconstruct NodeWithScore from serialized JSON
@@ -31,35 +36,20 @@ def deserialize_node_custom(serialized_object: Dict[str, Any]) -> NodeWithScore:
     return NodeWithScore(node=reconstructed_node, score=score)
 
 
-def retriever_service(state: State):
+def call_retriever(private_input: ContextGetterInput):
     max_retries = 3
     retry_delay = 2
     
     try: 
-        # original user query
-        user_input_message = next((msg for msg in state["messages"] if msg.type == "user_input"), None)
-        if not user_input_message:
-            raise ValueError("User input query not found in state.")
-        
-        original_query = user_input_message.content["query"]
-        productSpecialtyKey = user_input_message.content["productSpecialtyKey"]
-        
-        # enriched query and HYDE query from retriever_results
-        enriched_query = None
-        hyde_query = None
-        
-        for result in state.get("retriever_results", []):
-            if result.type == "query_enrichment_response":
-                enriched_query = result.content.get("enriched_query")
-            elif result.type == "hyde_response":
-                hyde_query = result.content.get("hyde_query")
-        
+        input_query = private_input.get("input_string")
+        bias = private_input.get("prune_bias")
         queries = [
-            {"query": original_query, "type": "query"},
-            {"query": enriched_query, "type": "query_enrichment"},
-            {"query": hyde_query, "type": "hyde"}
+            {
+                "query": input_query,
+                "bias": bias
+            }
         ]
-
+        
         retriever_url = os.getenv("RETRIEVER_URL")
         retry_count = 0
         last_exception = None
@@ -71,42 +61,19 @@ def retriever_service(state: State):
                     headers={"Content-Type": "application/json"},
                     json={
                         "queries": queries,
-                        "productSpecialtyKey": "/".join(productSpecialtyKey),
+                        "productSpecialtyKey": private_input.get("productSpecialtyKey"),
                     }, timeout=30
                 )
                 response.raise_for_status()
                 data = response.json()
                 
-                # Flatten the 2d list - interleave nodes from all 3 types while flattening
-                query_nodes: List[List[NodeWithScore]] = [result["nodes"] for result in data["results"]]
-                interleaved_nodes: List[NodeWithScore] = []
-                max_length = max(len(nodes) for nodes in query_nodes) if query_nodes else 0
-                for i in range(max_length):
-                    for nodes in query_nodes:
-                        if i < len(nodes):
-                            interleaved_nodes.append(nodes[i])
+
+                # Flatten the 2d list - it will contain associated with only one query type
+                query_nodes: List[List[dict]] = [result["nodes"] for result in data["results"]]
+                query_nodes: List[dict] = [node for sublist in query_nodes for node in sublist]
                 
-
-                # prepare the content of the chunk
-                formatted_chunks: List[str] = []
-                for serialized in interleaved_nodes:
-                    node_with_score: NodeWithScore = deserialize_node_custom(serialized)
-                    slug_list = node_with_score.node.metadata["section_slug"]
-                    # prepend a # for every slug
-                    slug_str = ", ".join(map(lambda s: f"# {s}", slug_list))
-                    content = node_with_score.node.get_content()
-                    chunk_text = f"{slug_str}\n\n{content}"
-                    formatted_chunks.append(chunk_text)
-
                 return {
-                    "messages": [
-                        message_item(
-                            type="retriever_response",
-                            content={
-                                "chunks": formatted_chunks,
-                            }
-                        )
-                    ]
+                    "context_nodes": query_nodes,
                 }
 
             except (requests.exceptions.RequestException, json.JSONDecodeError) as e:

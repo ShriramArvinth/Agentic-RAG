@@ -82,7 +82,7 @@ def get_graph_result(graph_instance: CompiledStateGraph, query: str, productSpec
             )
 
         retrieved_chunks = next(
-            (message.to_dict() for message in messages if message.type == "retriever_response"),
+            (message.to_dict() for message in messages if message.type == "all_chunks"),
             None
         )
         if retrieved_chunks is None:

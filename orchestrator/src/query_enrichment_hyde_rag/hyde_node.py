@@ -3,15 +3,15 @@ import json
 import requests
 from dotenv import load_dotenv
 from langchain.prompts import PromptTemplate
-from .shared_types import State, message_item
+from .shared_types import State
 from .utils import fetch_service_specific_configs
 from src.error_logger import log_error, Severity, Error
+from .common_retriever import call_retriever
 
 # Load environment variables from .env file
 load_dotenv()
 
-
-def hypothetical_document_embeddings(state: State):
+def hypothetical_document_embeddings(state: State) -> State:
     try:
         assert state["messages"][-1].type == "user_input", f"Expected user_input but got: {state['messages'][-1].type}"
         query = state["messages"][-1].content["query"]
@@ -24,11 +24,17 @@ def hypothetical_document_embeddings(state: State):
         
         answer_url = os.getenv("ANSWER_URL")
 
-        medical_kb_base_info, hyde_model, hyde_query_prompt_template, condition_name = fetch_service_specific_configs(
+        medical_kb_base_info, hyde_model, hyde_query_prompt_template, condition_name, hyde_bias = fetch_service_specific_configs(
             service_specific_configs=orchestrator_group["configs"],
             bucket_name=bucket,
             directory_name=directory,
-            config_names=["medical knowledge base details", "hyde model", "hyde query prompt template", "condition name"] 
+            config_names=[
+                "medical knowledge base details",
+                "hyde model",
+                "hyde query prompt template",
+                "condition name",
+                "hyde bias"
+            ] 
         )
         
         hyde_query_prompt_template = PromptTemplate.from_template(hyde_query_prompt_template)
@@ -64,7 +70,6 @@ def hypothetical_document_embeddings(state: State):
         response_text = answer_response.get("answer", "")
 
         try:
-            print(response_text)
             hyde_query = json.loads(response_text, strict=False)["hyde_query"]
         except (KeyError, json.JSONDecodeError) as e:
             print(e)
@@ -72,16 +77,14 @@ def hypothetical_document_embeddings(state: State):
             print("-" * (e.colno - 1) + "^")
             raise ValueError(f"Failed to parse hyde query from response: {str(e)}")
 
+
         return {
-            "retriever_results": [
-                message_item(
-                    type="hyde_response",
-                    content={
-                        "hyde_query": hyde_query,
-                    }
-                )
-            ]
-        }
+            "HYDEContextGetterInput": {
+                    "input_string": hyde_query,
+                    "prune_bias": hyde_bias,
+                    "productSpecialtyKey": f"{bucket}/{directory}"
+                }
+            }
 
     except Exception as e:
         log_error(Error(
@@ -91,3 +94,10 @@ def hypothetical_document_embeddings(state: State):
             exception=e
         ), Severity.ERROR)
         raise e
+
+
+def hyde_retriever(state: State) -> State:
+    context_nodes = call_retriever(state["HYDEContextGetterInput"]).get("context_nodes")
+    return {
+        "context_nodes": context_nodes
+    }

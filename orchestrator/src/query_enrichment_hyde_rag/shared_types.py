@@ -2,6 +2,7 @@ from typing import Annotated
 from dataclasses import dataclass, asdict
 from typing_extensions import TypedDict
 from operator import add
+from typing import List
 
 
 # custom exception class
@@ -20,4 +21,7 @@ class message_item:
 
 class State(TypedDict): 
     messages: Annotated[list[message_item], add]
-    retriever_results: Annotated[list[message_item], add]
+    NQContextGetterInput: dict 
+    QEContextGetterInput: dict
+    HYDEContextGetterInput: dict
+    context_nodes: Annotated[List[dict], add]

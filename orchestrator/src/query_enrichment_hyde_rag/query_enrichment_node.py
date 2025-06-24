@@ -3,15 +3,15 @@ import json
 import requests
 from dotenv import load_dotenv
 from langchain.prompts import PromptTemplate
-from .shared_types import State, message_item
+from .shared_types import State
 from .utils import fetch_service_specific_configs
 from src.error_logger import log_error, Severity, Error
+from .common_retriever import call_retriever
 
 # Load environment variables from .env file
 load_dotenv()
 
-
-def query_enrichment(state: State):
+def query_enrichment(state: State) -> State:
     try:
         assert state["messages"][-1].type == "user_input", f"Expected user_input but got {state['messages'][-1].type}"
         query = state["messages"][-1].content["query"]
@@ -24,11 +24,18 @@ def query_enrichment(state: State):
 
         answer_url = os.getenv("ANSWER_URL")
 
-        medical_kb_base_info, query_enrichment_model, query_enrichment_prompt_template_str, condition_name = fetch_service_specific_configs(
+        # fetch query enrichment bias as well
+        medical_kb_base_info, query_enrichment_model, query_enrichment_prompt_template_str, condition_name, qe_bias = fetch_service_specific_configs(
             service_specific_configs=orchestrator_group["configs"],
             bucket_name=bucket,
             directory_name=directory,
-            config_names=["medical knowledge base details", "query enrichment model", "query enrichment prompt template", "condition name"]
+            config_names=[
+                "medical knowledge base details",
+                "query enrichment model",
+                "query enrichment prompt template",
+                "condition name",
+                "query enrichment bias"
+            ]
         )
         
         query_enrichment_prompt_template = PromptTemplate.from_template(query_enrichment_prompt_template_str)
@@ -64,23 +71,20 @@ def query_enrichment(state: State):
         response_text = answer_response.get("answer", "")
         
         try:
-            print(response_text)
             enriched_query = json.loads(response_text, strict=False)["enriched_query"]
         except (KeyError, json.JSONDecodeError) as e:
             raise ValueError(f"Failed to parse enriched query from response: {str(e)}")
 
         return {
-            "retriever_results": [
-                message_item(
-                    type="query_enrichment_response",
-                    content={
-                        "enriched_query": enriched_query,
-                    }
-                )
-            ]
-        }
+            "QEContextGetterInput": {
+                    "input_string": enriched_query,
+                    "prune_bias": qe_bias,
+                    "productSpecialtyKey": f"{bucket}/{directory}"
+                }
+            }
 
     except Exception as e:
+
         log_error(Error(
             module="query_enrichment_hyde_rag",
             code=1002,
@@ -88,3 +92,9 @@ def query_enrichment(state: State):
             exception=e
         ), Severity.ERROR)
         raise e
+
+def qe_retriever(state: State) -> State:
+    context_nodes = call_retriever(state["QEContextGetterInput"]).get("context_nodes")
+    return {
+        "context_nodes": context_nodes
+    }
