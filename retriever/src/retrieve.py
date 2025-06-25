@@ -5,15 +5,12 @@ from pydantic import BaseModel
 from typing import List
 from contextlib import asynccontextmanager
 import uvicorn
-import asyncio
 from fetch_configs import fetch_initial_config
 from retriever_logic import (
     WeaviateRetriever,
     fetch_service_specific_configs,
     multi_stage_retrieve
 )
-from collections import Counter
-from serialization import serialize_node_custom
 from error_logger import (
     Error,
     Info,
@@ -93,7 +90,7 @@ async def retrieve_chunks(request: QueryRequest):
 
         log_info(Info(
             module="retrieve_api",
-            message=f"Successfully processed {len(query_results)} unique-type queries for product specialty: {request.productSpecialtyKey}"
+            message=f"Successfully processed {len(query_results)} queries for product-specialty: {request.productSpecialtyKey}"
         ))
          
         return QueryResponse(results=query_results)

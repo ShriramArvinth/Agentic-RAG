@@ -1,6 +1,5 @@
-import json
 from pathlib import Path
-from typing import Optional, Dict, Any
+from typing import Optional
 from google.oauth2 import service_account
 from google.cloud.storage import Client
 from error_logger import Error, Severity, log_error

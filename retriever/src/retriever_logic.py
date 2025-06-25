@@ -1,4 +1,3 @@
-import json
 import os
 from typing import List
 from llama_index.vector_stores.weaviate import WeaviateVectorStore
@@ -9,7 +8,7 @@ from llama_index.embeddings.huggingface import HuggingFaceEmbedding
 from llama_index.core.indices.vector_store.retrievers import (
     VectorIndexRetriever,
 )
-from fetch_configs import fetch_initial_config, fetch_data_files_from_gcs
+from fetch_configs import fetch_data_files_from_gcs
 from error_logger import (
     Error,
     Info,
@@ -87,12 +86,8 @@ class WeaviateRetriever:
             ).as_retriever()
             retriever.similarity_top_k = top_k
             
-            log_info(Info(
-                module="retriever_logic",
-                message=f"Retriever created successfully for collection '{collection_name}' with top_k={top_k}"
-            ))
-            
             return retriever
+
         except Exception as e:
             log_error(
                 Error(
@@ -187,27 +182,52 @@ async def multi_stage_retrieve(
     Returns a list of (query, serialized_nodes) tuples.
     """
     async def handle_item(qi) -> tuple[str, List[dict]]:
+        try:
+            # retrieval
+            ret_results: List[NodeWithScore] = await retriever.aretrieve(qi.query)
 
-        # retrieval
-        ret_results: List[NodeWithScore] = await retriever.aretrieve(qi.query)
+            # ret_results -> nodes
+            nodes = [nws.node for nws in ret_results]
+            pruned = await asyncio.to_thread(process_nodes, nodes, qi.bias)
+            kept_ids = {node.node_id for node in pruned}
+            # nodes -> ret_results 
+            filtered_nws: List[NodeWithScore] = [nws for nws in ret_results if nws.node.node_id in kept_ids]
 
-        # ret_results -> nodes
-        nodes = [nws.node for nws in ret_results]
-        pruned = await asyncio.to_thread(process_nodes, nodes, qi.bias)
-        kept_ids = {node.node_id for node in pruned}
-        # nodes -> ret_results 
-        filtered_nws: List[NodeWithScore] = [nws for nws in ret_results if nws.node.node_id in kept_ids]
+            serialized = await asyncio.to_thread(
+                lambda scs: [serialize_node_custom(nw) for nw in scs],
+                filtered_nws
+            )
 
-        serialized = await asyncio.to_thread(
-            lambda scs: [serialize_node_custom(nw) for nw in scs],
-            filtered_nws
+            return qi.query, serialized
+
+        except Exception as e:
+            log_error(
+                Error(
+                    module="multi_stage_retrieve_handle_item",
+                    code=102,
+                    description=f"Error processing query item '{qi.query}': {str(e)}",
+                    exception=e
+                ),
+                Severity.ERROR
+            )
+            raise Exception(f"Error processing query item '{qi.query}': {str(e)}")
+
+    try:
+        results: List[tuple[str, List[dict]]] = []
+        async with asyncio.TaskGroup() as group:
+            tasks = [group.create_task(handle_item(qi)) for qi in query_items]
+        for task in tasks:
+            results.append(task.result())
+        return results
+
+    except Exception as e:
+        log_error(
+            Error(
+                module="multi_stage_retrieve",
+                code=103,
+                description=f"Error in multi-stage retrieval: {str(e)}",
+                exception=e
+            ),
+            Severity.ERROR
         )
-
-        return qi.query, serialized
-
-    results: List[tuple[str, List[dict]]] = []
-    async with asyncio.TaskGroup() as group:
-        tasks = [group.create_task(handle_item(qi)) for qi in query_items]
-    for task in tasks:
-        results.append(task.result())
-    return results
+        raise Exception(f"Error in multi-stage retrieval: {str(e)}")
