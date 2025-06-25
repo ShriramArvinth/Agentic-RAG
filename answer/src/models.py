@@ -7,7 +7,7 @@ from langchain_google_vertexai import ChatVertexAI
 from langchain_anthropic import ChatAnthropic
 from langchain_core.language_models.chat_models import BaseChatModel
 from google.oauth2 import service_account
-from error_logger import Info, log_info, Error, Severity, log_error
+from error_logger import Error, Severity, log_error
 
 load_dotenv()
 
