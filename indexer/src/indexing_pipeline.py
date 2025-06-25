@@ -11,7 +11,7 @@ import pathlib
 
 
 # Import from other modules
-from src.document_fetch import download_folder
+from src.document_fetch import download_gcs_folder
 from src.chunk_data import create_nodes
 from src.weaviate_vectorstore import create_weaviate_client, create_llamaindex_weaviate_collection, upload_data_to_weaviate
 
@@ -33,13 +33,11 @@ class IndexingPipeline:
         Initialize the indexing pipeline.
         
         Args:
-            bucket_name: Name of the GCP bucket
-            folder_name: Name of the folder in the bucket to download
+            blob_name: Name of the blob in the bucket to download
             destination_directory: Directory to download files to
             collection_name: Name of the Weaviate collection to create/use
         """
-        self.bucket_name = pipeline_config.get("bucket_name")
-        self.folder_name = pipeline_config.get("folder_name")
+        self.blob_name = pipeline_config.get("blob_name")
         self.destination_directory = pipeline_config.get("destination_directory")
         self.collection_name = pipeline_config.get("collection_name")
         self.instance_config = pipeline_config.get("instance_config")
@@ -57,11 +55,11 @@ class IndexingPipeline:
         Returns:
             bool: True if successful, False otherwise
         """
-        logger.info(f"Downloading documents from {self.bucket_name}/{self.folder_name} to {self.destination_directory}")
+        bucket_name, folder_name = self.blob_name.split('/', 1)
+        logger.info(f"Downloading documents from {bucket_name}/{folder_name} to {self.destination_directory}")
         try:
-            download_folder(
-                self.bucket_name,
-                self.folder_name,
+            download_gcs_folder(
+                self.blob_name,
                 self.destination_directory
             )
             return True
@@ -127,22 +125,17 @@ class IndexingPipeline:
 
     def cleanup(self):
         """
-        Clean up all contents of the destination directory.
+        Clean up the destination directory by removing it entirely.
         """
-        logger.info(f"Cleaning up all contents in {self.destination_directory}")
+        logger.info(f"Cleaning up by removing directory: {self.destination_directory}")
         try:
-            # Remove all files and directories in the destination directory
-            for item in os.listdir(self.destination_directory):
-                path = os.path.join(self.destination_directory, item)
-                if os.path.isdir(path):
-                    shutil.rmtree(path)
-                else:
-                    os.remove(path)
-                logger.info(f"Removed {path}")
+            shutil.rmtree(self.destination_directory)
+            logger.info(f"Successfully removed directory: {self.destination_directory}")
             return True
         except Exception as e:
             logger.error(f"Error during cleanup: {str(e)}")
             return False
+
 
     def run(self):
         """

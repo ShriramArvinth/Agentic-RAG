@@ -1,11 +1,8 @@
-from llama_index.core.readers.json import JSONReader
 from llama_index.core.schema import Document
 import re
-import json
 from llama_index.core.node_parser import (
     SemanticSplitterNodeParser
 )
-from llama_index.core import Settings
 from llama_index.embeddings.huggingface import HuggingFaceEmbedding
 from llama_index.core.ingestion import IngestionPipeline
 from src.custom_metadata_extractors import SectionSlugExtractor

@@ -4,8 +4,7 @@
         "port": 8080,
         "grpc_port": 50051
     },
-    "bucket_name": "ai_chat_tes_resources",
-    "folder_name": "tes/epilepsy_and_seizures/knowledge.txt",
+    "blob_name": "ai_chat_tes_resources/tes/epilepsy_and_seizures/knowledge.txt",
     "sections_count": 67,
     "knowledge_type": "articles",
     "destination_directory": "../datasource/",
