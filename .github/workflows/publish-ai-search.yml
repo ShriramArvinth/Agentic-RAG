@@ -43,4 +43,4 @@ jobs:
         env:
           TWINE_USERNAME: __token__
           TWINE_PASSWORD: ${{ secrets.GITHUB_TOKEN }}
-        run: twine upload --repository-url https://github.com/${{ github.repository_owner }}/icliniq-intelli-rag/packages/pypi/ dist/* --verbose
+        run: twine upload --repository-url https://pypi.pkg.github.com/<OWNER>/ dist/* --verbose
