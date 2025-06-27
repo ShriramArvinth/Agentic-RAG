@@ -1,0 +1,47 @@
+Metadata-Version: 2.4
+Name: ai_search
+Version: 0.1.0
+Summary: Add your description here
+Requires-Python: >=3.11
+Description-Content-Type: text/markdown
+Requires-Dist: fastapi[standard]>=0.115.12
+Requires-Dist: google-auth>=2.39.0
+Requires-Dist: google-cloud-aiplatform>=1.88.0
+Requires-Dist: google-cloud-logging>=3.12.1
+Requires-Dist: llama-index>=0.12.30
+Requires-Dist: llama-index-core>=0.12.30
+Requires-Dist: llama-index-embeddings-huggingface>=0.5.3
+Requires-Dist: llama-index-vector-stores-weaviate>=1.3.1
+Requires-Dist: requests>=2.32.3
+Requires-Dist: weaviate-client>=4.13.2
+
+# ai_search Retriever
+
+This package provides retrieval utilities and logic for AI-powered search using vector databases (Weaviate) and embedding models. It is designed for integration with larger AI and RAG (Retrieval-Augmented Generation) systems.
+
+## Features
+- Modular retriever logic for Weaviate vector store
+- Configurable via Google Cloud Storage
+- Embedding support via HuggingFace
+- Error logging and configuration utilities
+
+## Structure
+- `src/ai_search/`: Main package code
+- `pyproject.toml`: Build and dependency configuration
+- `README.md`: This documentation
+
+## Installation
+From the `retriever` directory:
+```bash
+pip install .
+```
+
+## Usage
+Import the relevant modules in your Python code:
+```python
+from ai_search.retriever_logic import WeaviateRetriever
+```
+
+## Requirements
+- Python 3.11+
+- See `pyproject.toml` for dependencies

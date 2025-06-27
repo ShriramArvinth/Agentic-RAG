@@ -82,7 +82,8 @@ def hypothetical_document_embeddings(state: State) -> State:
             "HYDEContextGetterInput": {
                     "input_string": hyde_query,
                     "prune_bias": hyde_bias,
-                    "productSpecialtyKey": f"{bucket}/{directory}"
+                    "productSpecialtyKey": f"{bucket}/{directory}",
+                    "vector_store": state["messages"][-1].content["vector_store"]
                 }
             }
 
@@ -96,8 +97,8 @@ def hypothetical_document_embeddings(state: State) -> State:
         raise e
 
 
-def hyde_retriever(state: State) -> State:
-    context_nodes = call_retriever(state["HYDEContextGetterInput"]).get("context_nodes")
+async def hyde_retriever(state: State) -> State:
+    context_nodes = (await call_retriever(state["HYDEContextGetterInput"])).get("context_nodes")
     return {
         "context_nodes": context_nodes
     }

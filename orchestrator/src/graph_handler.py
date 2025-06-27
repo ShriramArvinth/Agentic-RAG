@@ -1,7 +1,6 @@
 import json
-from typing import Optional
-
 from langgraph.graph.state import CompiledStateGraph
+from ai_search.retriever_logic import WeaviateRetriever
 
 from src.error_logger import Error, Severity, log_error
 from src.query_enrichment_hyde_rag import (
@@ -19,7 +18,7 @@ def init_graph() -> CompiledStateGraph:
     # Use the graph builder from the query_enrichment_hyde_rag module
     return build_query_enrichment_hyde_rag_graph()
 
-def get_graph_result(graph_instance: CompiledStateGraph, query: str, productSpecialtyKey: str) -> dict:
+async def get_graph_result(graph_instance: CompiledStateGraph, vector_store: WeaviateRetriever, query: str, productSpecialtyKey: str) -> dict:
     """
     Executes the provided compiled graph instance with the given query and productSpecialtyKey,
     and processes the result.
@@ -39,6 +38,7 @@ def get_graph_result(graph_instance: CompiledStateGraph, query: str, productSpec
                     content={
                         "query": query,
                         "productSpecialtyKey": (bucket_name, directory_name),
+                        "vector_store": vector_store,
                         "config": parsed_configs
                     }
                 )
@@ -46,7 +46,7 @@ def get_graph_result(graph_instance: CompiledStateGraph, query: str, productSpec
         }
     
         # Use the passed graph_instance
-        final_graph_state = graph_instance.invoke(input=graph_input)
+        final_graph_state = await graph_instance.ainvoke(input=graph_input)
 
         messages = final_graph_state["messages"]
 

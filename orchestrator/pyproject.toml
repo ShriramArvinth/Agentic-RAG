@@ -15,4 +15,8 @@ dependencies = [
     "langgraph>=0.3.34",
     "llama-index>=0.12.30",
     "llama-index-core>=0.12.30",
+    "ai-search",
 ]
+
+[tool.uv.sources]
+ai-search = { path = "sources/ai_search-0.1.0-py3-none-any.whl" }

@@ -30,7 +30,8 @@ def normal_query(state: State) -> State:
             "NQContextGetterInput": {
                 "input_string": query,
                 "prune_bias": int(user_query_bias),
-                "productSpecialtyKey": f"{bucket}/{directory}"
+                "productSpecialtyKey": f"{bucket}/{directory}",
+                "vector_store": state["messages"][-1].content["vector_store"]
             }
         }
 
@@ -43,8 +44,8 @@ def normal_query(state: State) -> State:
         ), Severity.ERROR)
         raise e
 
-def normal_query_retriever(state: State) -> State:
-    context_nodes = call_retriever(state["NQContextGetterInput"]).get("context_nodes")
+async def normal_query_retriever(state: State) -> State:
+    context_nodes = (await call_retriever(state["NQContextGetterInput"])).get("context_nodes")
     return {
         "context_nodes": context_nodes
     }

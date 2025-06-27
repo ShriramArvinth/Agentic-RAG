@@ -1,18 +1,19 @@
-import os
-import time
 import json
-import requests
-import requests.exceptions
+from pathlib import Path
 from typing_extensions import TypedDict
-from .shared_types import RetryFailureError
 from src.error_logger import log_error, Severity, Error
 from typing import Dict, Any, List
 from llama_index.core.schema import ImageNode, IndexNode, TextNode, NodeWithScore
+from ai_search.retrieve import AiSearch, QueryRequest, QueryItem  # Import AiSearch, QueryRequest, QueryItem for clarity
+from ai_search.retriever_logic import WeaviateRetriever
+
 
 class ContextGetterInput(TypedDict):
     input_string: str
     prune_bias: int
     productSpecialtyKey: str
+    ai_search_instance: AiSearch  # Specify AiSearch type for clarity
+
 
 def deserialize_node_custom(serialized_object: Dict[str, Any]) -> NodeWithScore:
     # reconstruct NodeWithScore from serialized JSON
@@ -36,65 +37,40 @@ def deserialize_node_custom(serialized_object: Dict[str, Any]) -> NodeWithScore:
     return NodeWithScore(node=reconstructed_node, score=score)
 
 
-def call_retriever(private_input: ContextGetterInput):
-    max_retries = 3
-    retry_delay = 2
-    
-    try: 
+async def call_retriever(private_input: ContextGetterInput):
+    """
+    Async: Calls the retriever using the provided ai_search_instance instead of HTTP service.
+    """
+    try:
         input_query = private_input.get("input_string")
         bias = private_input.get("prune_bias")
-        queries = [
-            {
-                "query": input_query,
-                "bias": bias
-            }
-        ]
-        
-        retriever_url = os.getenv("RETRIEVER_URL")
-        retry_count = 0
-        last_exception = None
-        
-        while retry_count < max_retries:
-            try:
-                response = requests.post(
-                    url=retriever_url,
-                    headers={"Content-Type": "application/json"},
-                    json={
-                        "queries": queries,
-                        "productSpecialtyKey": private_input.get("productSpecialtyKey"),
-                    }, timeout=30
-                )
-                response.raise_for_status()
-                data = response.json()
-                
+        product_specialty_key = private_input.get("productSpecialtyKey")
+        vector_store: WeaviateRetriever = private_input.get("vector_store")
+        service_account_path = Path(__file__).parent.parent.parent / 'secrets' / 'buckets_service_account.json'
+        with open(service_account_path) as f:
+            service_account_info = json.load(f)
 
-                # Flatten the 2d list - it will contain associated with only one query type
-                query_nodes: List[List[dict]] = [result["nodes"] for result in data["results"]]
-                query_nodes: List[dict] = [node for sublist in query_nodes for node in sublist]
-                
-                return {
-                    "context_nodes": query_nodes,
-                }
-
-            except (requests.exceptions.RequestException, json.JSONDecodeError) as e:
-                last_exception = e
-                retry_count += 1
-                if retry_count < max_retries:
-                    log_error(Error(
-                        module="query_enrichment_hyde_rag",
-                        code=1005,
-                        description=f"Retry {retry_count}/{max_retries} for retriever service after error: {str(e)}",
-                        exception=e
-                    ), Severity.WARN)
-                    time.sleep(retry_delay)
-                    retry_delay *= 2
-                else:
-                    break
-        
-        # All retries failed
-        raise RetryFailureError(f"Retriever service failed after {max_retries} retries: {str(last_exception)}")
-    
-    except Exception as e: 
+        ai_search_instance: AiSearch = AiSearch(
+            service_account_info=service_account_info,
+            model_dir=str(Path(__file__).parent.parent.parent / 'models'),
+            weaviate_retriever=vector_store
+        )
+        request_obj = QueryRequest(
+            queries=[QueryItem(query=input_query, bias=bias)],
+            productSpecialtyKey=product_specialty_key
+        )
+        results = await ai_search_instance.retrieve_chunks(request_obj)
+        # Flatten the 2d list - it will contain associated with only one query type
+        query_nodes: List[dict] = []
+        if results and isinstance(results, list):
+            for result in results:
+                query_nodes.extend(result.get("nodes", []))
+        # Deserialize nodes as before
+        context_nodes = [deserialize_node_custom(node) for node in query_nodes]
+        return {
+            "context_nodes": context_nodes,
+        }
+    except Exception as e:
         log_error(Error(
             module="query_enrichment_hyde_rag",
             code=1006,

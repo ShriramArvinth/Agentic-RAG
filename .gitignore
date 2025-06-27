@@ -11,13 +11,15 @@ indexer/models/*
 indexer/build/*
 
 # retriever
-retriever/.venv/
-retriever/secrets/
-retriever/src/__pycache__/
-retriever/src/retriever.egg-info/*
-retriever/.env
-retriever/models/*
-retriever/build/*
+ai_search_module/.venv/
+ai_search_module/secrets/
+ai_search_module/ai_search_package/dist/
+ai_search_module/ai_search_package/src/__pycache__/
+ai_search_module/ai_search_package/src/ai_search/__pycache__/
+ai_search_module/ai_search_package/src/retriever.egg-info/*
+ai_search_module/.env
+ai_search_module/models/*
+ai_search_module/build/*
 
 # answer
 answer/.venv/
@@ -31,6 +33,7 @@ answer/build/*
 # orchestrator
 orchestrator/.venv/
 orchestrator/secrets/
+orchestrator/models/
 orchestrator/.env
 orchestrator/build/*
 orchestrator/src/orchestrator.egg-info/*
@@ -38,3 +41,4 @@ orchestrator/src/__pycache__/
 orchestrator/src/normal_rag/__pycache__/
 orchestrator/src/query_enrichment_hyde_rag/__pycache__/
 orchestrator/.vscode/*
+orchestrator/sources/

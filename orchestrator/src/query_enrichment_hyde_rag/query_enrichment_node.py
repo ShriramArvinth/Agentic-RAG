@@ -75,13 +75,15 @@ def query_enrichment(state: State) -> State:
         except (KeyError, json.JSONDecodeError) as e:
             raise ValueError(f"Failed to parse enriched query from response: {str(e)}")
 
+
         return {
             "QEContextGetterInput": {
-                    "input_string": enriched_query,
-                    "prune_bias": qe_bias,
-                    "productSpecialtyKey": f"{bucket}/{directory}"
-                }
+                "input_string": enriched_query,
+                "prune_bias": qe_bias,
+                "productSpecialtyKey": f"{bucket}/{directory}",
+                "vector_store": state["messages"][-1].content["vector_store"]
             }
+        }
 
     except Exception as e:
 
@@ -93,8 +95,8 @@ def query_enrichment(state: State) -> State:
         ), Severity.ERROR)
         raise e
 
-def qe_retriever(state: State) -> State:
-    context_nodes = call_retriever(state["QEContextGetterInput"]).get("context_nodes")
+async def qe_retriever(state: State) -> State:
+    context_nodes = (await call_retriever(state["QEContextGetterInput"])).get("context_nodes")
     return {
         "context_nodes": context_nodes
     }
