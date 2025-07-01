@@ -1,0 +1,60 @@
+name: Python Version Release - AI Search Module
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'ai_search_module/**'
+      - '.github/workflows/release-ai-search.yml'
+  workflow_dispatch:
+
+defaults:
+  run:
+    working-directory: ai_search_module
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: secret-scanning
+        uses: trufflesecurity/trufflehog@main
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install build tools
+        run: pip install uv toml
+
+      - name: Extract version
+        id: get_version
+        run: |
+          VERSION=$(toml get pyproject.toml project.version)
+          echo "version=$VERSION" >> $GITHUB_OUTPUT
+
+      - name: Create Git tag
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git tag v${{ steps.get_version.outputs.version }}
+          git push origin v${{ steps.get_version.outputs.version }}
+
+      - name: Build the package
+        run: uv build
+
+      - name: Upload to GitHub Release
+        uses: softprops/action-gh-release@v1
+        with:
+          tag_name: v${{ steps.get_version.outputs.version }}
+          files: |
+            dist/*.whl
+            dist/*.tar.gz
