@@ -38,7 +38,7 @@ jobs:
       - name: Extract version
         id: get_version
         run: |
-          VERSION=$(toml get pyproject.toml project.version)
+          VERSION=$(python -m toml get pyproject.toml project.version)
           echo "version=$VERSION" >> $GITHUB_OUTPUT
 
       - name: Create Git tag
