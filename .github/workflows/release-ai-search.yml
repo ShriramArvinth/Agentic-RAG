@@ -33,12 +33,12 @@ jobs:
           python-version: '3.11'
 
       - name: Install build tools
-        run: pip install uv toml
+        run: pip install uv
 
       - name: Extract version
         id: get_version
         run: |
-          VERSION=$(python -m toml get pyproject.toml project.version)
+          VERSION=$(python -c "import tomllib; print(tomllib.load(open('pyproject.toml', 'rb'))['project']['version'])")
           echo "version=$VERSION" >> $GITHUB_OUTPUT
 
       - name: Create Git tag
