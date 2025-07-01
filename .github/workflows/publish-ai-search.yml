@@ -1,12 +1,9 @@
-name: Python Package Publish - AI Search Module
+name: Python Package Release - AI Search Module
 
 on:
   push:
-    branches:
-      - main
-    paths:
-      - 'ai_search_module/**'
-      - '.github/workflows/publish-ai-search.yml'
+    tags:
+      - "v*"
   workflow_dispatch:
 
 defaults:
@@ -14,11 +11,11 @@ defaults:
     working-directory: ai_search_module
 
 jobs:
-  publish:
+  release:
     runs-on: ubuntu-latest
+
     permissions:
-        contents: read
-        packages: write
+      contents: write
 
     steps:
       - name: Checkout repository
@@ -30,17 +27,18 @@ jobs:
       - name: Set up Python Environment
         uses: actions/setup-python@v5
         with:
-            python-version: '3.11'
-            cache: 'pip'
+          python-version: '3.11'
+          cache: 'pip'
 
-      - name: Install build and twine and uv
-        run: pip install build twine uv
+      - name: Install build tools
+        run: pip install uv
 
-      - name: Build package
+      - name: Build the package
         run: uv build
 
-      - name: Publish to GitHub Packages
-        env:
-          TWINE_USERNAME: __token__
-          TWINE_PASSWORD: ${{ secrets.GITHUB_TOKEN }}
-        run: twine upload --repository-url https://pypi.pkg.github.com/${{ github.repository_owner }}/ dist/*  --verbose
+      - name: Upload artifacts to GitHub Release
+        uses: softprops/action-gh-release@v1
+        with:
+          files: |
+            dist/*.whl
+            dist/*.tar.gz
