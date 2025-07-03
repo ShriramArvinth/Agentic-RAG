@@ -9,19 +9,14 @@ from ai_search.retrieve import AiSearch, QueryRequest, QueryItem
 from ai_search.singleton import get_singleton_retriever
 import json
 
-# Example: load service account info from a JSON file (update path as needed)
-SERVICE_ACCOUNT_PATH = Path(__file__).resolve().parents[1] / 'secrets' / 'buckets_service_account.json'
-with open(SERVICE_ACCOUNT_PATH) as f:
-    service_account_info = json.load(f)
-
 MODEL_DIR = str(Path(__file__).resolve().parents[1] / 'models')  # update as needed
 
 async def main():
     # build request using Pydantic models
     items = [QueryItem(query="what are weight loss drugs", bias=800)]
     request = QueryRequest(queries=items, productSpecialtyKey="tes-configs/wld")
-    ai_search1 = AiSearch(service_account_info=service_account_info, model_dir=MODEL_DIR)
-    ai_search2 = AiSearch(service_account_info=service_account_info, model_dir=MODEL_DIR)
+    ai_search1 = AiSearch(model_dir=MODEL_DIR)
+    ai_search2 = AiSearch(model_dir=MODEL_DIR)
     try:
         # Run both requests in parallel
         results1, results2 = await asyncio.gather(

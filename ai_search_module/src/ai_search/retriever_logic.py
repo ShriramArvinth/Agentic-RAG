@@ -109,12 +109,10 @@ def fetch_service_specific_configs(
     service_specific_configs: dict,
     config_names: list[str],
     bucket_name: str,
-    directory_name: str = "",
-    service_account_info: dict = None
+    directory_name: str = ""
 ) -> list[str]:
     """
     Fetch service-specific configurations from GCS or inline values.
-    service_account_info: GCP service account info as a dict, required if fetching from GCS
     """
     results = []
     file_paths_in_bucket = []
@@ -135,13 +133,10 @@ def fetch_service_specific_configs(
 
     fetched_files = []
     if file_paths_in_bucket:
-        if service_account_info is None:
-            raise ValueError("service_account_info must be provided to fetch configs from GCS")
         fetched_files = fetch_data_files_from_gcs(
             bucket_name=bucket_name,
             directory_name=directory_name,
             file_paths_in_bucket=file_paths_in_bucket,
-            service_account_info=service_account_info
         )
 
     # second pass: fill in file results in original order

@@ -22,15 +22,13 @@ class QueryRequest(BaseModel):
     productSpecialtyKey: str
 
 class AiSearch:
-    def __init__(self, service_account_info: dict, model_dir: str):
+    def __init__(self, model_dir: str):
         """
         Initialize AiSearch with service account info and models directory path.
         :param service_account_info: GCP service account info as a dict
         :param model_dir: Path to the directory containing embedding models
         """
-        self.service_account_info = service_account_info
         self.model_dir = model_dir
-        # Singleton retriever will be fetched asynchronously when needed
 
     async def retrieve_chunks(self, request: QueryRequest) -> list[dict]:
         try:
@@ -42,7 +40,7 @@ class AiSearch:
 
             # fetch initial config
             config_content_str = fetch_initial_config(
-                bucket_name, directory_name, self.service_account_info
+                bucket_name, directory_name
             )
             parsed_configs = json.loads(config_content_str)
             retriever_group = next(
@@ -58,7 +56,6 @@ class AiSearch:
                 bucket_name=bucket_name,
                 directory_name=directory_name,
                 config_names=["Vector Store", "embedding model", "top k"],
-                service_account_info=self.service_account_info
             )
 
             # get retriever using singleton client (async)

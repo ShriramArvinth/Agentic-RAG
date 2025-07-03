@@ -4,10 +4,9 @@ from google.cloud.storage import Client
 from ai_search.error_logger import Error, Severity, log_error
 
 # Accept service_account_info as a dict (parsed JSON)
-def authenticate_gcp(service_account_info: dict[str, Any]) -> Optional[Client]:
+def authenticate_gcp() -> Optional[Client]:
     try:
-        credentials = service_account.Credentials.from_service_account_info(service_account_info)
-        storage_client = Client(credentials=credentials)
+        storage_client = Client()
         return storage_client
         
     except Exception as e:
@@ -22,12 +21,12 @@ def authenticate_gcp(service_account_info: dict[str, Any]) -> Optional[Client]:
         )
         return None
 
-def fetch_initial_config(bucket_name: str, directory_name: str, service_account_info: dict[str, Any]) -> str:
+def fetch_initial_config(bucket_name: str, directory_name: str) -> str:
     config_contents_list = fetch_data_files_from_gcs(
         bucket_name=bucket_name,
         directory_name=directory_name,
         file_paths_in_bucket=["configs.json"],
-        service_account_info=service_account_info
+        # service_account_info=service_account_info
     )
     return config_contents_list[0]
 
@@ -35,10 +34,9 @@ def fetch_data_files_from_gcs(
     bucket_name: str,
     directory_name: str,
     file_paths_in_bucket: list[str],
-    service_account_info: dict[str, Any]
 ) -> list[str]:
     try:
-        client = authenticate_gcp(service_account_info)
+        client = authenticate_gcp()
         if client is None:
             raise Exception("GCP authentication failed")
 

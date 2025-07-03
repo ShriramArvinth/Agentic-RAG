@@ -11,7 +11,7 @@ class ContextGetterInput(TypedDict):
     input_string: str
     prune_bias: int
     productSpecialtyKey: str
-    ai_search_instance: AiSearch  # Specify AiSearch type for clarity
+    ai_search_instance: AiSearch
 
 
 def deserialize_node_custom(serialized_object: Dict[str, Any]) -> NodeWithScore:
@@ -37,20 +37,13 @@ def deserialize_node_custom(serialized_object: Dict[str, Any]) -> NodeWithScore:
 
 
 async def call_retriever(private_input: ContextGetterInput):
-    """
-    Async: Calls the retriever using the provided ai_search_instance instead of HTTP service.
-    """
     try:
         input_query = private_input.get("input_string")
         bias = private_input.get("prune_bias")
         product_specialty_key = private_input.get("productSpecialtyKey")
-        service_account_path = Path(__file__).parent.parent.parent / 'secrets' / 'buckets_service_account.json'
-        with open(service_account_path) as f:
-            service_account_info = json.load(f)
 
         ai_search_instance: AiSearch = AiSearch(
-            service_account_info=service_account_info,
-            model_dir=str(Path(__file__).parent.parent.parent / 'models'),
+            model_dir=str(Path(__file__).parent.parent.parent / 'models')
         )
         request_obj = QueryRequest(
             queries=[QueryItem(query=input_query, bias=bias)],
