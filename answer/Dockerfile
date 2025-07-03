@@ -7,7 +7,7 @@ RUN pip install uv
 
 COPY pyproject.toml pyproject.toml
 COPY src/ /app/src/
-COPY secrets/ /app/secrets/
+# COPY secrets/ /app/secrets/
 
 # Create a virtual environment with uv and install dependencies
 RUN uv venv .venv
