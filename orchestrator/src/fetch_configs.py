@@ -7,14 +7,14 @@ from src.error_logger import Error, Severity, log_error
 
 def authenticate_gcp() -> Optional[Client]:
     try:
-        service_account_path = Path(__file__).parent.parent / "secrets" / "buckets_service_account.json"
-        if not service_account_path.exists():
-            raise FileNotFoundError(f"Service account file not found at {service_account_path}")
-        credentials = service_account.Credentials.from_service_account_file(
-            filename=str(service_account_path)
-        )
+        # service_account_path = Path(__file__).parent.parent / "secrets" / "buckets_service_account.json"
+        # if not service_account_path.exists():
+        #     raise FileNotFoundError(f"Service account file not found at {service_account_path}")
+        # credentials = service_account.Credentials.from_service_account_file(
+        #     filename=str(service_account_path)
+        # )
         
-        storage_client = Client(credentials=credentials)
+        storage_client = Client()
         return storage_client
         
     except Exception as e:

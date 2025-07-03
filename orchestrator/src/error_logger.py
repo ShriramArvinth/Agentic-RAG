@@ -40,11 +40,9 @@ def log_error(error: Error, severity: Severity):
     if is_running_in_gcp():
         print("Running in GCP")
         # Google Cloud Logging
-        service_account_file = Path(__file__).parent.parent / "secrets" / "service_account.json"
-        creds = service_account.Credentials.from_service_account_file(filename=str(service_account_file))
-        client = cloud_logging.Client(
-            credentials=creds
-        )
+        # service_account_file = Path(__file__).parent.parent / "secrets" / "service_account.json"
+        # creds = service_account.Credentials.from_service_account_file(filename=str(service_account_file))
+        client = cloud_logging.Client()
         cloud_logger = client.logger(error.module)
 
         if severity == Severity.INFO:
