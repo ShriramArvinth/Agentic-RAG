@@ -80,8 +80,7 @@ def query_enrichment(state: State) -> State:
             "QEContextGetterInput": {
                 "input_string": enriched_query,
                 "prune_bias": qe_bias,
-                "productSpecialtyKey": f"{bucket}/{directory}",
-                "vector_store": state["messages"][-1].content["vector_store"]
+                "productSpecialtyKey": f"{bucket}/{directory}"
             }
         }
 

@@ -13,10 +13,11 @@ indexer/build/*
 # retriever
 ai_search_module/.venv/
 ai_search_module/secrets/
-ai_search_module/ai_search_package/dist/
-ai_search_module/ai_search_package/src/__pycache__/
-ai_search_module/ai_search_package/src/ai_search/__pycache__/
-ai_search_module/ai_search_package/src/retriever.egg-info/*
+ai_search_module/models/
+ai_search_module/dist/
+ai_search_module/src/__pycache__/
+ai_search_module/src/ai_search/__pycache__/
+ai_search_module/src/ai_search.egg-info/
 ai_search_module/.env
 ai_search_module/models/*
 ai_search_module/build/*

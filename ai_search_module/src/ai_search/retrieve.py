@@ -2,10 +2,11 @@ import json
 from dotenv import load_dotenv
 from ai_search.fetch_configs import fetch_initial_config
 from ai_search.retriever_logic import (
-    WeaviateRetriever,
     fetch_service_specific_configs,
     multi_stage_retrieve
 )
+# Import the async singleton retriever getter
+from ai_search.singleton import get_singleton_retriever
 from ai_search.error_logger import Error, Info, Severity, log_error, log_info
 from pydantic import BaseModel
 from typing import List
@@ -21,16 +22,15 @@ class QueryRequest(BaseModel):
     productSpecialtyKey: str
 
 class AiSearch:
-    def __init__(self, service_account_info: dict, model_dir: str, weaviate_retriever: WeaviateRetriever):
+    def __init__(self, service_account_info: dict, model_dir: str):
         """
-        Initialize AiSearch with service account info, models directory path, and a WeaviateRetriever instance.
+        Initialize AiSearch with service account info and models directory path.
         :param service_account_info: GCP service account info as a dict
         :param model_dir: Path to the directory containing embedding models
-        :param weaviate_retriever: An instance of WeaviateRetriever (client managed externally)
         """
         self.service_account_info = service_account_info
         self.model_dir = model_dir
-        self.weaviate_retriever = weaviate_retriever
+        # Singleton retriever will be fetched asynchronously when needed
 
     async def retrieve_chunks(self, request: QueryRequest) -> list[dict]:
         try:
@@ -61,8 +61,9 @@ class AiSearch:
                 service_account_info=self.service_account_info
             )
 
-            # get retriever using externally managed client
-            retriever = self.weaviate_retriever.get_retriever(
+            # get retriever using singleton client (async)
+            weaviate_retriever = await get_singleton_retriever()
+            retriever = weaviate_retriever.get_retriever(
                 top_k=int(top_k),
                 embedding_model=embedding_model,
                 collection_name=collection_name,

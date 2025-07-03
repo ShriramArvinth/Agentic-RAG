@@ -18,7 +18,7 @@ def init_graph() -> CompiledStateGraph:
     # Use the graph builder from the query_enrichment_hyde_rag module
     return build_query_enrichment_hyde_rag_graph()
 
-async def get_graph_result(graph_instance: CompiledStateGraph, vector_store: WeaviateRetriever, query: str, productSpecialtyKey: str) -> dict:
+async def get_graph_result(graph_instance: CompiledStateGraph, query: str, productSpecialtyKey: str) -> dict:
     """
     Executes the provided compiled graph instance with the given query and productSpecialtyKey,
     and processes the result.
@@ -38,7 +38,6 @@ async def get_graph_result(graph_instance: CompiledStateGraph, vector_store: Wea
                     content={
                         "query": query,
                         "productSpecialtyKey": (bucket_name, directory_name),
-                        "vector_store": vector_store,
                         "config": parsed_configs
                     }
                 )

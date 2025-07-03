@@ -5,7 +5,6 @@ from src.error_logger import log_error, Severity, Error
 from typing import Dict, Any, List
 from llama_index.core.schema import ImageNode, IndexNode, TextNode, NodeWithScore
 from ai_search.retrieve import AiSearch, QueryRequest, QueryItem  # Import AiSearch, QueryRequest, QueryItem for clarity
-from ai_search.retriever_logic import WeaviateRetriever
 
 
 class ContextGetterInput(TypedDict):
@@ -45,7 +44,6 @@ async def call_retriever(private_input: ContextGetterInput):
         input_query = private_input.get("input_string")
         bias = private_input.get("prune_bias")
         product_specialty_key = private_input.get("productSpecialtyKey")
-        vector_store: WeaviateRetriever = private_input.get("vector_store")
         service_account_path = Path(__file__).parent.parent.parent / 'secrets' / 'buckets_service_account.json'
         with open(service_account_path) as f:
             service_account_info = json.load(f)
@@ -53,7 +51,6 @@ async def call_retriever(private_input: ContextGetterInput):
         ai_search_instance: AiSearch = AiSearch(
             service_account_info=service_account_info,
             model_dir=str(Path(__file__).parent.parent.parent / 'models'),
-            weaviate_retriever=vector_store
         )
         request_obj = QueryRequest(
             queries=[QueryItem(query=input_query, bias=bias)],

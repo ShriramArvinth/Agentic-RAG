@@ -12,7 +12,7 @@ from contextlib import asynccontextmanager
 from src.error_logger import Error, Severity, log_error
 from typing import Optional
 from langgraph.graph.state import CompiledStateGraph
-from ai_search.retriever_logic import WeaviateRetriever
+from ai_search.singleton import get_singleton_retriever
 
 from src.graph_handler import get_graph_result, init_graph
 
@@ -21,15 +21,13 @@ compiled_graph: Optional[CompiledStateGraph] = None
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     global compiled_graph
-    global vector_store
 
-    vector_store = WeaviateRetriever()
-    await vector_store.initialize_client()
     compiled_graph = init_graph()
     
     yield
 
-    await vector_store.close_client()
+    ai_search_retriever = await get_singleton_retriever()
+    await ai_search_retriever.close_client()
     print("Shutting down...")
 
 app = FastAPI(lifespan=lifespan)
@@ -45,7 +43,6 @@ async def query_endpoint(request: QuestionRequest):
 
     result = await get_graph_result(
         compiled_graph, # Pass the graph instance
-        vector_store, # Pass the vector store instance
         request.query,
         request.productSpecialtyKey
     )

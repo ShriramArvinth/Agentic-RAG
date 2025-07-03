@@ -1,7 +1,7 @@
 Metadata-Version: 2.4
 Name: ai_search
-Version: 0.1.0
-Summary: Add your description here
+Version: 0.1.1
+Summary: added global singleton object.
 Requires-Python: >=3.11
 Description-Content-Type: text/markdown
 Requires-Dist: fastapi[standard]>=0.115.12

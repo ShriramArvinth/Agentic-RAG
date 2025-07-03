@@ -6,6 +6,7 @@ src/ai_search/fetch_configs.py
 src/ai_search/retrieve.py
 src/ai_search/retriever_logic.py
 src/ai_search/serialization.py
+src/ai_search/singleton.py
 src/ai_search.egg-info/PKG-INFO
 src/ai_search.egg-info/SOURCES.txt
 src/ai_search.egg-info/dependency_links.txt

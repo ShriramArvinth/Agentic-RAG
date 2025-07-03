@@ -30,8 +30,7 @@ def normal_query(state: State) -> State:
             "NQContextGetterInput": {
                 "input_string": query,
                 "prune_bias": int(user_query_bias),
-                "productSpecialtyKey": f"{bucket}/{directory}",
-                "vector_store": state["messages"][-1].content["vector_store"]
+                "productSpecialtyKey": f"{bucket}/{directory}"
             }
         }
 
