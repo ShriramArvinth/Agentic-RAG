@@ -9,8 +9,6 @@ COPY pyproject.toml pyproject.toml
 COPY src/ /app/src/
 COPY secrets/ /app/secrets/
 
-COPY sources/ /app/sources/
-
 
 # Create a virtual environment with uv and install dependencies
 RUN uv venv .venv

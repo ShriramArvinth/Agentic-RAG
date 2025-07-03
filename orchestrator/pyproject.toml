@@ -16,7 +16,5 @@ dependencies = [
     "llama-index>=0.12.30",
     "llama-index-core>=0.12.30",
     "ai-search",
+    "ai-search @ https://github.com/icliniqSmartDoctor/icliniq-intelli-rag/releases/download/v0.1.0/ai_search-0.1.0-py3-none-any.whl",
 ]
-
-[tool.uv.sources]
-ai-search = { path = "sources/ai_search-0.1.0-py3-none-any.whl" }
