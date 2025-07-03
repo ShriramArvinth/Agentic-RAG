@@ -18,7 +18,7 @@ env:
   WEAVIATE_HOST: "35.202.131.76"
   WEAVIATE_PORT: "8080"
   WEAVIATE_GRPC_PORT: "50051"
-  AI_SEARCH_VERSION: "0.1.0"
+  AI_SEARCH_VERSION: "0.1.1"
 
 jobs:
   build-deploy-dev:
