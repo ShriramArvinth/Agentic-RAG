@@ -18,6 +18,7 @@ env:
   WEAVIATE_HOST: "35.202.131.76"
   WEAVIATE_PORT: "8080"
   WEAVIATE_GRPC_PORT: "50051"
+  AI_SEARCH_VERSION: "0.1.0"
 
 jobs:
   build-deploy-dev:
@@ -55,6 +56,16 @@ jobs:
       - name: Configure Docker to use the Artifact Registry Docker repository
         run: gcloud auth configure-docker ${{ env.REGION }}-docker.pkg.dev --quiet
 
+      - name: Download wheel from private repo
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          AI_SEARCH_VERSION: ${{ env.AI_SEARCH_VERSION }}
+        run: |
+          mkdir -p sources
+          curl -L -H "Authorization: token $GITHUB_TOKEN" \
+            -H "Accept: application/octet-stream" \
+            -o sources/ai_search-py3-none-any.whl \
+            https://api.github.com/repos/icliniqSmartDoctor/icliniq-intelli-rag/releases/assets/$(curl -s -H "Authorization: token $GITHUB_TOKEN" https://api.github.com/repos/icliniqSmartDoctor/icliniq-intelli-rag/releases/tags/v${AI_SEARCH_VERSION} | jq -r '.assets[] | select(.name=="ai_search-'${AI_SEARCH_VERSION}'-py3-none-any.whl") | .id')
       - name: Build image
         run: docker build . --file Dockerfile --tag ${{ env.GAR_LOCATION }}/orchestrator:${{ steps.vars.outputs.sha }}
 
