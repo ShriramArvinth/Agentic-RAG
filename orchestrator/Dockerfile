@@ -5,8 +5,9 @@ WORKDIR /app
 # Install uv
 RUN pip install uv
 
+# Copy all necessary files
 COPY pyproject.toml download_models.py ./
-COPY src/ ./
+COPY src/ ./src/
 COPY sources/ ./sources/
 
 # Set up virtual environment
@@ -15,10 +16,13 @@ ENV UV_HTTP_TIMEOUT=120
 ENV VIRTUAL_ENV=/app/.venv
 ENV PATH="$VIRTUAL_ENV/bin:$PATH"
 
-# Install dependencies and download models
-RUN uv pip install . && \
-    python download_models.py
+# Install dependencies (this will install ai-search from the wheel)
+RUN uv pip install .
+
+# Download models
+RUN python download_models.py
 
 EXPOSE 8080
 
-CMD ["uvicorn", "serve_graph:app", "--host", "0.0.0.0", "--port", "8001"]
+# Run from the app directory, not src
+CMD ["uvicorn", "src.serve_graph:app", "--host", "0.0.0.0", "--port", "8001"]
