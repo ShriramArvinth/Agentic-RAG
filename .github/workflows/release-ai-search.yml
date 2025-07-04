@@ -46,7 +46,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git tag v${{ steps.get_version.outputs.version }}
-          git push origin v${{ steps.get_version.outputs.version }}
+          git push origin ai-search-v${{ steps.get_version.outputs.version }}
 
       - name: Build the package
         run: uv build
@@ -54,9 +54,10 @@ jobs:
       - name: Upload to GitHub Release
         uses: softprops/action-gh-release@v1
         with:
-          tag_name: v${{ steps.get_version.outputs.version }}
+          tag_name: ai-search-v${{ steps.get_version.outputs.version }}
           files: |
-            ai_search_module/dist/*
+            ai_search_module/dist/*.whl
+            ai_search_module/dist/*.tar.gz
           fail_on_unmatched_files: false
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
