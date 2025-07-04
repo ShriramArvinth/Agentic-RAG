@@ -54,9 +54,10 @@ jobs:
       - name: Upload to GitHub Release
         uses: softprops/action-gh-release@v1
         with:
-          tag_name: v${{ steps.get_version.outputs.version }}
+          tag_name: answer-v${{ steps.get_version.outputs.version }}
           files: |
-            answer/dist/*
+            answer/dist/*.whl
+            answer/dist/*.tar.gz
           fail_on_unmatched_files: false
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
