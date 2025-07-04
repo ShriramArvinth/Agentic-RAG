@@ -1,75 +1,62 @@
-
-name: Deploy Answer - AI Products Dev
+name: Python Version Release - Answer Module
 
 on:
   push:
     branches:
       - main
     paths:
-      - "answer/**"
-      - ".github/workflows/deploy-answer-dev.yml"
+      - 'answer/**'
+      - '.github/workflows/release-answer.yml'
+  workflow_dispatch:
 
-
-env:
-  PROJECT_ID: ai-products-dev-8d57
-  REGION: us-central1
-  GAR_LOCATION: us-central1-docker.pkg.dev/ai-products-dev-8d57/ai-products
-  RETRIEVER_URL: https://retriever-dev-rueln7hmya-uc.a.run.app
+defaults:
+  run:
+    working-directory: answer
 
 jobs:
-  build-deploy-dev:
+  release:
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: answer
+
+    permissions:
+      contents: write
+
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v3
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
       - name: secret-scanning
         uses: trufflesecurity/trufflehog@main
 
-      # - name: Create Secrets Directory
-      #   run: mkdir -p secrets
-
-      # - name: Store Service Account Credentials in JSON File
-      #   env:
-      #     GCP_AI_PRODUCTS_DEV: ${{ secrets.GCP_AI_PRODUCTS_DEV }}
-      #     GCP_AI_PRODUCTS_DEV_STORAGE: ${{ secrets.GCP_AI_PRODUCTS_DEV_STORAGE }}
-      #     GCP_AI_PRODUCTS_DEV_VERTEX: ${{ secrets.GCP_AI_PRODUCTS_DEV_VERTEX }}
-      #   run: |
-      #     echo "$GCP_AI_PRODUCTS_DEV" > secrets/service_account.json
-      #     echo "$GCP_AI_PRODUCTS_DEV_STORAGE" > secrets/buckets_service_account.json
-      #     echo "$GCP_AI_PRODUCTS_DEV_VERTEX" > secrets/vertex_service_account.json
-
-      - id: 'auth'
-        name: 'Authenticate to Google Cloud'
-        uses: 'google-github-actions/auth@v2'
+      - name: Set up Python
+        uses: actions/setup-python@v5
         with:
-          credentials_json: '${{ secrets.GCP_AI_PRODUCTS_DEV }}'
+          python-version: '3.11'
 
-      - name: Get the commit SHA
-        id: vars
-        run: echo ::set-output name=sha::$(git rev-parse HEAD)
+      - name: Install build tools
+        run: pip install uv
 
-      - name: Configure Docker to use the Artifact Registry Docker repository
-        run: gcloud auth configure-docker ${{ env.REGION }}-docker.pkg.dev --quiet
-
-      - name: Build image
-        run: docker build . --file Dockerfile --tag ${{ env.GAR_LOCATION }}/answer:${{ steps.vars.outputs.sha }}
-
-      - name: Push image
-        run: docker push ${{ env.GAR_LOCATION }}/answer:${{ steps.vars.outputs.sha }}
-
-      - name: Deploy to Cloud Run Dev
+      - name: Extract version
+        id: get_version
         run: |
-          gcloud run deploy answer-dev \
-            --image ${{ env.GAR_LOCATION }}/answer:${{ steps.vars.outputs.sha }} \
-            --port 8080 \
-            --memory 2Gi \
-            --region ${{ env.REGION }} \
-            --service-account ai-products-sa-cloud-run@ai-products-dev-8d57.iam.gserviceaccount.com \
-            --allow-unauthenticated \
-            --platform managed \
-            --set-env-vars RETRIEVER_URL=${{ env.RETRIEVER_URL }} \
-            --set-secrets ANTHROPIC_API_KEY=ANTHROPIC_API_KEY:latest
+          VERSION=$(python -c "import tomllib; print(tomllib.load(open('pyproject.toml', 'rb'))['project']['version'])")
+          echo "version=$VERSION" >> $GITHUB_OUTPUT
+
+      - name: Create Git tag
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git tag v${{ steps.get_version.outputs.version }}
+          git push origin v${{ steps.get_version.outputs.version }}
+
+      - name: Build the package
+        run: uv build
+
+      - name: Upload to GitHub Release
+        uses: softprops/action-gh-release@v1
+        with:
+          tag_name: v${{ steps.get_version.outputs.version }}
+          files: |
+            answer/dist/*
+          fail_on_unmatched_files: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
