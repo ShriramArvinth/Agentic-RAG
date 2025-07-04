@@ -1,12 +1,12 @@
 import os
 import json
-import requests
 from dotenv import load_dotenv
 from langchain.prompts import PromptTemplate
 from .shared_types import State
 from .utils import fetch_service_specific_configs
 from src.error_logger import log_error, Severity, Error
 from .common_retriever import call_retriever
+from model_gateway.answer import QuestionRequest, AnswerResponse, answer_question
 
 # Load environment variables from .env file
 load_dotenv()
@@ -62,29 +62,39 @@ def hypothetical_document_embeddings(state: State) -> State:
             }
         }
 
-        # Call answer service
-        response = requests.post(answer_url, json=request_data)
-        response.raise_for_status()
-        
-        answer_response = response.json()
-        response_text = answer_response.get("answer", "")
-
+        # Call answer service using the Python function
         try:
-            hyde_query = json.loads(response_text, strict=False)["hyde_query"]
-        except (KeyError, json.JSONDecodeError) as e:
-            print(e)
-            print(e.doc.split('\n')[e.lineno - 1])
-            print("-" * (e.colno - 1) + "^")
-            raise ValueError(f"Failed to parse hyde query from response: {str(e)}")
-
-
-        return {
-            "HYDEContextGetterInput": {
+            req = QuestionRequest(
+                prompt_dict=request_data["prompt_dict"],
+                productSpecialtyKey=request_data["productSpecialtyKey"],
+                model_name=request_data["model_name"],
+                json_schema=request_data["json_schema"]
+            )
+            resp: AnswerResponse = answer_question(req)
+            response_text = resp.answer
+            try:
+                hyde_query = json.loads(response_text, strict=False)["hyde_query"]
+            except (KeyError, json.JSONDecodeError) as e:
+                print(e)
+                if hasattr(e, 'doc') and hasattr(e, 'lineno') and hasattr(e, 'colno'):
+                    print(e.doc.split('\n')[e.lineno - 1])
+                    print("-" * (e.colno - 1) + "^")
+                raise ValueError(f"Failed to parse hyde query from response: {str(e)}")
+            return {
+                "HYDEContextGetterInput": {
                     "input_string": hyde_query,
                     "prune_bias": hyde_bias,
                     "productSpecialtyKey": f"{bucket}/{directory}"
                 }
             }
+        except Exception as e:
+            log_error(Error(
+                module="query_enrichment_hyde_rag",
+                code=1001,
+                description=f"Error in answer_question function: {str(e)}",
+                exception=e
+            ), Severity.ERROR)
+            raise ValueError(f"Hyde service failed: {str(e)}")
 
     except Exception as e:
         log_error(Error(

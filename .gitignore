@@ -25,11 +25,10 @@ ai_search_module/build/*
 # answer
 answer/.venv/
 answer/secrets/
-answer/src/__pycache__/
-answer/src/answer.egg-info/*
-answer/src/model_providers/__pycache__/
 answer/.env
-answer/build/*
+answer/dist/*
+answer/src/model_gateway.egg-info/*
+answer/src/model_gateway/__pycache__/
 
 # orchestrator
 orchestrator/.venv/

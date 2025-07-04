@@ -1,20 +1,9 @@
-import json
-from pathlib import Path
-from typing import Optional, Dict, Any
-from google.oauth2 import service_account
+from typing import Optional
 from google.cloud.storage import Client
-from error_logger import Error, Severity, log_error
+from .error_logger import Error, Severity, log_error
 
 def authenticate_gcp() -> Optional[Client]:
     try:
-        # service_account_path = Path(__file__).parent.parent / "secrets" / "buckets_service_account.json"
-        # if not service_account_path.exists():
-        #     raise FileNotFoundError(f"Service account file not found at {service_account_path}")
-        # credentials = service_account.Credentials.from_service_account_file(
-        #     filename=str(service_account_path)
-        # )
-        
-        # storage_client = Client(credentials=credentials)
         storage_client = Client()
         return storage_client
         
@@ -43,8 +32,6 @@ def fetch_initial_config(bucket_name: str, directory_name: str) -> str:
 def fetch_data_files_from_gcs(bucket_name: str, directory_name: str, file_paths_in_bucket: list[str]) -> list[str]:
     try:
         client = authenticate_gcp()
-        # if client is None:
-        #     raise Exception("GCP authentication failed")
 
         if not directory_name.endswith('/'):
             directory_name += '/'

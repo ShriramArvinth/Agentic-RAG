@@ -1,20 +1,15 @@
 import os
-import time
 import json
-import requests
-import requests.exceptions
 from .shared_types import State, message_item
 from .utils import fetch_service_specific_configs
 from src.error_logger import log_error, Severity, Error
+from model_gateway.answer import QuestionRequest, AnswerResponse, answer_question
 
 
 def followup_service(state: State):
     """
     Generate followup questions based on the user's original query and the generated answer.
     """
-    max_retries = 3
-    retry_delay = 2  
-
     try:
         # Check that the last message is from the answer service
         assert state["messages"][-1].type == "answer_response", (
@@ -66,83 +61,55 @@ def followup_service(state: State):
             "user": user_prompt
         }
 
-        answer_url = os.getenv("ANSWER_URL")
-        if not answer_url:
-            raise ValueError("ANSWER_URL environment variable is not set or empty.")
-
-        retry_count = 0
-        last_exception = None
-
-        while retry_count < max_retries:
+        try:
+            req = QuestionRequest(
+                prompt_dict=prompt_dict,
+                productSpecialtyKey="/".join(productSpecialtyKey),
+                model_name="claude-3-5-haiku-20241022"
+            )
+            resp: AnswerResponse = answer_question(req)
+            if not hasattr(resp, 'answer'):
+                raise ValueError("No answer returned from answer_question.")
+            # Parse the JSON response to extract questions
             try:
-                response = requests.post(
-                    url=answer_url,
-                    headers={"Content-Type": "application/json"},
-                    json={
-                        "prompt_dict": prompt_dict,
-                        "productSpecialtyKey": "/".join(productSpecialtyKey),
-                        "model_name": "claude-3-5-haiku-20241022"
-                    }, 
-                    timeout=30  
-                )
-                response.raise_for_status()  
-                data = response.json()       
-
-                if "answer" not in data:
-                    raise KeyError("Key 'answer' not found in the response from answer service API.")
-
-                # Parse the JSON response to extract questions
-                try:
-                    followup_response = json.loads(data["answer"])
-                    if "questions" not in followup_response:
-                        raise KeyError("Key 'questions' not found in the followup response.")
-                    
-                    questions = followup_response["questions"]
-                    if not isinstance(questions, list):
-                        raise ValueError("Questions should be a list.")
-                    
-                    return {
-                        "messages": [
-                            message_item(
-                                type="followup_response",
-                                content={"questions": questions}
-                            )
-                        ]
-                    }
-                except (json.JSONDecodeError, KeyError, ValueError) as parse_error:
-                    # If parsing fails, return empty questions list
-                    log_error(Error(
-                        module="query_enrichment_hyde_rag",
-                        code=1011,
-                        description=f"Failed to parse followup questions: {str(parse_error)}. Raw response: {data.get('answer', '')}",
-                        exception=parse_error
-                    ), Severity.WARN)
-                    
-                    return {
-                        "messages": [
-                            message_item(
-                                type="followup_response",
-                                content={"questions": []}
-                            )
-                        ]
-                    }
-                    
-            except (requests.exceptions.RequestException, json.JSONDecodeError, KeyError) as e:
-                last_exception = e
-                retry_count += 1
-                if retry_count < max_retries:
-                    log_error(Error(
-                        module="query_enrichment_hyde_rag",
-                        code=1010,
-                        description=f"Retry {retry_count}/{max_retries} for followup service after error: {str(e)}",
-                        exception=e
-                    ), Severity.WARN)
-                    time.sleep(retry_delay)
-                    retry_delay *= 2  
-                else:
-                    break 
-
-        raise ValueError(f"Followup service failed after {max_retries} retries: {str(last_exception)}")
+                followup_response = json.loads(resp.answer)
+                if "questions" not in followup_response:
+                    raise KeyError("Key 'questions' not found in the followup response.")
+                questions = followup_response["questions"]
+                if not isinstance(questions, list):
+                    raise ValueError("Questions should be a list.")
+                return {
+                    "messages": [
+                        message_item(
+                            type="followup_response",
+                            content={"questions": questions}
+                        )
+                    ]
+                }
+            except (json.JSONDecodeError, KeyError, ValueError) as parse_error:
+                # If parsing fails, return empty questions list
+                log_error(Error(
+                    module="query_enrichment_hyde_rag",
+                    code=1011,
+                    description=f"Failed to parse followup questions: {str(parse_error)}. Raw response: {getattr(resp, 'answer', '')}",
+                    exception=parse_error
+                ), Severity.WARN)
+                return {
+                    "messages": [
+                        message_item(
+                            type="followup_response",
+                            content={"questions": []}
+                        )
+                    ]
+                }
+        except Exception as e:
+            log_error(Error(
+                module="query_enrichment_hyde_rag",
+                code=1010,
+                description=f"Error in answer_question function: {str(e)}",
+                exception=e
+            ), Severity.ERROR)
+            raise ValueError(f"Followup service failed: {str(e)}")
 
     except Exception as e:
         log_error(Error(

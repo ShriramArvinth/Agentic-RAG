@@ -1,39 +1,22 @@
 from langchain_core.messages import HumanMessage, SystemMessage
-import os
-from typing import Dict, Optional, Union # Added Union
-from fastapi import FastAPI, HTTPException
-import uvicorn
+from typing import Dict, Optional, Union
+import json
 from pydantic import BaseModel, Field
 from dotenv import load_dotenv
-from fastapi.middleware.cors import CORSMiddleware
-import json
-from fetch_configs import fetch_initial_config, fetch_data_files_from_gcs
-from models import get_langchain_chat_model
-from error_logger import Info, log_info, Error, Severity, log_error
+from .fetch_configs import fetch_initial_config, fetch_data_files_from_gcs
+from .models import get_langchain_chat_model
+from .error_logger import Info, log_info, Error, Severity, log_error
 
 load_dotenv()
 
-app = FastAPI(
-    title="Answer API (Langchain)",
-    description="API for answering questions"
-)
-
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
-
 class QuestionRequest(BaseModel):
     prompt_dict: Dict[str, str] = Field(..., description="Dictionary containing 'system' and 'user' prompts")
-    productSpecialtyKey: str = Field(..., description="Product specialty key (e.g., 'bucket_name/directory_name')") # Added field
-    model_name: Optional[str] = Field(None, description="Optional model name to use (e.g., 'gemini-pro', 'claude-3-opus-20240229')") # Changed to Optional
-    json_schema: Optional[Dict] = Field(None, description="Optional JSON schema for structured output") # Added field
+    productSpecialtyKey: str = Field(..., description="Product specialty key (e.g., 'bucket_name/directory_name')")
+    model_name: Optional[str] = Field(None, description="Optional model name to use (e.g., 'gemini-pro', 'claude-3-opus-20240229')")
+    json_schema: Optional[Dict] = Field(None, description="Optional JSON schema for structured output")
 
 class AnswerResponse(BaseModel):
-    answer: Union[str, Dict] # Changed type
+    answer: Union[str, Dict]
 
 def fetch_service_specific_configs(service_specific_configs: dict, config_names: list[str], bucket_name: str, directory_name: str = "") -> list[str]:
     results = []
@@ -74,8 +57,7 @@ def fetch_service_specific_configs(service_specific_configs: dict, config_names:
                 
     return results
 
-@app.post("/answer", response_model=AnswerResponse)
-async def answer_question(request: QuestionRequest) -> Dict[str, str]:
+def answer_question(request: QuestionRequest) -> AnswerResponse:
     try:
         key_parts = request.productSpecialtyKey.split('/', 1)
         if len(key_parts) < 2:
@@ -92,9 +74,9 @@ async def answer_question(request: QuestionRequest) -> Dict[str, str]:
         )
 
         if not answer_group:
-            err_msg = f"\\'answer\\' group not found in configuration for {request.productSpecialtyKey}"
+            err_msg = f"'answer' group not found in configuration for {request.productSpecialtyKey}"
             log_error(Error(module="langchain_answer", code=202, description=err_msg), Severity.ERROR)
-            raise HTTPException(status_code=500, detail=err_msg)
+            raise ValueError(err_msg)
 
         try:
             log_info(Info(module="langchain_answer", message=f"Fetching 'answer llm' config for {request.productSpecialtyKey}"))
@@ -107,11 +89,11 @@ async def answer_question(request: QuestionRequest) -> Dict[str, str]:
         except ValueError as ve:
             err_msg = f"Could not fetch 'answer llm' from config for {request.productSpecialtyKey}: {ve}"
             log_error(Error(module="langchain_answer", code=203, description=err_msg, exception=ve), Severity.ERROR)
-            raise HTTPException(status_code=500, detail=f"Configuration error: {ve}")
+            raise ValueError(f"Configuration error: {ve}")
         except KeyError as ke:
-            err_msg = f"\\'configs\\' key missing in answer_group for {request.productSpecialtyKey}: {ke}"
+            err_msg = f"'configs' key missing in answer_group for {request.productSpecialtyKey}: {ke}"
             log_error(Error(module="langchain_answer", code=204, description=err_msg, exception=ke), Severity.ERROR)
-            raise HTTPException(status_code=500, detail=f"Configuration error: {err_msg}")
+            raise ValueError(f"Configuration error: {err_msg}")
 
 
         model_to_use: Optional[str] = None
@@ -124,9 +106,9 @@ async def answer_question(request: QuestionRequest) -> Dict[str, str]:
         user_prompt_content = request.prompt_dict.get("user")
 
         if not user_prompt_content:
-            err_msg = "User prompt (\\'user\\') missing in prompt_dict or is empty."
+            err_msg = "User prompt ('user') missing in prompt_dict or is empty."
             log_error(Error(module="langchain_answer", code=206, description=err_msg), Severity.WARNING)
-            raise HTTPException(status_code=400, detail=err_msg)
+            raise ValueError(err_msg)
 
         chat_model = get_langchain_chat_model(model_to_use)
         
@@ -144,16 +126,9 @@ async def answer_question(request: QuestionRequest) -> Dict[str, str]:
         else:
             answer = response.content
 
-        return {"answer": answer}
+        return AnswerResponse(answer=answer)
 
     except Exception as e:
         err_msg = f"Error generating answer with Langchain: {str(e)}"
         log_error(Error(module="langchain_answer", code=200, description=err_msg, exception=e), Severity.CRITICAL)
-        raise HTTPException(
-            status_code=500,
-            detail=err_msg
-        )
-
-if __name__ == "__main__":
-    port = int(os.environ.get("PORT", 8002))
-    uvicorn.run(app, host="0.0.0.0", port=port)
+        raise

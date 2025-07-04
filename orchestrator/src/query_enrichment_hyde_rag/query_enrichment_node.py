@@ -1,12 +1,12 @@
 import os
 import json
-import requests
 from dotenv import load_dotenv
 from langchain.prompts import PromptTemplate
 from .shared_types import State
 from .utils import fetch_service_specific_configs
 from src.error_logger import log_error, Severity, Error
 from .common_retriever import call_retriever
+from model_gateway.answer import QuestionRequest, AnswerResponse, answer_question
 
 # Load environment variables from .env file
 load_dotenv()
@@ -21,8 +21,6 @@ def query_enrichment(state: State) -> State:
             (group for group in configs_json["group"] if group["name"] == "orchestrator"),
             None
         )
-
-        answer_url = os.getenv("ANSWER_URL")
 
         # fetch query enrichment bias as well
         medical_kb_base_info, query_enrichment_model, query_enrichment_prompt_template_str, condition_name, qe_bias = fetch_service_specific_configs(
@@ -63,29 +61,37 @@ def query_enrichment(state: State) -> State:
             }
         }
 
-        # Call answer service
-        response = requests.post(answer_url, json=request_data)
-        response.raise_for_status()
-        
-        answer_response = response.json()
-        response_text = answer_response.get("answer", "")
-        
+        # Call answer service using the Python function
         try:
-            enriched_query = json.loads(response_text, strict=False)["enriched_query"]
-        except (KeyError, json.JSONDecodeError) as e:
-            raise ValueError(f"Failed to parse enriched query from response: {str(e)}")
-
-
-        return {
-            "QEContextGetterInput": {
-                "input_string": enriched_query,
-                "prune_bias": qe_bias,
-                "productSpecialtyKey": f"{bucket}/{directory}"
+            req = QuestionRequest(
+                prompt_dict=request_data["prompt_dict"],
+                productSpecialtyKey=request_data["productSpecialtyKey"],
+                model_name=request_data["model_name"],
+                json_schema=request_data["json_schema"]
+            )
+            resp: AnswerResponse = answer_question(req)
+            response_text = resp.answer
+            try:
+                enriched_query = json.loads(response_text, strict=False)["enriched_query"]
+            except (KeyError, json.JSONDecodeError) as e:
+                raise ValueError(f"Failed to parse enriched query from response: {str(e)}")
+            return {
+                "QEContextGetterInput": {
+                    "input_string": enriched_query,
+                    "prune_bias": qe_bias,
+                    "productSpecialtyKey": f"{bucket}/{directory}"
+                }
             }
-        }
+        except Exception as e:
+            log_error(Error(
+                module="query_enrichment_hyde_rag",
+                code=1002,
+                description=f"Error in answer_question function: {str(e)}",
+                exception=e
+            ), Severity.ERROR)
+            raise ValueError(f"Query enrichment failed: {str(e)}")
 
     except Exception as e:
-
         log_error(Error(
             module="query_enrichment_hyde_rag",
             code=1002,

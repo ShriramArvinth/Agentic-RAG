@@ -16,7 +16,9 @@ dependencies = [
     "llama-index>=0.12.30",
     "llama-index-core>=0.12.30",
     "ai-search",
+    "model-gateway",
 ]
 
 [tool.uv.sources]
-ai-search = { path = "sources/ai_search-0.1.0-py3-none-any.whl" }
+ai-search = { path = "sources/ai_search-0.1.2-py3-none-any.whl" }
+model-gateway = { path = "sources/model_gateway-0.1.0-py3-none-any.whl" }

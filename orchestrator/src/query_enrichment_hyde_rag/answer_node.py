@@ -1,18 +1,13 @@
 import os
-import time
 import json
-import requests
-import requests.exceptions
 from .shared_types import State, message_item
 from .utils import fetch_service_specific_configs
 from src.error_logger import log_error, Severity, Error
 from langchain.prompts import PromptTemplate
+from model_gateway.answer import QuestionRequest, AnswerResponse, answer_question
 
 
 def answer_service(state: State):
-    max_retries = 3
-    retry_delay = 2  
-
     try:
         # Check that the last message is from the retriever service
         assert state["messages"][-1].type == "all_chunks", (
@@ -95,55 +90,30 @@ slugs at the beginning. While answering, make use of these slugs to embed them i
             "user": user_prompt
         }
 
-        answer_url = os.getenv("ANSWER_URL")
-        if not answer_url:
-            raise ValueError("ANSWER_URL environment variable is not set or empty.")
-
-        retry_count = 0
-        last_exception = None
-
-        while retry_count < max_retries:
-            try:
-                response = requests.post(
-                    url=answer_url,
-                    headers={"Content-Type": "application/json"},
-                    json={
-                        "prompt_dict": prompt_dict,
-                        "productSpecialtyKey": "/".join(productSpecialtyKey),
-                    }, 
-                    timeout=30  
-                )
-                response.raise_for_status()  
-                data = response.json()       
-
-                if "answer" not in data:
-                    raise KeyError("Key 'answer' not found in the response from answer service API.")
-
-                return {
-                    "messages": [
-                        message_item(
-                            type="answer_response",
-                            content={"answer": data["answer"]}
-                        )
-                    ]
-                }
-
-            except (requests.exceptions.RequestException, json.JSONDecodeError, KeyError) as e:
-                last_exception = e
-                retry_count += 1
-                if retry_count < max_retries:
-                    log_error(Error(
-                        module="query_enrichment_hyde_rag",
-                        code=1008,
-                        description=f"Retry {retry_count}/{max_retries} for answer service after error: {str(e)}",
-                        exception=e
-                    ), Severity.WARN)
-                    time.sleep(retry_delay)
-                    retry_delay *= 2  
-                else:
-                    break 
-
-        raise ValueError(f"Answer service failed after {max_retries} retries: {str(last_exception)}")
+        # Build the QuestionRequest object and call answer_question
+        try:
+            req = QuestionRequest(
+                prompt_dict=prompt_dict,
+                productSpecialtyKey="/".join(productSpecialtyKey)
+            )
+            resp: AnswerResponse = answer_question(req)
+            answer = resp.answer
+            return {
+                "messages": [
+                    message_item(
+                        type="answer_response",
+                        content={"answer": answer}
+                    )
+                ]
+            }
+        except Exception as e:
+            log_error(Error(
+                module="query_enrichment_hyde_rag",
+                code=1008,
+                description=f"Error in answer_question function: {str(e)}",
+                exception=e
+            ), Severity.ERROR)
+            raise ValueError(f"Answer service failed: {str(e)}")
 
     except Exception as e:
         log_error(Error(

@@ -1,13 +1,10 @@
 import os
-import json
-from pathlib import Path
 from dotenv import load_dotenv
 from fastapi import HTTPException
 from langchain_google_vertexai import ChatVertexAI
 from langchain_anthropic import ChatAnthropic
 from langchain_core.language_models.chat_models import BaseChatModel
-from google.oauth2 import service_account
-from error_logger import Error, Severity, log_error
+from .error_logger import Error, Severity, log_error
 
 load_dotenv()
 
@@ -33,24 +30,12 @@ def infer_provider(model_name: str) -> str:
 
 def _get_vertex_ai_chat_model(model_name: str) -> BaseChatModel:
 
-    # service_account_file_path = Path(__file__).resolve().parent.parent / "secrets" / "vertex_service_account.json"
     try:
-        # with open(service_account_file_path, 'r') as f:
-        #     service_account_info = json.load(f)
-        # project_id = service_account_info.get("project_id")
-        # credentials = service_account.Credentials.from_service_account_file(
-        #     filename=str(service_account_file_path)
-        # )
         chat_model = ChatVertexAI(
             model_name=model_name, 
-            # project=project_id,
-            # location="us-central1", 
-            # credentials=credentials,
         )
         return chat_model
     except Exception as e: 
-        # err_msg = f"Error setting up Vertex AI provider for model {model_name} (service account file: {service_account_file_path}): {e}"
-        # log_error(Error(module="langchain_models", code=308, description=err_msg, exception=e), Severity.CRITICAL)
         raise HTTPException(status_code=500, detail=f"Error setting up Vertex AI provider: {e}")
 
 
