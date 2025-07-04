@@ -1,4 +1,3 @@
-
 name: Deploy Orchestrator - AI Products Dev
 
 on:
@@ -14,11 +13,11 @@ env:
   PROJECT_ID: ai-products-dev-8d57
   REGION: us-central1
   GAR_LOCATION: us-central1-docker.pkg.dev/ai-products-dev-8d57/ai-products
-  ANSWER_URL: https://answer-dev-rueln7hmya-uc.a.run.app/answer
   WEAVIATE_HOST: "35.202.131.76"
   WEAVIATE_PORT: "8080"
   WEAVIATE_GRPC_PORT: "50051"
   AI_SEARCH_VERSION: "0.1.2"
+  ANSWER_MODULE_VERSION: "0.1.0"
 
 jobs:
   build-deploy-dev:
@@ -46,7 +45,7 @@ jobs:
       - name: Configure Docker to use the Artifact Registry Docker repository
         run: gcloud auth configure-docker ${{ env.REGION }}-docker.pkg.dev --quiet
 
-      - name: Download wheel from git repo
+      - name: Download AI Search wheel from git repo
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           AI_SEARCH_VERSION: ${{ env.AI_SEARCH_VERSION }}
@@ -55,14 +54,26 @@ jobs:
           curl -L -H "Authorization: token $GITHUB_TOKEN" \
             -H "Accept: application/octet-stream" \
             -o sources/ai_search-${AI_SEARCH_VERSION}-py3-none-any.whl \
-            https://api.github.com/repos/icliniqSmartDoctor/icliniq-intelli-rag/releases/assets/$(curl -s -H "Authorization: token $GITHUB_TOKEN" https://api.github.com/repos/icliniqSmartDoctor/icliniq-intelli-rag/releases/tags/v${AI_SEARCH_VERSION} | jq -r '.assets[] | select(.name=="ai_search-'${AI_SEARCH_VERSION}'-py3-none-any.whl") | .id')
+            https://api.github.com/repos/icliniqSmartDoctor/icliniq-intelli-rag/releases/assets/$(curl -s -H "Authorization: token $GITHUB_TOKEN" https://api.github.com/repos/icliniqSmartDoctor/icliniq-intelli-rag/releases/tags/ai-search-v${AI_SEARCH_VERSION} | jq -r '.assets[] | select(.name=="ai_search-'${AI_SEARCH_VERSION}'-py3-none-any.whl") | .id')
+
+      - name: Download Answer Module wheel from git repo
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ANSWER_MODULE_VERSION: ${{ env.ANSWER_MODULE_VERSION }}
+        run: |
+          curl -L -H "Authorization: token $GITHUB_TOKEN" \
+            -H "Accept: application/octet-stream" \
+            -o sources/model_gateway-${ANSWER_MODULE_VERSION}-py3-none-any.whl \
+            https://api.github.com/repos/icliniqSmartDoctor/icliniq-intelli-rag/releases/assets/$(curl -s -H "Authorization: token $GITHUB_TOKEN" https://api.github.com/repos/icliniqSmartDoctor/icliniq-intelli-rag/releases/tags/answer-v${ANSWER_MODULE_VERSION} | jq -r '.assets[] | select(.name=="model_gateway-'${ANSWER_MODULE_VERSION}'-py3-none-any.whl") | .id')
       
-      - name: Update pyproject.toml with correct version
+      - name: Update pyproject.toml with correct versions
         env:
           AI_SEARCH_VERSION: ${{ env.AI_SEARCH_VERSION }}
+          ANSWER_MODULE_VERSION: ${{ env.ANSWER_MODULE_VERSION }}
         run: |
-          sed -i "s/ai_search-.*-py3-none-any.whl/ai_search-${AI_SEARCH_VERSION}-py3-none-any.whl/" pyproject.toml
-    
+          sed -i "s/ai_search-[0-9]\+\.[0-9]\+\.[0-9]\+-py3-none-any\.whl/ai_search-${AI_SEARCH_VERSION}-py3-none-any.whl/" pyproject.toml
+          sed -i "s/model_gateway-[0-9]\+\.[0-9]\+\.[0-9]\+-py3-none-any\.whl/model_gateway-${ANSWER_MODULE_VERSION}-py3-none-any.whl/" pyproject.toml
+
       - name: Build image
         run: docker build . --file Dockerfile --tag ${{ env.GAR_LOCATION }}/orchestrator:${{ steps.vars.outputs.sha }}
 
@@ -79,5 +90,5 @@ jobs:
             --service-account ai-products-sa-cloud-run@ai-products-dev-8d57.iam.gserviceaccount.com \
             --allow-unauthenticated \
             --platform managed \
-            --set-env-vars ANSWER_URL=${{ env.ANSWER_URL }},WEAVIATE_HOST=${{env.WEAVIATE_HOST}},WEAVIATE_PORT=${{env.WEAVIATE_PORT}},WEAVIATE_GRPC_PORT=${{env.WEAVIATE_GRPC_PORT}} \
+            --set-env-vars WEAVIATE_HOST=${{env.WEAVIATE_HOST}},WEAVIATE_PORT=${{env.WEAVIATE_PORT}},WEAVIATE_GRPC_PORT=${{env.WEAVIATE_GRPC_PORT}} \
             --set-secrets ANTHROPIC_API_KEY=ANTHROPIC_API_KEY:latest

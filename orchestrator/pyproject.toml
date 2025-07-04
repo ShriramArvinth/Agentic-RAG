@@ -1,7 +1,7 @@
 [project]
 name = "orchestrator"
 version = "0.1.0"
-description = "Add your description here"
+description = "Orchestrator service for coordinating AI search and answer generation workflows in the iCliniq intelligent RAG system."
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
