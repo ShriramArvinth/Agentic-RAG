@@ -1,7 +1,8 @@
+from typing_extensions import Annotated, TypedDict
 from langchain_core.messages import HumanMessage, SystemMessage
 from typing import Dict, Optional, Union
 import json
-from pydantic import BaseModel, Field
+from typing import Iterator
 from dotenv import load_dotenv
 from .fetch_configs import fetch_initial_config, fetch_data_files_from_gcs
 from .models import get_langchain_chat_model
@@ -9,14 +10,19 @@ from .error_logger import Info, log_info, Error, Severity, log_error
 
 load_dotenv()
 
-class QuestionRequest(BaseModel):
-    prompt_dict: Dict[str, str] = Field(..., description="Dictionary containing 'system' and 'user' prompts")
-    productSpecialtyKey: str = Field(..., description="Product specialty key (e.g., 'bucket_name/directory_name')")
-    model_name: Optional[str] = Field(None, description="Optional model name to use (e.g., 'gemini-pro', 'claude-3-opus-20240229')")
-    json_schema: Optional[Dict] = Field(None, description="Optional JSON schema for structured output")
 
-class AnswerResponse(BaseModel):
-    answer: Union[str, Dict]
+# TypedDict for QuestionRequest
+class QuestionRequest(TypedDict, total=False):
+    prompt_dict: Annotated[Dict[str, str], "Dictionary containing 'system' and 'user' prompts"]
+    productSpecialtyKey: Annotated[str, "Product specialty key (e.g., 'bucket_name/directory_name')"]
+    model_name: Annotated[Optional[str], "Optional model name to use (e.g., 'gemini-pro', 'claude-3-opus-20240229')"]
+    json_schema: Annotated[Optional[Dict], "Optional JSON schema for structured output"]
+    stream: Annotated[Optional[bool], "Whether to stream the response or not"]
+
+
+# TypedDict for AnswerResponse
+class AnswerResponse(TypedDict):
+    answer: Annotated[Union[str, Dict], "The answer, as a string or dictionary"]
 
 def fetch_service_specific_configs(service_specific_configs: dict, config_names: list[str], bucket_name: str, directory_name: str = "") -> list[str]:
     results = []
@@ -57,11 +63,12 @@ def fetch_service_specific_configs(service_specific_configs: dict, config_names:
                 
     return results
 
-def answer_question(request: QuestionRequest) -> AnswerResponse:
+
+def answer_question(request: QuestionRequest) -> Union[Dict[str, str], Iterator[Dict[str, str]]]:
     try:
-        key_parts = request.productSpecialtyKey.split('/', 1)
+        key_parts = request["productSpecialtyKey"].split('/', 1)
         if len(key_parts) < 2:
-            err_msg = f"Invalid productSpecialtyKey format: '{request.productSpecialtyKey}'. Expected 'bucket_name/directory_name'."
+            err_msg = f"Invalid productSpecialtyKey format: '{request['productSpecialtyKey']}'. Expected 'bucket_name/directory_name'."
             log_error(Error(module="langchain_answer", code=201, description=err_msg, exception=ValueError(err_msg)), Severity.WARNING)
             raise ValueError(err_msg)
         bucket_name, directory_name = key_parts
@@ -74,12 +81,12 @@ def answer_question(request: QuestionRequest) -> AnswerResponse:
         )
 
         if not answer_group:
-            err_msg = f"'answer' group not found in configuration for {request.productSpecialtyKey}"
+            err_msg = f"'answer' group not found in configuration for {request['productSpecialtyKey']}"
             log_error(Error(module="langchain_answer", code=202, description=err_msg), Severity.ERROR)
             raise ValueError(err_msg)
 
         try:
-            log_info(Info(module="langchain_answer", message=f"Fetching 'answer llm' config for {request.productSpecialtyKey}"))
+            log_info(Info(module="langchain_answer", message=f"Fetching 'answer llm' config for {request['productSpecialtyKey']}"))
             [config_model] = fetch_service_specific_configs(
                 service_specific_configs=answer_group["configs"],
                 bucket_name=bucket_name,
@@ -87,23 +94,22 @@ def answer_question(request: QuestionRequest) -> AnswerResponse:
                 config_names=["answer llm"]
             )
         except ValueError as ve:
-            err_msg = f"Could not fetch 'answer llm' from config for {request.productSpecialtyKey}: {ve}"
+            err_msg = f"Could not fetch 'answer llm' from config for {request['productSpecialtyKey']}: {ve}"
             log_error(Error(module="langchain_answer", code=203, description=err_msg, exception=ve), Severity.ERROR)
             raise ValueError(f"Configuration error: {ve}")
         except KeyError as ke:
-            err_msg = f"'configs' key missing in answer_group for {request.productSpecialtyKey}: {ke}"
+            err_msg = f"'configs' key missing in answer_group for {request['productSpecialtyKey']}: {ke}"
             log_error(Error(module="langchain_answer", code=204, description=err_msg, exception=ke), Severity.ERROR)
             raise ValueError(f"Configuration error: {err_msg}")
 
-
         model_to_use: Optional[str] = None
-        if request.model_name:
-            model_to_use = request.model_name
+        if request.get("model_name"):
+            model_to_use = request["model_name"]
         else:
             model_to_use = config_model
 
-        system_prompt_content = request.prompt_dict.get("system", "")
-        user_prompt_content = request.prompt_dict.get("user")
+        system_prompt_content = request["prompt_dict"].get("system", "")
+        user_prompt_content = request["prompt_dict"].get("user")
 
         if not user_prompt_content:
             err_msg = "User prompt ('user') missing in prompt_dict or is empty."
@@ -111,23 +117,33 @@ def answer_question(request: QuestionRequest) -> AnswerResponse:
             raise ValueError(err_msg)
 
         chat_model = get_langchain_chat_model(model_to_use)
-        
-        if request.json_schema:
-            chat_model = chat_model.with_structured_output(request.json_schema)
-        
+
+        if request.get("json_schema"):
+            chat_model = chat_model.with_structured_output(request["json_schema"])
+
         # setup langchain messages
         messages = []
         messages.append(SystemMessage(content=system_prompt_content))
         messages.append(HumanMessage(content=user_prompt_content))
-        
-        response = chat_model.invoke(messages)
-        if request.json_schema:
-            answer = json.dumps(response)
+
+        def _stream_response():
+            response = chat_model.stream(messages)
+            for chunk in response:
+                if request.get("json_schema"):
+                    answer = json.dumps(chunk)
+                else:
+                    answer = chunk.content
+                yield AnswerResponse(answer=answer)
+
+        if request.get("stream"):
+            return _stream_response()
         else:
-            answer = response.content
-
-        return AnswerResponse(answer=answer)
-
+            response = chat_model.invoke(messages)
+            if request.get("json_schema"):
+                answer = json.dumps(response)
+            else:
+                answer = response.content
+            return AnswerResponse(answer=answer)
     except Exception as e:
         err_msg = f"Error generating answer with Langchain: {str(e)}"
         log_error(Error(module="langchain_answer", code=200, description=err_msg, exception=e), Severity.CRITICAL)

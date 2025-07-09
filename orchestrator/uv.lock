@@ -1850,7 +1850,7 @@ dependencies = [
     { name = "weaviate-client" },
 ]
 wheels = [
-    { filename = "model_gateway-0.1.0-py3-none-any.whl", hash = "sha256:e1af14d69198eadd18be2854421fad11cc0f980f040c9b548f93f82dff89eb68" },
+    { filename = "model_gateway-0.1.0-py3-none-any.whl", hash = "sha256:fb29fca83661c78f6f64964078e80daa94abfa0ba92cd8c298d7f30d03186267" },
 ]
 
 [package.metadata]

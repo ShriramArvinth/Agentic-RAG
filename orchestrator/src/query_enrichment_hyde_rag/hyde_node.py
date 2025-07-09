@@ -70,8 +70,9 @@ def hypothetical_document_embeddings(state: State) -> State:
                 model_name=request_data["model_name"],
                 json_schema=request_data["json_schema"]
             )
-            resp: AnswerResponse = answer_question(req)
-            response_text = resp.answer
+            resp = answer_question(req)
+            # resp is a TypedDict, so access with ["answer"]
+            response_text = resp["answer"]
             try:
                 hyde_query = json.loads(response_text, strict=False)["hyde_query"]
             except (KeyError, json.JSONDecodeError) as e:

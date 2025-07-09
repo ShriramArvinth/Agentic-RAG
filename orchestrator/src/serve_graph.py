@@ -4,7 +4,6 @@ sys.path[0] = str(Path(__file__).parent.parent)
 print(sys.path[0])
 
 import uvicorn
-import json
 from fastapi import FastAPI
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
@@ -13,7 +12,7 @@ from src.error_logger import Error, Severity, log_error
 from typing import Optional
 from langgraph.graph.state import CompiledStateGraph
 from ai_search.singleton import get_singleton_retriever
-
+from fastapi.responses import StreamingResponse
 from src.graph_handler import get_graph_result, init_graph
 
 compiled_graph: Optional[CompiledStateGraph] = None
@@ -37,37 +36,28 @@ class QuestionRequest(BaseModel):
     productSpecialtyKey: str
 
 
+
 @app.post("/query")
 async def query_endpoint(request: QuestionRequest):
     global compiled_graph
-
-    result = await get_graph_result(
-        compiled_graph, # Pass the graph instance
-        request.query,
-        request.productSpecialtyKey
-    )
-
-    if not isinstance(result, dict):
+    try:
+        result = get_graph_result(
+            compiled_graph, # Pass the graph instance
+            request.query,
+            request.productSpecialtyKey
+        )
+        return StreamingResponse(
+            content=result,
+            media_type="application/json"
+        )
+    except Exception as e:
         log_error(Error(
             module="serve_graph",
-            code=2003,
-            description=f"get_graph_result did not return a dictionary. received type: {type(result)}",
-            exception=TypeError(f"Expected dict but got {type(result)}")
-        ), Severity.CRITICAL)
-        return JSONResponse(
-            content={'error': 'internal server error: unexpected response format from processing layer.'},
-            status_code=500
-        )
-
-    if 'error' in result:
-        return JSONResponse(content=result, status_code=500)  
-
-
-    return {
-        "answer": result["answer"]["content"]["answer"],
-        "retriever": result["retrieved_chunks"]["content"]["chunks"],
-        "followups": result["followups"]["content"]["questions"]
-    }
+            code=3001,
+            description=f"Exception in /query endpoint: {str(e)}",
+            exception=e
+        ), Severity.ERROR)
+        return JSONResponse(status_code=500, content={"error": "Internal server error"})
 
 
 if __name__ == "__main__":

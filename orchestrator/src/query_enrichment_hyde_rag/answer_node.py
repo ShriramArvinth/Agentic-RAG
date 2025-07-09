@@ -1,10 +1,10 @@
-import os
-import json
+from typing import Iterator
 from .shared_types import State, message_item
 from .utils import fetch_service_specific_configs
 from src.error_logger import log_error, Severity, Error
 from langchain.prompts import PromptTemplate
 from model_gateway.answer import QuestionRequest, AnswerResponse, answer_question
+from langgraph.config import get_stream_writer
 
 
 def answer_service(state: State):
@@ -90,14 +90,19 @@ slugs at the beginning. While answering, make use of these slugs to embed them i
             "user": user_prompt
         }
 
-        # Build the QuestionRequest object and call answer_question
+        writer = get_stream_writer()
         try:
             req = QuestionRequest(
                 prompt_dict=prompt_dict,
-                productSpecialtyKey="/".join(productSpecialtyKey)
+                productSpecialtyKey="/".join(productSpecialtyKey),
+                stream=True
             )
-            resp: AnswerResponse = answer_question(req)
-            answer = resp.answer
+            resp_gen: Iterator[AnswerResponse] = answer_question(req)
+            answer_chunks = []
+            for chunk in resp_gen:
+                writer({"answer_chunk": chunk.get("answer")})
+                answer_chunks.append(chunk.get("answer"))
+            answer = "".join(answer_chunks)
             return {
                 "messages": [
                     message_item(
@@ -106,6 +111,7 @@ slugs at the beginning. While answering, make use of these slugs to embed them i
                     )
                 ]
             }
+
         except Exception as e:
             log_error(Error(
                 module="query_enrichment_hyde_rag",

@@ -67,12 +67,10 @@ def followup_service(state: State):
                 productSpecialtyKey="/".join(productSpecialtyKey),
                 model_name="claude-3-5-haiku-20241022"
             )
-            resp: AnswerResponse = answer_question(req)
-            if not hasattr(resp, 'answer'):
-                raise ValueError("No answer returned from answer_question.")
+            resp = answer_question(req)
             # Parse the JSON response to extract questions
             try:
-                followup_response = json.loads(resp.answer)
+                followup_response = json.loads(resp["answer"])
                 if "questions" not in followup_response:
                     raise KeyError("Key 'questions' not found in the followup response.")
                 questions = followup_response["questions"]
@@ -91,7 +89,7 @@ def followup_service(state: State):
                 log_error(Error(
                     module="query_enrichment_hyde_rag",
                     code=1011,
-                    description=f"Failed to parse followup questions: {str(parse_error)}. Raw response: {getattr(resp, 'answer', '')}",
+                    description=f"Failed to parse followup questions: {str(parse_error)}. Raw response: {resp.get('answer', '')}",
                     exception=parse_error
                 ), Severity.WARN)
                 return {
