@@ -31,19 +31,26 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(lifespan=lifespan)
 
-class QuestionRequest(BaseModel):
-    query: str
+class querycontent(BaseModel):
+    questionNo: str
+    question: str
+    answer: str
+    followupQuestions: list[str]
+
+class askquery(BaseModel):
+    userId: str
+    timestamp: str
+    enable_dummy_response: bool
     productSpecialtyKey: str
-
-
+    queries: list[querycontent]
 
 @app.post("/query")
-async def query_endpoint(request: QuestionRequest):
+async def query_endpoint(request: askquery):
     global compiled_graph
     try:
         result = get_graph_result(
             compiled_graph, # Pass the graph instance
-            request.query,
+            request.queries[-1].question,
             request.productSpecialtyKey
         )
         return StreamingResponse(

@@ -25,10 +25,17 @@ async def get_graph_result(graph_instance: CompiledStateGraph, query: str, produ
     and produces the results in three types of chunks: 'retrieved_chunks', 'followups', and 'answer_chunk'.
     """
     try:
+
+        bucket_name_map = {
+            "tes": "tes-configs"
+        }
+
         key_parts = productSpecialtyKey.split('/', 1)
         if len(key_parts) < 2:
             raise ValueError(f"Invalid productSpecialtyKey format: '{productSpecialtyKey}'. Expected 'bucket_name/directory_name'.")
         bucket_name, directory_name = key_parts
+        bucket_name = bucket_name_map.get(bucket_name)
+
         config_content_str = fetch_initial_config(bucket_name, directory_name)
         parsed_configs = json.loads(config_content_str)
 
