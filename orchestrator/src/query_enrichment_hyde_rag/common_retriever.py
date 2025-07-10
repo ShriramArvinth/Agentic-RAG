@@ -37,6 +37,9 @@ def deserialize_node_custom(serialized_object: Dict[str, Any]) -> NodeWithScore:
 
 
 async def call_retriever(private_input: ContextGetterInput):
+    from datetime import datetime
+    now = datetime.now()
+    print(f"[call_retriever START] Minute: {now.minute}, Second: {now.second}")
     try:
         input_query = private_input.get("input_string")
         bias = private_input.get("prune_bias")
@@ -57,6 +60,8 @@ async def call_retriever(private_input: ContextGetterInput):
                 query_nodes.extend(result.get("nodes", []))
         # Deserialize nodes as before
         context_nodes = [deserialize_node_custom(node) for node in query_nodes]
+        now = datetime.now()
+        print(f"[call_retriever END] Minute: {now.minute}, Second: {now.second}")
         return {
             "context_nodes": context_nodes,
         }
@@ -67,4 +72,6 @@ async def call_retriever(private_input: ContextGetterInput):
             description=f"An error occurred in the retriever service: {str(e)}",
             exception=e
         ), Severity.ERROR)
+        now = datetime.now()
+        print(f"[call_retriever END-EXCEPTION] Minute: {now.minute}, Second: {now.second}")
         raise e

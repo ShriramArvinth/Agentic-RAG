@@ -7,7 +7,7 @@ from .query_enrichment_node import query_enrichment, qe_retriever
 from .hyde_node import hypothetical_document_embeddings, hyde_retriever
 from .node_combiner import combiner
 from .answer_node import answer_service
-from .followup_node import followup_service
+from .answer_extra_node import answer_supplement 
 from src.fetch_configs import fetch_initial_config
 from .utils import fetch_service_specific_configs
 import json
@@ -53,7 +53,7 @@ def build_query_enrichment_hyde_rag_graph() -> CompiledStateGraph:
 
     graph_builder.add_node("combiner", combiner)
     graph_builder.add_node("answer_service", answer_service)
-    graph_builder.add_node("followup_service", followup_service)
+    graph_builder.add_node("answer_extra", answer_supplement)
 
 
     graph_builder.add_edge(START, "normal_query")
@@ -73,8 +73,8 @@ def build_query_enrichment_hyde_rag_graph() -> CompiledStateGraph:
 
 
     graph_builder.add_edge("combiner", "answer_service")
-    graph_builder.add_edge("answer_service", "followup_service")
-    graph_builder.add_edge("followup_service", END)
+    graph_builder.add_edge("answer_service", "answer_extra")
+    graph_builder.add_edge("answer_extra", END)
 
     compiled_graph_obj = graph_builder.compile()
     print("Query enrichment HYDE RAG graph compiled successfully.")

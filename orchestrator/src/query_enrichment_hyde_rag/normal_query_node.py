@@ -7,6 +7,9 @@ def normal_query(state: State) -> State:
     """
     Prepares the user query for retrieval by fetching the user query bias.
     """
+    from datetime import datetime
+    now = datetime.now()
+    print(f"[normal_query START] Minute: {now.minute}, Second: {now.second}")
     try:
         assert state["messages"][-1].type == "user_input", \
             f"Expected user_input but got {state['messages'][-1].type}"
@@ -26,13 +29,16 @@ def normal_query(state: State) -> State:
             config_names=["user query bias"]
         )
 
-        return {
+        result = {
             "NQContextGetterInput": {
                 "input_string": query,
                 "prune_bias": int(user_query_bias),
                 "productSpecialtyKey": f"{bucket}/{directory}"
             }
         }
+        now = datetime.now()
+        print(f"[normal_query END] Minute: {now.minute}, Second: {now.second}")
+        return result
 
     except Exception as e:
         log_error(Error(
@@ -41,10 +47,17 @@ def normal_query(state: State) -> State:
             description=f"An error occurred during query retrieval: {str(e)}",
             exception=e
         ), Severity.ERROR)
+        now = datetime.now()
+        print(f"[normal_query END-EXCEPTION] Minute: {now.minute}, Second: {now.second}")
         raise e
 
 async def normal_query_retriever(state: State) -> State:
+    from datetime import datetime
+    now = datetime.now()
+    print(f"[normal_query_retriever START] Minute: {now.minute}, Second: {now.second}")
     context_nodes = (await call_retriever(state["NQContextGetterInput"])).get("context_nodes")
+    now = datetime.now()
+    print(f"[normal_query_retriever END] Minute: {now.minute}, Second: {now.second}")
     return {
         "context_nodes": context_nodes
     }

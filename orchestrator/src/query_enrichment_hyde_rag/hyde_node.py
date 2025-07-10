@@ -12,6 +12,9 @@ from model_gateway.answer import QuestionRequest, AnswerResponse, answer_questio
 load_dotenv()
 
 def hypothetical_document_embeddings(state: State) -> State:
+    from datetime import datetime
+    now = datetime.now()
+    print(f"[hypothetical_document_embeddings START] Minute: {now.minute}, Second: {now.second}")
     try:
         assert state["messages"][-1].type == "user_input", f"Expected user_input but got: {state['messages'][-1].type}"
         query = state["messages"][-1].content["query"]
@@ -22,8 +25,6 @@ def hypothetical_document_embeddings(state: State) -> State:
             None
         )
         
-        answer_url = os.getenv("ANSWER_URL")
-
         medical_kb_base_info, hyde_model, hyde_query_prompt_template, condition_name, hyde_bias = fetch_service_specific_configs(
             service_specific_configs=orchestrator_group["configs"],
             bucket_name=bucket,
@@ -80,7 +81,11 @@ def hypothetical_document_embeddings(state: State) -> State:
                 if hasattr(e, 'doc') and hasattr(e, 'lineno') and hasattr(e, 'colno'):
                     print(e.doc.split('\n')[e.lineno - 1])
                     print("-" * (e.colno - 1) + "^")
+                now = datetime.now()
+                print(f"[hypothetical_document_embeddings END-EXCEPTION] Minute: {now.minute}, Second: {now.second}")
                 raise ValueError(f"Failed to parse hyde query from response: {str(e)}")
+            now = datetime.now()
+            print(f"[hypothetical_document_embeddings END] Minute: {now.minute}, Second: {now.second}")
             return {
                 "HYDEContextGetterInput": {
                     "input_string": hyde_query,
@@ -95,6 +100,8 @@ def hypothetical_document_embeddings(state: State) -> State:
                 description=f"Error in answer_question function: {str(e)}",
                 exception=e
             ), Severity.ERROR)
+            now = datetime.now()
+            print(f"[hypothetical_document_embeddings END-EXCEPTION] Minute: {now.minute}, Second: {now.second}")
             raise ValueError(f"Hyde service failed: {str(e)}")
 
     except Exception as e:
@@ -104,11 +111,18 @@ def hypothetical_document_embeddings(state: State) -> State:
             description=f"An error occurred during hypothetical document embeddings: {str(e)}",
             exception=e
         ), Severity.ERROR)
+        now = datetime.now()
+        print(f"[hypothetical_document_embeddings END-EXCEPTION] Minute: {now.minute}, Second: {now.second}")
         raise e
 
 
 async def hyde_retriever(state: State) -> State:
+    from datetime import datetime
+    now = datetime.now()
+    print(f"[hyde_retriever START] Minute: {now.minute}, Second: {now.second}")
     context_nodes = (await call_retriever(state["HYDEContextGetterInput"])).get("context_nodes")
+    now = datetime.now()
+    print(f"[hyde_retriever END] Minute: {now.minute}, Second: {now.second}")
     return {
         "context_nodes": context_nodes
     }

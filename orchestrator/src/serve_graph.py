@@ -6,14 +6,13 @@ print(sys.path[0])
 import uvicorn
 from fastapi import FastAPI
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel
 from contextlib import asynccontextmanager
 from src.error_logger import Error, Severity, log_error
 from typing import Optional
 from langgraph.graph.state import CompiledStateGraph
 from ai_search.singleton import get_singleton_retriever
 from fastapi.responses import StreamingResponse
-from src.graph_handler import get_graph_result, init_graph
+from src.graph_handler import get_graph_result, init_graph, askquery
 
 compiled_graph: Optional[CompiledStateGraph] = None
 
@@ -31,27 +30,18 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(lifespan=lifespan)
 
-class querycontent(BaseModel):
-    questionNo: str
-    question: str
-    answer: str
-    followupQuestions: list[str]
-
-class askquery(BaseModel):
-    userId: str
-    timestamp: str
-    enable_dummy_response: bool
-    productSpecialtyKey: str
-    queries: list[querycontent]
 
 @app.post("/query")
 async def query_endpoint(request: askquery):
     global compiled_graph
     try:
         result = get_graph_result(
-            compiled_graph, # Pass the graph instance
-            request.queries[-1].question,
-            request.productSpecialtyKey
+            graph_instance=compiled_graph,  # Pass the graph instance
+            query=request.queries[-1].question,
+            productSpecialtyKey=request.productSpecialtyKey,
+            followups_enabled=request.followups_enabled,
+            chatTitle_enabled=request.chatTitle_enabled, 
+            additionalActions=request.additionalActions
         )
         return StreamingResponse(
             content=result,

@@ -12,6 +12,9 @@ from model_gateway.answer import QuestionRequest, AnswerResponse, answer_questio
 load_dotenv()
 
 def query_enrichment(state: State) -> State:
+    from datetime import datetime
+    now = datetime.now()
+    print(f"[query_enrichment START] Minute: {now.minute}, Second: {now.second}")
     try:
         assert state["messages"][-1].type == "user_input", f"Expected user_input but got {state['messages'][-1].type}"
         query = state["messages"][-1].content["query"]
@@ -75,7 +78,11 @@ def query_enrichment(state: State) -> State:
             try:
                 enriched_query = json.loads(response_text, strict=False)["enriched_query"]
             except (KeyError, json.JSONDecodeError) as e:
+                now = datetime.now()
+                print(f"[query_enrichment END-EXCEPTION] Minute: {now.minute}, Second: {now.second}")
                 raise ValueError(f"Failed to parse enriched query from response: {str(e)}")
+            now = datetime.now()
+            print(f"[query_enrichment END] Minute: {now.minute}, Second: {now.second}")
             return {
                 "QEContextGetterInput": {
                     "input_string": enriched_query,
@@ -90,6 +97,8 @@ def query_enrichment(state: State) -> State:
                 description=f"Error in answer_question function: {str(e)}",
                 exception=e
             ), Severity.ERROR)
+            now = datetime.now()
+            print(f"[query_enrichment END-EXCEPTION] Minute: {now.minute}, Second: {now.second}")
             raise ValueError(f"Query enrichment failed: {str(e)}")
 
     except Exception as e:
@@ -99,10 +108,17 @@ def query_enrichment(state: State) -> State:
             description=f"An error occurred during query enrichment: {str(e)}",
             exception=e
         ), Severity.ERROR)
+        now = datetime.now()
+        print(f"[query_enrichment END-EXCEPTION] Minute: {now.minute}, Second: {now.second}")
         raise e
 
 async def qe_retriever(state: State) -> State:
+    from datetime import datetime
+    now = datetime.now()
+    print(f"[qe_retriever START] Minute: {now.minute}, Second: {now.second}")
     context_nodes = (await call_retriever(state["QEContextGetterInput"])).get("context_nodes")
+    now = datetime.now()
+    print(f"[qe_retriever END] Minute: {now.minute}, Second: {now.second}")
     return {
         "context_nodes": context_nodes
     }

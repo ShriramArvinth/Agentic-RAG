@@ -5,9 +5,10 @@ from src.error_logger import log_error, Severity, Error
 from langchain.prompts import PromptTemplate
 from model_gateway.answer import QuestionRequest, AnswerResponse, answer_question
 from langgraph.config import get_stream_writer
-
-
+from datetime import datetime
 def answer_service(state: State):
+    now = datetime.now()
+    print(f"[answer_service START] Minute: {now.minute}, Second: {now.second}")
     try:
         # Check that the last message is from the retriever service
         assert state["messages"][-1].type == "all_chunks", (
@@ -79,7 +80,7 @@ Here is some relevant context that may help you answer the question.
             user_prompt += final_step_template_with_context
             user_prompt += """
 These context chunks also contain
-slugs at the beginning. While answering, make use of these slugs to embed them in markdown format. Always provide the slugs from the context if it has them:
+slugs at the beginning. While answering, make use of these slugs to embed them in markdown format. Always provide the slugs from the context if it has them
 """
         else:
             # Use the final step prompt template without context from GCP
@@ -103,6 +104,8 @@ slugs at the beginning. While answering, make use of these slugs to embed them i
                 writer({"answer_chunk": chunk.get("answer")})
                 answer_chunks.append(chunk.get("answer"))
             answer = "".join(answer_chunks)
+            now = datetime.now()
+            print(f"[answer_service END] Minute: {now.minute}, Second: {now.second}")
             return {
                 "messages": [
                     message_item(
@@ -119,6 +122,8 @@ slugs at the beginning. While answering, make use of these slugs to embed them i
                 description=f"Error in answer_question function: {str(e)}",
                 exception=e
             ), Severity.ERROR)
+            now = datetime.now()
+            print(f"[answer_service END-EXCEPTION] Minute: {now.minute}, Second: {now.second}")
             raise ValueError(f"Answer service failed: {str(e)}")
 
     except Exception as e:
@@ -128,4 +133,7 @@ slugs at the beginning. While answering, make use of these slugs to embed them i
             description=f"An error occurred in the answer service: {str(e)}",
             exception=e
         ), Severity.ERROR)
+        now = datetime.now()
+        print(f"[answer_service END-EXCEPTION] Minute: {now.minute}, Second: {now.second}")
+        raise e
         raise e

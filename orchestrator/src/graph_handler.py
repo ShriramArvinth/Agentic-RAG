@@ -1,14 +1,33 @@
 import json
 from typing import AsyncIterator
 from langgraph.graph.state import CompiledStateGraph
-from ai_search.retriever_logic import WeaviateRetriever
-
 from src.error_logger import Error, Severity, log_error
+from pydantic import BaseModel
+from typing import Optional
 from src.query_enrichment_hyde_rag import (
     message_item,
     build_query_enrichment_hyde_rag_graph
 )
 from src.fetch_configs import fetch_initial_config
+
+class querycontent(BaseModel):
+    questionNo: str
+    question: str
+    answer: str
+    followupQuestions: list[str]
+
+class additionalActions(BaseModel):
+    askadoctor: Optional[bool] = False
+
+class askquery(BaseModel):
+    userId: str
+    timestamp: str
+    enable_dummy_response: bool
+    productSpecialtyKey: str
+    queries: list[querycontent]
+    followups_enabled: Optional[bool] = False
+    chatTitle_enabled: Optional[bool] = False
+    additionalActions: additionalActions
 
 class FinalOutputError(Exception):
     """Custom exception for issues with the final output structure or content."""
@@ -19,11 +38,7 @@ def init_graph() -> CompiledStateGraph:
     # Use the graph builder from the query_enrichment_hyde_rag module
     return build_query_enrichment_hyde_rag_graph()
 
-async def get_graph_result(graph_instance: CompiledStateGraph, query: str, productSpecialtyKey: str) -> AsyncIterator[tuple[str, str]]:
-    """
-    Executes the provided compiled graph instance with the given query and productSpecialtyKey,
-    and produces the results in three types of chunks: 'retrieved_chunks', 'followups', and 'answer_chunk'.
-    """
+async def get_graph_result(graph_instance: CompiledStateGraph, query: str, productSpecialtyKey: str, followups_enabled: bool, chatTitle_enabled: bool, additionalActions: additionalActions) -> AsyncIterator[tuple[str, str]]:
     try:
 
         bucket_name_map = {
@@ -46,7 +61,12 @@ async def get_graph_result(graph_instance: CompiledStateGraph, query: str, produ
                     content={
                         "query": query,
                         "productSpecialtyKey": (bucket_name, directory_name),
-                        "config": parsed_configs
+                        "config": parsed_configs,
+                        "request_configs": {
+                            "additionalActions": additionalActions.model_dump(),
+                            "followups": followups_enabled,
+                            "chatTitle": chatTitle_enabled
+                        }
                     }
                 )
             ],
@@ -65,16 +85,24 @@ async def get_graph_result(graph_instance: CompiledStateGraph, query: str, produ
                     event = "retrieved_chunks"
                     payload = {"retrieved_chunks": all_chunks}
                     yield f"event: {event}\ndata: {json.dumps(payload)}\n\n"
-                elif "followup_service" in data:
-                    followups = data["followup_service"].get("messages")[-1].content.get("questions")
-                    event = "followups"
-                    payload = {"followups": followups}
+            elif stream_mode == "custom":
+                if "answer_chunk" in data:
+                    answer_chunk = data["answer_chunk"]
+                    event = "answer_chunk"
+                    payload = {"answer_chunk": answer_chunk}
                     yield f"event: {event}\ndata: {json.dumps(payload)}\n\n"
-            if stream_mode == "custom":
-                answer_chunk = data["answer_chunk"]
-                event = "answer_chunk"
-                payload = {"answer_chunk": answer_chunk}
-                yield f"event: {event}\ndata: {json.dumps(payload)}\n\n"
+                elif "followups" in data:
+                    event = "followups"
+                    payload = data
+                    yield f"event: {event}\ndata: {json.dumps(payload)}\n\n"
+                elif "chat_title" in data:
+                    event = "chat_title"
+                    payload = data
+                    yield f"event: {event}\ndata: {json.dumps(payload)}\n\n"
+                elif "askadoctor" in data:
+                    event = "askadoctor"
+                    payload = data
+                    yield f"event: {event}\ndata: {json.dumps(payload)}\n\n"
         # messages = final_graph_state["messages"]
 
         # if not isinstance(messages, list):
