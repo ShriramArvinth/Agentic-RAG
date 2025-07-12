@@ -31,7 +31,6 @@ class AiSearch:
         self.model_dir = model_dir
 
     async def retrieve_chunks(self, request: QueryRequest) -> list[dict]:
-        retriever = None
         try:
             # parse product_specialty_key
             key_parts = request.productSpecialtyKey.split('/', 1)
@@ -61,18 +60,18 @@ class AiSearch:
 
             # get retriever using singleton pool
             weaviate_retriever = await get_singleton_retriever()
-            retriever = await weaviate_retriever.get_retriever(
+            
+            # Use context manager for automatic connection cleanup
+            async with await weaviate_retriever.get_retriever(
                 top_k=int(top_k),
                 embedding_model=embedding_model,
                 collection_name=collection_name,
                 model_dir=self.model_dir
-            )
-
-            # retrieve
-            results_data = await multi_stage_retrieve(request.queries, retriever)
-            output = [{"query": q, "nodes": nodes} for q, nodes in results_data]
-
-            return output
+            ) as retriever:
+                # retrieve
+                results_data = await multi_stage_retrieve(request.queries, retriever)
+                output = [{"query": q, "nodes": nodes} for q, nodes in results_data]
+                return output
 
         except Exception as e:
             log_error(
@@ -85,7 +84,3 @@ class AiSearch:
                 Severity.ERROR
             )
             raise
-        finally:
-            # Return connection to pool when done
-            if retriever and hasattr(retriever, '_pooled_client') and hasattr(retriever, '_connection_pool'):
-                await retriever._connection_pool.return_connection(retriever._pooled_client)

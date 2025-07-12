@@ -1,6 +1,6 @@
 import os
 from pathlib import Path
-from typing import List
+from typing import List, Dict
 from llama_index.vector_stores.weaviate import WeaviateVectorStore
 import weaviate
 from weaviate.classes.init import AdditionalConfig, Timeout
@@ -21,17 +21,46 @@ from llama_index.core.schema import BaseNode, NodeWithScore
 from ai_search.serialization import serialize_node_custom
 import asyncio
 
+class PooledVectorIndexRetriever:
+    """
+    Wrapper for VectorIndexRetriever that properly manages connection pool resources.
+    """
+    
+    def __init__(self, retriever: VectorIndexRetriever, connection_data: dict, connection_pool):
+        self.retriever = retriever
+        self._pooled_connection_data = connection_data
+        self._connection_pool = connection_pool
+    
+    async def aretrieve(self, query: str):
+        """Delegate retrieval to the underlying retriever."""
+        return await self.retriever.aretrieve(query)
+    
+    def __getattr__(self, name):
+        """Delegate other attributes to the underlying retriever."""
+        return getattr(self.retriever, name)
+    
+    async def __aenter__(self):
+        """Context manager entry."""
+        return self
+    
+    async def __aexit__(self, exc_type, exc_val, exc_tb):
+        """Context manager exit - automatically return connection to pool."""
+        if self._connection_pool and self._pooled_connection_data:
+            await self._connection_pool.return_connection(self._pooled_connection_data)
+
 class WeaviateConnectionPool:
     """
-    Connection pool for Weaviate clients to handle concurrent requests efficiently.
+    Connection pool for Weaviate clients that supports concurrent requests per connection.
     """
     
-    def __init__(self, pool_size: int = 5):
+    def __init__(self, pool_size: int = 5, max_concurrent_per_connection: int = 10):
         self.pool_size = pool_size
-        self.pool: asyncio.Queue = asyncio.Queue(maxsize=pool_size)
-        self.created_connections = 0
+        self.max_concurrent_per_connection = max_concurrent_per_connection
+        self.connections: List[dict] = []  # List of {client, semaphore, stats}
+        self.round_robin_index = 0
         self._lock = asyncio.Lock()
-    
+        self.total_requests = 0
+        
     def create_weaviate_client(self):
         """Create and return a new Weaviate client."""
         host = os.getenv("WEAVIATE_HOST")
@@ -49,82 +78,122 @@ class WeaviateConnectionPool:
     
     async def initialize_pool(self):
         """Initialize the connection pool with clients."""
-        for _ in range(self.pool_size):
+        for i in range(self.pool_size):
             client = self.create_weaviate_client()
             await client.connect()
-            await self.pool.put(client)
-            self.created_connections += 1
+            
+            # Each connection gets a semaphore to limit concurrent requests
+            connection_info = {
+                'client': client,
+                'semaphore': asyncio.Semaphore(self.max_concurrent_per_connection),
+                'active_requests': 0,
+                'total_requests': 0,
+                'connection_id': i
+            }
+            self.connections.append(connection_info)
         
         log_info(Info(
             module="retriever_logic",
-            message=f"Weaviate connection pool initialized with {self.pool_size} connections"
+            message=f"Weaviate connection pool initialized with {self.pool_size} connections, {self.max_concurrent_per_connection} concurrent requests per connection"
         ))
     
     async def get_connection(self):
-        """Get a connection from the pool."""
-        try:
-            # Try to get from pool with timeout
-            client = await asyncio.wait_for(self.pool.get(), timeout=5.0)
+        """Get a connection that can handle concurrent requests."""
+        # Use round-robin to distribute load across connections
+        async with self._lock:
+            self.total_requests += 1
+            selected_index = self.round_robin_index % len(self.connections)
+            self.round_robin_index += 1
             
-            # Check if connection is still valid
-            if not client.is_connected():
-                await client.connect()
-                log_info(Info(
-                    module="retriever_logic",
-                    message="Reconnected a Weaviate client from pool"
-                ))
-            
-            return client
+        connection_info = self.connections[selected_index]
         
-        except asyncio.TimeoutError:
-            # Pool is empty, create new connection if under limit
-            async with self._lock:
-                if self.created_connections < self.pool_size * 2:  # Allow some overflow
-                    client = self.create_weaviate_client()
-                    await client.connect()
-                    self.created_connections += 1
-                    log_info(Info(
-                        module="retriever_logic",
-                        message="Created additional Weaviate connection due to high demand"
-                    ))
-                    return client
-                else:
-                    raise Exception("Connection pool exhausted and maximum connections reached")
-    
-    async def return_connection(self, client):
-        """Return a connection to the pool."""
-        try:
-            if client.is_connected():
-                self.pool.put_nowait(client)
-            else:
-                # Don't return broken connections to pool
-                log_info(Info(
-                    module="retriever_logic",
-                    message="Discarded disconnected client instead of returning to pool"
-                ))
-        except asyncio.QueueFull:
-            # Pool is full, close the extra connection
-            await client.close()
+        # Acquire semaphore for this connection (limits concurrent requests per connection)
+        await connection_info['semaphore'].acquire()
+        
+        # Check if connection is still valid
+        client = connection_info['client']
+        if not client.is_connected():
+            await client.connect()
             log_info(Info(
                 module="retriever_logic",
-                message="Closed extra Weaviate connection as pool is full"
+                message=f"Reconnected Weaviate client {connection_info['connection_id']}"
             ))
-    
-    async def close_all(self):
-        """Close all connections in the pool."""
-        closed_count = 0
-        while not self.pool.empty():
-            try:
-                client = self.pool.get_nowait()
-                await client.close()
-                closed_count += 1
-            except asyncio.QueueEmpty:
-                break
+        
+        # Update statistics
+        connection_info['active_requests'] += 1
+        connection_info['total_requests'] += 1
         
         log_info(Info(
             module="retriever_logic",
-            message=f"Closed {closed_count} connections from Weaviate pool"
+            message=f"Using connection {selected_index}, active requests: {connection_info['active_requests']}/{self.max_concurrent_per_connection}"
         ))
+        
+        # Return both client and connection info for proper cleanup
+        return {
+            'client': client,
+            'connection_info': connection_info
+        }
+    
+    async def return_connection(self, connection_data):
+        """Return a connection to the pool (release semaphore)."""
+        if not connection_data or 'connection_info' not in connection_data:
+            return
+            
+        connection_info = connection_data['connection_info']
+        
+        # Update statistics
+        connection_info['active_requests'] -= 1
+        
+        # Release semaphore to allow another request to use this connection
+        connection_info['semaphore'].release()
+        
+        log_info(Info(
+            module="retriever_logic",
+            message=f"Released connection {connection_info['connection_id']}, active requests: {connection_info['active_requests']}/{self.max_concurrent_per_connection}"
+        ))
+    
+    async def close_all(self):
+        """Close all connections in the pool."""
+        async with self._lock:
+            closed_count = 0
+            
+            for connection_info in self.connections:
+                client = connection_info['client']
+                if client:
+                    await client.close()
+                    closed_count += 1
+            
+            log_info(Info(
+                module="retriever_logic",
+                message=f"Closed {closed_count} connections from Weaviate pool"
+            ))
+            
+            # Clear connections list
+            self.connections.clear()
+    
+    def get_pool_stats(self) -> dict:
+        """Get current pool statistics for monitoring."""
+        total_active = sum(conn['active_requests'] for conn in self.connections)
+        total_handled = sum(conn['total_requests'] for conn in self.connections)
+        
+        connection_stats = []
+        for i, conn in enumerate(self.connections):
+            connection_stats.append({
+                'connection_id': i,
+                'active_requests': conn['active_requests'],
+                'total_requests': conn['total_requests'],
+                'available_slots': self.max_concurrent_per_connection - conn['active_requests']
+            })
+        
+        return {
+            "pool_size": self.pool_size,
+            "max_concurrent_per_connection": self.max_concurrent_per_connection,
+            "max_total_concurrent": self.pool_size * self.max_concurrent_per_connection,
+            "total_active_requests": total_active,
+            "total_requests_handled": total_handled,
+            "total_available_slots": (self.pool_size * self.max_concurrent_per_connection) - total_active,
+            "connection_details": connection_stats
+        }
 
 
 class WeaviateRetriever:
@@ -132,8 +201,8 @@ class WeaviateRetriever:
     Handles Weaviate connection pool management and document retrieval operations.
     """
     
-    def __init__(self, pool_size: int = 5):
-        self.connection_pool = WeaviateConnectionPool(pool_size)
+    def __init__(self, pool_size: int = 5, max_concurrent_per_connection: int = 10):
+        self.connection_pool = WeaviateConnectionPool(pool_size, max_concurrent_per_connection)
     
     async def initialize_pool(self):
         """Initialize the connection pool."""
@@ -143,11 +212,12 @@ class WeaviateRetriever:
         """Close all connections in the pool."""
         await self.connection_pool.close_all()
     
-    async def get_retriever(self, top_k: int, embedding_model: str, collection_name: str, model_dir: str) -> VectorIndexRetriever:
+    async def get_retriever(self, top_k: int, embedding_model: str, collection_name: str, model_dir: str) -> PooledVectorIndexRetriever:
         """
-        Create and return a VectorIndexRetriever with a pooled connection.
+        Create and return a PooledVectorIndexRetriever with a pooled connection.
         """
-        client = await self.connection_pool.get_connection()
+        connection_data = await self.connection_pool.get_connection()
+        client = connection_data['client']
         
         try:
             vector_store = WeaviateVectorStore(weaviate_client=client, index_name=collection_name)
@@ -158,15 +228,12 @@ class WeaviateRetriever:
             ).as_retriever()
             retriever.similarity_top_k = top_k
             
-            # Store client reference for later return to pool
-            retriever._pooled_client = client
-            retriever._connection_pool = self.connection_pool
-            
-            return retriever
+            # Return wrapped retriever with proper connection management
+            return PooledVectorIndexRetriever(retriever, connection_data, self.connection_pool)
 
         except Exception as e:
             # Return connection to pool on error
-            await self.connection_pool.return_connection(client)
+            await self.connection_pool.return_connection(connection_data)
             log_error(
                 Error(
                     module="retrieve_error_creating_retriever",
@@ -276,7 +343,7 @@ def process_nodes(nodes: List[BaseNode], bias: int) -> List[BaseNode]:
 
 async def multi_stage_retrieve(
     query_items: List,  # list of items with .query and .bias
-    retriever: VectorIndexRetriever,
+    retriever: PooledVectorIndexRetriever,
 ) -> List[tuple[str, List[dict]]]:
     """
     For each query item, run retrieval → processing → serialization as one unit, in parallel.
