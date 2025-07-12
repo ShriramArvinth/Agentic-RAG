@@ -15,7 +15,7 @@ import json
 def enabled_node_configs():
     bucket_name, directory_name = "tes-configs", "wld"
     config_content_str = fetch_initial_config(bucket_name, directory_name)
-    parsed_configs = json.loads(config_content_str)
+    parsed_configs = config_content_str
     
     orchestrator_group = next(
         (group for group in parsed_configs["group"] if group["name"] == "orchestrator"),
