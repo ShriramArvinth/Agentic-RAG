@@ -1,9 +1,12 @@
 import json
+
 from pathlib import Path
 from typing import Optional, Dict, Any
 from google.oauth2 import service_account
 from google.cloud.storage import Client
 from src.error_logger import Error, Severity, log_error
+# Import the global configs dict
+from src.query_enrichment_hyde_rag.global_configs import singleton_config_json
 
 def authenticate_gcp() -> Optional[Client]:
     try:
@@ -30,12 +33,25 @@ def authenticate_gcp() -> Optional[Client]:
         return None
 
 
+
 def fetch_initial_config(bucket_name: str, directory_name: str) -> str:
+    # Compose a key for the global dict
+    dict_key = f"{bucket_name}/{directory_name}"
+
+    # Check if config is already present in the global dict
+    if dict_key in singleton_config_json:
+        # Return from global dict
+        return singleton_config_json[dict_key]
+
+    # If not present, fetch from GCS
     config_contents_list = fetch_data_files_from_gcs(
         bucket_name=bucket_name,
         directory_name=directory_name,
         file_paths_in_bucket=["configs.json"]
     )
+
+    # Store in global dict for future use
+    singleton_config_json[dict_key] = config_contents_list[0]
 
     return config_contents_list[0]
 
