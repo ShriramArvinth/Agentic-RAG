@@ -28,7 +28,94 @@ def authenticate_gcp() -> Optional[Client]:
             Severity.ERROR
         )
         return None
+    
+# add a global variable to hold the initial config, key should be string, value should be dict
+CONFIG: Dict[str, Any] = {}
 
+
+def initialize_config(bucket_name: str, directory_name: str, filter_group_names: list[str]) -> Dict[str, Any]:
+    """ Initializes the global CONFIG variable by fetching the configuration from GCS.
+    Args:
+        bucket_name: The name of the GCS bucket.
+        directory_name: The directory path within the bucket.
+        filter_group_names: List of group names to filter the configurations. if not specified, all groups will be included.
+    Returns:
+        A dictionary containing the configuration data.
+    """
+    global CONFIG
+    config_contents_list = fetch_data_files_from_gcs(
+        bucket_name=bucket_name,
+        directory_name=directory_name,
+        file_paths_in_bucket=["configs.json"]
+    )
+    config_content_str = config_contents_list[0]
+    if not config_content_str:
+        raise ValueError(f"No configuration found in bucket '{bucket_name}' at directory '{directory_name}'")
+    parsed_configs = json.loads(config_content_str) 
+    
+    # Filter groups based on filter_group_names
+    groups = parsed_configs.get("group", [])
+    if filter_group_names:
+        filtered_groups = [g for g in groups if g.get("name") in filter_group_names]
+    else:
+        filtered_groups = groups
+
+# in the filtered groups, iterate through the configs, find the type key, if it is file, then fetch the file from GCS and replace the value with the content of the file
+# if its type = "inline", then keep the value as is, remove the type and description keys
+    for group in filtered_groups:
+        configs = group.get("configs", [])
+        for config in configs:
+            if config.get("type") == "file":
+                file_path = config.get("value")
+                if not file_path:
+                    raise ValueError(f"File path not specified for config '{config.get('name')}' in group '{group.get('name')}'")
+                file_contents = fetch_data_files_from_gcs(
+                    bucket_name=bucket_name,
+                    directory_name=directory_name,
+                    file_paths_in_bucket=[file_path]
+                )
+                if not file_contents:
+                    raise FileNotFoundError(f"File '{file_path}' not found in bucket '{bucket_name}' at directory '{directory_name}'")
+                config["value"] = file_contents[0]
+            elif config.get("type") == "inline":
+                # Remove type and description keys for inline configs
+                config.pop("type", None)
+                config.pop("description", None)
+
+    # add each group to the CONFIG dictionary with its name as the key, replace the group if already exists, use group name as the key
+    for group in filtered_groups:
+        group_name = group.get("name")
+        if not group_name:
+            raise ValueError("Group name is missing in the configuration")
+        CONFIG[group_name] = group
+    
+    return CONFIG
+
+def get_config_values(group_name: str, config_names: list[str], config_map: Dict[str, Any] = {} ) -> list[Any]:
+    """
+    Retrieves the values of specified configs from a given group in the CONFIG dictionary.
+
+    Args:
+        group_name: The name of the group to look up.
+        config_names: List of config names to retrieve.
+        config_map: Optional dictionary to override the global CONFIG variable.
+
+    Returns:
+        A list of values corresponding to the config_names.
+    """
+    # create a local config var, use the value from parameter if provided, otherwise use the global CONFIG
+    CFG = config_map if config_map else globals().get('CONFIG', {})
+    group = CFG.get(group_name)
+    if not group:
+        raise ValueError(f"Group '{group_name}' not found in configuration")
+    configs = group.get("configs", [])
+    values = []
+    for config_name in config_names:
+        config = next((c for c in configs if c.get("name") == config_name), None)
+        if config is None:
+            raise ValueError(f"Config '{config_name}' not found in group '{group_name}'")
+        values.append(config.get("value"))
+    return values
 
 def fetch_initial_config(bucket_name: str, directory_name: str) -> str:
     config_contents_list = fetch_data_files_from_gcs(
