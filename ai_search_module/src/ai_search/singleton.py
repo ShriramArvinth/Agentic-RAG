@@ -1,6 +1,7 @@
 from typing import Optional
 from ai_search.retriever_logic import WeaviateRetriever
 import asyncio
+import os
 from ai_search.error_logger import Info, log_info
 
 # Module‐level singleton holder and lock
@@ -11,13 +12,13 @@ async def get_singleton_retriever() -> WeaviateRetriever:
     global _singleton_instance
     async with _singleton_lock:
         if _singleton_instance is None:
-            _singleton_instance = WeaviateRetriever()
-            await _singleton_instance.initialize_client()
-        if not _singleton_instance.weaviate_client.is_connected():
-            await _singleton_instance.initialize_client()
+            # Get pool size from environment or default to 5
+            pool_size = int(os.getenv("WEAVIATE_POOL_SIZE", "5"))
+            _singleton_instance = WeaviateRetriever(pool_size=pool_size)
+            await _singleton_instance.initialize_pool()
             log_info(Info(
                 module="ai_search.singleton",
-                message="Weaviate client was not connected and has been initialized again."
+                message=f"Weaviate connection pool singleton created with {pool_size} connections"
             ))
 
     return _singleton_instance

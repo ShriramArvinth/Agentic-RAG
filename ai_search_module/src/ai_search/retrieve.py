@@ -31,6 +31,7 @@ class AiSearch:
         self.model_dir = model_dir
 
     async def retrieve_chunks(self, request: QueryRequest) -> list[dict]:
+        retriever = None
         try:
             # parse product_specialty_key
             key_parts = request.productSpecialtyKey.split('/', 1)
@@ -58,9 +59,9 @@ class AiSearch:
                 config_names=["Vector Store", "embedding model", "top k"],
             )
 
-            # get retriever using singleton client (async)
+            # get retriever using singleton pool
             weaviate_retriever = await get_singleton_retriever()
-            retriever = weaviate_retriever.get_retriever(
+            retriever = await weaviate_retriever.get_retriever(
                 top_k=int(top_k),
                 embedding_model=embedding_model,
                 collection_name=collection_name,
@@ -84,3 +85,7 @@ class AiSearch:
                 Severity.ERROR
             )
             raise
+        finally:
+            # Return connection to pool when done
+            if retriever and hasattr(retriever, '_pooled_client') and hasattr(retriever, '_connection_pool'):
+                await retriever._connection_pool.return_connection(retriever._pooled_client)

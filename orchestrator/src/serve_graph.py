@@ -21,11 +21,13 @@ async def lifespan(app: FastAPI):
     global compiled_graph
 
     compiled_graph = init_graph()
-    
+    # Initialize connection pool during startup
+    ai_search_retriever = await get_singleton_retriever()
     yield
 
+    # Close connection pool on shutdown
     ai_search_retriever = await get_singleton_retriever()
-    await ai_search_retriever.close_client()
+    await ai_search_retriever.close_pool()
     print("Shutting down...")
 
 app = FastAPI(lifespan=lifespan)

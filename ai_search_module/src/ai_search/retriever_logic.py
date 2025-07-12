@@ -21,16 +21,19 @@ from llama_index.core.schema import BaseNode, NodeWithScore
 from ai_search.serialization import serialize_node_custom
 import asyncio
 
-class WeaviateRetriever:
+class WeaviateConnectionPool:
     """
-    Handles Weaviate client management and document retrieval operations.
+    Connection pool for Weaviate clients to handle concurrent requests efficiently.
     """
     
-    def __init__(self):
-        self.weaviate_client = None
+    def __init__(self, pool_size: int = 5):
+        self.pool_size = pool_size
+        self.pool: asyncio.Queue = asyncio.Queue(maxsize=pool_size)
+        self.created_connections = 0
+        self._lock = asyncio.Lock()
     
     def create_weaviate_client(self):
-        """Create and return a Weaviate client."""
+        """Create and return a new Weaviate client."""
         host = os.getenv("WEAVIATE_HOST")
         port = int(os.getenv("WEAVIATE_PORT"))
         grpc_port = int(os.getenv("WEAVIATE_GRPC_PORT"))
@@ -42,47 +45,112 @@ class WeaviateRetriever:
                 timeout=Timeout(init=30, query=60, insert=120)
             )
         )
-
         return client
     
-    async def initialize_client(self):
-        """Initialize and connect the Weaviate client."""
-        self.weaviate_client = self.create_weaviate_client()
-        await self.weaviate_client.connect()
+    async def initialize_pool(self):
+        """Initialize the connection pool with clients."""
+        for _ in range(self.pool_size):
+            client = self.create_weaviate_client()
+            await client.connect()
+            await self.pool.put(client)
+            self.created_connections += 1
+        
         log_info(Info(
             module="retriever_logic",
-            message="Weaviate client initialized and connected successfully"
+            message=f"Weaviate connection pool initialized with {self.pool_size} connections"
         ))
     
-    async def close_client(self):
-        """Close the Weaviate client connection."""
-        if self.weaviate_client:
-            await self.weaviate_client.close()
+    async def get_connection(self):
+        """Get a connection from the pool."""
+        try:
+            # Try to get from pool with timeout
+            client = await asyncio.wait_for(self.pool.get(), timeout=5.0)
+            
+            # Check if connection is still valid
+            if not client.is_connected():
+                await client.connect()
+                log_info(Info(
+                    module="retriever_logic",
+                    message="Reconnected a Weaviate client from pool"
+                ))
+            
+            return client
+        
+        except asyncio.TimeoutError:
+            # Pool is empty, create new connection if under limit
+            async with self._lock:
+                if self.created_connections < self.pool_size * 2:  # Allow some overflow
+                    client = self.create_weaviate_client()
+                    await client.connect()
+                    self.created_connections += 1
+                    log_info(Info(
+                        module="retriever_logic",
+                        message="Created additional Weaviate connection due to high demand"
+                    ))
+                    return client
+                else:
+                    raise Exception("Connection pool exhausted and maximum connections reached")
+    
+    async def return_connection(self, client):
+        """Return a connection to the pool."""
+        try:
+            if client.is_connected():
+                self.pool.put_nowait(client)
+            else:
+                # Don't return broken connections to pool
+                log_info(Info(
+                    module="retriever_logic",
+                    message="Discarded disconnected client instead of returning to pool"
+                ))
+        except asyncio.QueueFull:
+            # Pool is full, close the extra connection
+            await client.close()
             log_info(Info(
                 module="retriever_logic",
-                message="Weaviate client connection closed successfully"
+                message="Closed extra Weaviate connection as pool is full"
             ))
     
-    def get_retriever(self, top_k: int, embedding_model: str, collection_name: str, model_dir: str) -> VectorIndexRetriever:
+    async def close_all(self):
+        """Close all connections in the pool."""
+        closed_count = 0
+        while not self.pool.empty():
+            try:
+                client = self.pool.get_nowait()
+                await client.close()
+                closed_count += 1
+            except asyncio.QueueEmpty:
+                break
+        
+        log_info(Info(
+            module="retriever_logic",
+            message=f"Closed {closed_count} connections from Weaviate pool"
+        ))
+
+
+class WeaviateRetriever:
+    """
+    Handles Weaviate connection pool management and document retrieval operations.
+    """
+    
+    def __init__(self, pool_size: int = 5):
+        self.connection_pool = WeaviateConnectionPool(pool_size)
+    
+    async def initialize_pool(self):
+        """Initialize the connection pool."""
+        await self.connection_pool.initialize_pool()
+    
+    async def close_pool(self):
+        """Close all connections in the pool."""
+        await self.connection_pool.close_all()
+    
+    async def get_retriever(self, top_k: int, embedding_model: str, collection_name: str, model_dir: str) -> VectorIndexRetriever:
         """
-        Create and return a VectorIndexRetriever configured with the specified parameters.
-        model_dir: Path to the directory containing embedding models.
+        Create and return a VectorIndexRetriever with a pooled connection.
         """
-        if self.weaviate_client is None:
-            log_error(
-                Error(
-                    module="retrieve_get_retriever",
-                    code=100,
-                    description="Weaviate client not initialized",
-                    exception=Exception("Weaviate client not initialized")
-                ),
-                Severity.ERROR
-            )
-            raise Exception("Weaviate client not initialized")
+        client = await self.connection_pool.get_connection()
         
         try:
-            vector_store = WeaviateVectorStore(weaviate_client=self.weaviate_client, index_name=collection_name)
-            # model_path is now provided as an argument
+            vector_store = WeaviateVectorStore(weaviate_client=client, index_name=collection_name)
             model_path = Path(model_dir) / embedding_model
             retriever: VectorIndexRetriever = VectorStoreIndex.from_vector_store(
                 vector_store,
@@ -90,9 +158,15 @@ class WeaviateRetriever:
             ).as_retriever()
             retriever.similarity_top_k = top_k
             
+            # Store client reference for later return to pool
+            retriever._pooled_client = client
+            retriever._connection_pool = self.connection_pool
+            
             return retriever
 
         except Exception as e:
+            # Return connection to pool on error
+            await self.connection_pool.return_connection(client)
             log_error(
                 Error(
                     module="retrieve_error_creating_retriever",
@@ -103,6 +177,23 @@ class WeaviateRetriever:
                 Severity.ERROR
             )
             raise Exception(f"Error creating retriever: {str(e)}")
+
+    # Keep backward compatibility methods for existing code
+    @property
+    def weaviate_client(self):
+        """Backward compatibility property - returns a dummy object with is_connected method."""
+        class DummyClient:
+            def is_connected(self):
+                return True
+        return DummyClient()
+    
+    async def initialize_client(self):
+        """Backward compatibility method - delegates to pool initialization."""
+        await self.initialize_pool()
+    
+    async def close_client(self):
+        """Backward compatibility method - delegates to pool closing."""
+        await self.close_pool()
 
 
 def fetch_service_specific_configs(
