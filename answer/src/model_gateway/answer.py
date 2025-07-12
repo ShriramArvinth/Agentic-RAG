@@ -4,12 +4,13 @@ from typing import Dict, Optional, Union
 import json
 from typing import Iterator
 from dotenv import load_dotenv
-from .fetch_configs import fetch_initial_config, fetch_data_files_from_gcs
+from .fetch_configs import fetch_initial_config, fetch_data_files_from_gcs, initialize_configs
 from .models import get_langchain_chat_model
 from .error_logger import Info, log_info, Error, Severity, log_error
+from .global_configs import singleton_file_contents
 
 load_dotenv()
-
+initialize_configs()
 
 # TypedDict for QuestionRequest
 class QuestionRequest(TypedDict, total=False):
@@ -27,21 +28,28 @@ class AnswerResponse(TypedDict):
 def fetch_service_specific_configs(service_specific_configs: dict, config_names: list[str], bucket_name: str, directory_name: str = "") -> list[str]:
     results = []
     file_paths_in_bucket = []
+    dict_key = f"{bucket_name}/{directory_name}" if directory_name else bucket_name
 
+    # first pass: separate inline vs file, preserve order
     for name in config_names:
-        cfg = next((c for c in service_specific_configs if c.get("name") == name), None)
+        cfg = next((c for c in service_specific_configs if c["name"] == name), None)
         if cfg is None:
             raise ValueError(f"Config '{name}' not found in service_specific_configs")
-        
         cfg_type = cfg.get("type")
         if cfg_type == "inline":
             results.append(cfg["value"])
         elif cfg_type == "file":
-            file_paths_in_bucket.append(cfg["value"])
-            results.append(None)
+            # Check if file content is already cached in singleton_file_contents
+            file_key = f"{dict_key}/{cfg['value']}"
+            if file_key in singleton_file_contents:
+                results.append(singleton_file_contents[file_key])
+            else:
+                file_paths_in_bucket.append(cfg["value"])
+                results.append(None)
         else:
-            raise ValueError(f"Unknown config type '{cfg_type}' for config '{name}'")
+            raise ValueError(f"Unknown config type '{cfg_type}' for '{name}'")
 
+    # fetch all file-type configs at once (only those not cached)
     if file_paths_in_bucket:
         fetched_files = fetch_data_files_from_gcs(
             bucket_name=bucket_name,
@@ -51,17 +59,18 @@ def fetch_service_specific_configs(service_specific_configs: dict, config_names:
     else:
         fetched_files = []
 
-
+    # second pass: fill in file results in original order and update cache
     file_idx = 0
     for i, val in enumerate(results):
         if val is None:
-            if file_idx < len(fetched_files):
-                results[i] = fetched_files[file_idx]
-                file_idx += 1
-            else:
-                raise RuntimeError("Mismatch in the number of fetched files and placeholders for file content.")
-                
+            file_name = file_paths_in_bucket[file_idx]
+            file_key = f"{dict_key}/{file_name}"
+            results[i] = fetched_files[file_idx]
+            singleton_file_contents[file_key] = fetched_files[file_idx]
+            file_idx += 1
+
     return results
+
 
 
 def answer_question(request: QuestionRequest) -> Union[Dict[str, str], Iterator[Dict[str, str]]]:
@@ -74,7 +83,8 @@ def answer_question(request: QuestionRequest) -> Union[Dict[str, str], Iterator[
         bucket_name, directory_name = key_parts
 
         config_content_str = fetch_initial_config(bucket_name, directory_name)
-        parsed_configs = json.loads(config_content_str)
+        parsed_configs = config_content_str
+        print(type(parsed_configs))
         answer_group = next(
             (group for group in parsed_configs.get("group", []) if group.get("name") == "answer"),
             None

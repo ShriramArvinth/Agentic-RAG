@@ -52,7 +52,7 @@ async def get_graph_result(graph_instance: CompiledStateGraph, query: str, produ
         bucket_name = bucket_name_map.get(bucket_name)
 
         config_content_str = fetch_initial_config(bucket_name, directory_name)
-        parsed_configs = json.loads(config_content_str)
+        parsed_configs = config_content_str
 
         graph_input = {
             "messages": [
@@ -103,47 +103,6 @@ async def get_graph_result(graph_instance: CompiledStateGraph, query: str, produ
                     event = "askadoctor"
                     payload = data
                     yield f"event: {event}\ndata: {json.dumps(payload)}\n\n"
-        # messages = final_graph_state["messages"]
-
-        # if not isinstance(messages, list):
-        #     raise FinalOutputError("The value for 'messages' in final graph state is not a list.")
-        # if not messages:
-        #     raise FinalOutputError("The 'messages' list in the final graph state is empty.")
-
-        # last_message = messages[-1]
-        # if last_message.type != "followup_response":
-        #     raise FinalOutputError(
-        #         f"Expected 'followup_response' from the last message, but received type '{last_message.type}'."
-        #     )
-        # if not hasattr(last_message, 'content'):
-        #     raise FinalOutputError("The last message in 'messages' does not have a 'content' attribute.")
-        # if not isinstance(last_message.content, dict):
-        #     raise FinalOutputError("The 'content' of the last message is not a dictionary.")
-        # if "questions" not in last_message.content:
-        #     raise FinalOutputError(
-        #         "The content of the 'followup_response' message is missing the 'questions' key."
-        #     )
-
-        # followups = last_message.to_dict()
-
-        # # Find the answer message
-        # answer = next(
-        #     (message.to_dict() for message in messages if message.type == "answer_response"),
-        #     None
-        # )
-        # if answer is None:
-        #     raise FinalOutputError(
-        #         f"No 'answer_response' message found in the final graph state. Available message types: {[msg.type for msg in messages]}"
-        #     )
-
-        # retrieved_chunks = next(
-        #     (message.to_dict() for message in messages if message.type == "all_chunks"),
-        #     None
-        # )
-        # if retrieved_chunks is None:
-        #     raise FinalOutputError(
-        #         f"No 'retriever_response' message found in the final graph state. Available message types: {[msg.type for msg in messages]}"
-        #     )
           
     except FinalOutputError as foe:
         log_error(Error(

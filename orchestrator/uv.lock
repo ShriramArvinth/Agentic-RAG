@@ -10,8 +10,8 @@ resolution-markers = [
 
 [[package]]
 name = "ai-search"
-version = "0.1.2"
-source = { path = "sources/ai_search-0.1.2-py3-none-any.whl" }
+version = "0.1.3"
+source = { path = "sources/ai_search-0.1.3-py3-none-any.whl" }
 dependencies = [
     { name = "fastapi", extra = ["standard"] },
     { name = "google-auth" },
@@ -25,7 +25,7 @@ dependencies = [
     { name = "weaviate-client" },
 ]
 wheels = [
-    { filename = "ai_search-0.1.2-py3-none-any.whl", hash = "sha256:ad1003acf14b0862344e0f128515d2e5af542c8a774b6b9103a6ae70dcde140e" },
+    { filename = "ai_search-0.1.3-py3-none-any.whl", hash = "sha256:589af40e9ef64af66a7330e70c15511ae80de30a0d1383e15dc29fcf991bd2c6" },
 ]
 
 [package.metadata]
@@ -1194,7 +1194,7 @@ wheels = [
 
 [[package]]
 name = "huggingface-hub"
-version = "0.33.2"
+version = "0.33.4"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "filelock" },
@@ -1206,9 +1206,9 @@ dependencies = [
     { name = "tqdm" },
     { name = "typing-extensions" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/fa/42/8a95c5632080ae312c0498744b2b852195e10b05a20b1be11c5141092f4c/huggingface_hub-0.33.2.tar.gz", hash = "sha256:84221defaec8fa09c090390cd68c78b88e3c4c2b7befba68d3dc5aacbc3c2c5f", size = 426637 }
+sdist = { url = "https://files.pythonhosted.org/packages/4b/9e/9366b7349fc125dd68b9d384a0fea84d67b7497753fe92c71b67e13f47c4/huggingface_hub-0.33.4.tar.gz", hash = "sha256:6af13478deae120e765bfd92adad0ae1aec1ad8c439b46f23058ad5956cbca0a", size = 426674 }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/44/f4/5f3f22e762ad1965f01122b42dae5bf0e009286e2dba601ce1d0dba72424/huggingface_hub-0.33.2-py3-none-any.whl", hash = "sha256:3749498bfa91e8cde2ddc2c1db92c79981f40e66434c20133b39e5928ac9bcc5", size = 515373 },
+    { url = "https://files.pythonhosted.org/packages/46/7b/98daa50a2db034cab6cd23a3de04fa2358cb691593d28e9130203eb7a805/huggingface_hub-0.33.4-py3-none-any.whl", hash = "sha256:09f9f4e7ca62547c70f8b82767eefadd2667f4e116acba2e3e62a5a81815a7bb", size = 515339 },
 ]
 
 [package.optional-dependencies]
@@ -1835,8 +1835,8 @@ wheels = [
 
 [[package]]
 name = "model-gateway"
-version = "0.1.1"
-source = { path = "sources/model_gateway-0.1.1-py3-none-any.whl" }
+version = "0.1.2"
+source = { path = "sources/model_gateway-0.1.2-py3-none-any.whl" }
 dependencies = [
     { name = "anthropic" },
     { name = "fastapi" },
@@ -1850,7 +1850,7 @@ dependencies = [
     { name = "weaviate-client" },
 ]
 wheels = [
-    { filename = "model_gateway-0.1.1-py3-none-any.whl", hash = "sha256:37d1857b9bfc177f8a59a2b75de6a3193378bc45871d0c36a69fd1ba4cb40431" },
+    { filename = "model_gateway-0.1.2-py3-none-any.whl", hash = "sha256:a1b95313fd3b60fcfb4d696161d0bfc5cf6d148f8fbc8fbfddd912e9822aff95" },
 ]
 
 [package.metadata]
@@ -2264,7 +2264,7 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [
-    { name = "ai-search", path = "sources/ai_search-0.1.2-py3-none-any.whl" },
+    { name = "ai-search", path = "sources/ai_search-0.1.3-py3-none-any.whl" },
     { name = "anthropic", specifier = ">=0.50.0" },
     { name = "fastapi", extras = ["standard"], specifier = ">=0.115.12" },
     { name = "google-auth", specifier = ">=2.39.0" },
@@ -2274,7 +2274,7 @@ requires-dist = [
     { name = "langgraph", specifier = ">=0.3.34" },
     { name = "llama-index", specifier = ">=0.12.30" },
     { name = "llama-index-core", specifier = ">=0.12.30" },
-    { name = "model-gateway", path = "sources/model_gateway-0.1.1-py3-none-any.whl" },
+    { name = "model-gateway", path = "sources/model_gateway-0.1.2-py3-none-any.whl" },
     { name = "python-dotenv", specifier = ">=1.0.0" },
 ]
 
@@ -3350,7 +3350,7 @@ wheels = [
 
 [[package]]
 name = "transformers"
-version = "4.53.0"
+version = "4.53.2"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "filelock" },
@@ -3364,9 +3364,9 @@ dependencies = [
     { name = "tokenizers" },
     { name = "tqdm" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/e8/40/f2d2c3bcf5c6135027cab0fd7db52f6149a1c23acc4e45f914c43d362386/transformers-4.53.0.tar.gz", hash = "sha256:f89520011b4a73066fdc7aabfa158317c3934a22e3cd652d7ffbc512c4063841", size = 9177265 }
+sdist = { url = "https://files.pythonhosted.org/packages/4c/67/80f51466ec447028fd84469b208eb742533ce06cc8fad2e3181380199e5c/transformers-4.53.2.tar.gz", hash = "sha256:6c3ed95edfb1cba71c4245758f1b4878c93bf8cde77d076307dacb2cbbd72be2", size = 9201233 }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/5e/0c/68d03a38f6ab2ba2b2829eb11b334610dd236e7926787f7656001b68e1f2/transformers-4.53.0-py3-none-any.whl", hash = "sha256:7d8039ff032c01a2d7f8a8fe0066620367003275f023815a966e62203f9f5dd7", size = 10821970 },
+    { url = "https://files.pythonhosted.org/packages/96/88/beb33a79a382fcd2aed0be5222bdc47f41e4bfe7aaa90ae1374f1d8ea2af/transformers-4.53.2-py3-none-any.whl", hash = "sha256:db8f4819bb34f000029c73c3c557e7d06fc1b8e612ec142eecdae3947a9c78bf", size = 10826609 },
 ]
 
 [[package]]

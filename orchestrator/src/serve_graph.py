@@ -13,6 +13,7 @@ from langgraph.graph.state import CompiledStateGraph
 from ai_search.singleton import get_singleton_retriever
 from fastapi.responses import StreamingResponse
 from src.graph_handler import get_graph_result, init_graph, askquery
+from src.fetch_configs import initialize_configs
 
 compiled_graph: Optional[CompiledStateGraph] = None
 
@@ -21,6 +22,7 @@ async def lifespan(app: FastAPI):
     global compiled_graph
 
     compiled_graph = init_graph()
+    initialize_configs()
     
     yield
 

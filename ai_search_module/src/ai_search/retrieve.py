@@ -1,6 +1,6 @@
 import json
 from dotenv import load_dotenv
-from ai_search.fetch_configs import fetch_initial_config
+from ai_search.fetch_configs import fetch_initial_config, initialize_configs
 from ai_search.retriever_logic import (
     fetch_service_specific_configs,
     multi_stage_retrieve
@@ -12,6 +12,7 @@ from pydantic import BaseModel
 from typing import List
 
 load_dotenv()
+initialize_configs()
 
 class QueryItem(BaseModel):
     query: str
@@ -42,7 +43,7 @@ class AiSearch:
             config_content_str = fetch_initial_config(
                 bucket_name, directory_name
             )
-            parsed_configs = json.loads(config_content_str)
+            parsed_configs = config_content_str
             retriever_group = next(
                 (group for group in parsed_configs["group"] if group["name"] == "retriever"),
                 None
