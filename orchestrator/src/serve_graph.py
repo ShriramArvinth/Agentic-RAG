@@ -4,7 +4,8 @@ sys.path[0] = str(Path(__file__).parent.parent)
 print(sys.path[0])
 
 import uvicorn
-from fastapi import FastAPI
+import os
+from fastapi import FastAPI, HTTPException, Depends, Header
 from fastapi.responses import JSONResponse
 from contextlib import asynccontextmanager
 from src.error_logger import Error, Severity, log_error
@@ -16,6 +17,31 @@ from src.graph_handler import get_graph_result, init_graph, askquery
 from src.fetch_configs import initialize_configs
 
 compiled_graph: Optional[CompiledStateGraph] = None
+
+def verify_api_key(x_api_key: str = Header(...)):
+    """
+    Verify the API key from the x-api-key header against the environment variable.
+    """
+    expected_api_key = os.getenv("RAG_API_KEY")
+    if not expected_api_key:
+        log_error(Error(
+            module="serve_graph",
+            code=4001,
+            description="API_KEY environment variable not set",
+            exception=None
+        ), Severity.ERROR)
+        raise HTTPException(status_code=500, detail="Server configuration error")
+    
+    if x_api_key != expected_api_key:
+        log_error(Error(
+            module="serve_graph",
+            code=4002,
+            description=f"Invalid API key provided",
+            exception=None
+        ), Severity.WARNING)
+        raise HTTPException(status_code=401, detail="Invalid API key")
+    
+    return True
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -36,7 +62,7 @@ app = FastAPI(lifespan=lifespan)
 
 
 @app.post("/query")
-async def query_endpoint(request: askquery):
+async def query_endpoint(request: askquery, auth: bool = Depends(verify_api_key)):
     global compiled_graph
     try:
         result = get_graph_result(
@@ -59,6 +85,15 @@ async def query_endpoint(request: askquery):
             exception=e
         ), Severity.ERROR)
         return JSONResponse(status_code=500, content={"error": "Internal server error"})
+
+
+@app.get("/health")
+async def health_check():
+    """
+    Health check endpoint that doesn't require authentication.
+    Used for monitoring and load balancer health checks.
+    """
+    return {"status": "healthy", "service": "orchestrator"}
 
 
 if __name__ == "__main__":

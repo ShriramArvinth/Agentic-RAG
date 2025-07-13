@@ -34,3 +34,27 @@ And finally, `serve_graph.py` will import the nodes from one of the files, defin
 ### Query enrichment + HYDE RAG
 
 Here, we run 2 nodes (query enrichment, hypoetical embeddings) nodes in parallel, and store their results in a separate key called `retriever_results` inside the global graph state. This new key will only serve the purpose of collecting the results from the retriever and pass it to the next node.
+
+## Security Configuration
+
+The orchestrator API endpoints are secured with API key authentication. All protected endpoints require an `x-api-key` header.
+
+### Environment Variables
+
+Set the following environment variable:
+- `API_KEY`: The secret API key for authenticating requests
+
+### Endpoints
+
+- `POST /query` - Main query endpoint (requires authentication)
+- `GET /health` - Health check endpoint (no authentication required)
+
+### Authentication
+
+Include the API key in your requests:
+```bash
+curl -X POST "http://localhost:8001/query" \
+  -H "Content-Type: application/json" \
+  -H "x-api-key: your_secret_api_key_here" \
+  -d '{"queries": [{"question": "your question"}], "productSpecialtyKey": "key", "followups_enabled": true, "chatTitle_enabled": true, "additionalActions": []}'
+```
