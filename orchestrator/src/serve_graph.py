@@ -23,6 +23,8 @@ async def lifespan(app: FastAPI):
 
     compiled_graph = init_graph()
     initialize_configs()
+    #create a singleton instance of AiSearch retriever during start
+    ai_search_retriever = await get_singleton_retriever()
     
     yield
 

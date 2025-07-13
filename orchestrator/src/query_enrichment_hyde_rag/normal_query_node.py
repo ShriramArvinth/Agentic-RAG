@@ -1,5 +1,5 @@
 from .shared_types import State
-from .utils import fetch_service_specific_configs
+from .utils import fetch_service_specific_configs, log_start, log_end, log_exception
 from src.error_logger import log_error, Severity, Error
 from .common_retriever import call_retriever
 
@@ -7,9 +7,7 @@ def normal_query(state: State) -> State:
     """
     Prepares the user query for retrieval by fetching the user query bias.
     """
-    from datetime import datetime
-    now = datetime.now()
-    print(f"[normal_query START] Minute: {now.minute}, Second: {now.second}")
+    log_start("normal_query", "Prepare user query for retrieval with bias configuration")
     try:
         assert state["messages"][-1].type == "user_input", \
             f"Expected user_input but got {state['messages'][-1].type}"
@@ -36,8 +34,7 @@ def normal_query(state: State) -> State:
                 "productSpecialtyKey": f"{bucket}/{directory}"
             }
         }
-        now = datetime.now()
-        print(f"[normal_query END] Minute: {now.minute}, Second: {now.second}")
+        log_end("normal_query", "Successfully prepared query for retrieval")
         return result
 
     except Exception as e:
@@ -47,17 +44,13 @@ def normal_query(state: State) -> State:
             description=f"An error occurred during query retrieval: {str(e)}",
             exception=e
         ), Severity.ERROR)
-        now = datetime.now()
-        print(f"[normal_query END-EXCEPTION] Minute: {now.minute}, Second: {now.second}")
+        log_exception("normal_query", "Error occurred while preparing query for retrieval")
         raise e
 
 async def normal_query_retriever(state: State) -> State:
-    from datetime import datetime
-    now = datetime.now()
-    print(f"[normal_query_retriever START] Minute: {now.minute}, Second: {now.second}")
+    log_start("normal_query_retriever", "Execute retrieval for normal query")
     context_nodes = (await call_retriever(state["NQContextGetterInput"])).get("context_nodes")
-    now = datetime.now()
-    print(f"[normal_query_retriever END] Minute: {now.minute}, Second: {now.second}")
+    log_end("normal_query_retriever", "Successfully executed retrieval for normal query")
     return {
         "context_nodes": context_nodes
     }

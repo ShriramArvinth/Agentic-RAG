@@ -5,6 +5,7 @@ from src.error_logger import log_error, Severity, Error
 from typing import Dict, Any, List
 from llama_index.core.schema import ImageNode, IndexNode, TextNode, NodeWithScore
 from ai_search.retrieve import AiSearch, QueryRequest, QueryItem  # Import AiSearch, QueryRequest, QueryItem for clarity
+from .utils import log_start, log_end, log_exception
 
 
 class ContextGetterInput(TypedDict):
@@ -37,9 +38,7 @@ def deserialize_node_custom(serialized_object: Dict[str, Any]) -> NodeWithScore:
 
 
 async def call_retriever(private_input: ContextGetterInput):
-    from datetime import datetime
-    now = datetime.now()
-    print(f"[call_retriever START] Minute: {now.minute}, Second: {now.second}")
+    log_start("call_retriever", "Retrieve chunks from AI search service")
     try:
         input_query = private_input.get("input_string")
         bias = private_input.get("prune_bias")
@@ -60,8 +59,7 @@ async def call_retriever(private_input: ContextGetterInput):
                 query_nodes.extend(result.get("nodes", []))
         # Deserialize nodes as before
         context_nodes = [deserialize_node_custom(node) for node in query_nodes]
-        now = datetime.now()
-        print(f"[call_retriever END] Minute: {now.minute}, Second: {now.second}")
+        log_end("call_retriever", "Successfully retrieved and deserialized chunks")
         return {
             "context_nodes": context_nodes,
         }
@@ -72,6 +70,5 @@ async def call_retriever(private_input: ContextGetterInput):
             description=f"An error occurred in the retriever service: {str(e)}",
             exception=e
         ), Severity.ERROR)
-        now = datetime.now()
-        print(f"[call_retriever END-EXCEPTION] Minute: {now.minute}, Second: {now.second}")
+        log_exception("call_retriever", "Error occurred while retrieving chunks")
         raise e

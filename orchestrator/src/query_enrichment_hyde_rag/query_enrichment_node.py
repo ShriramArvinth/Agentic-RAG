@@ -3,7 +3,7 @@ import json
 from dotenv import load_dotenv
 from langchain.prompts import PromptTemplate
 from .shared_types import State
-from .utils import fetch_service_specific_configs
+from .utils import fetch_service_specific_configs, log_start, log_end, log_exception
 from src.error_logger import log_error, Severity, Error
 from .common_retriever import call_retriever
 from model_gateway.answer import QuestionRequest, AnswerResponse, answer_question
@@ -12,9 +12,7 @@ from model_gateway.answer import QuestionRequest, AnswerResponse, answer_questio
 load_dotenv()
 
 def query_enrichment(state: State) -> State:
-    from datetime import datetime
-    now = datetime.now()
-    print(f"[query_enrichment START] Minute: {now.minute}, Second: {now.second}")
+    log_start("query_enrichment", "Enrich user query using LLM for better retrieval")
     try:
         assert state["messages"][-1].type == "user_input", f"Expected user_input but got {state['messages'][-1].type}"
         query = state["messages"][-1].content["query"]
@@ -78,11 +76,9 @@ def query_enrichment(state: State) -> State:
             try:
                 enriched_query = json.loads(response_text, strict=False)["enriched_query"]
             except (KeyError, json.JSONDecodeError) as e:
-                now = datetime.now()
-                print(f"[query_enrichment END-EXCEPTION] Minute: {now.minute}, Second: {now.second}")
+                log_exception("query_enrichment", "Failed to parse enriched query from response")
                 raise ValueError(f"Failed to parse enriched query from response: {str(e)}")
-            now = datetime.now()
-            print(f"[query_enrichment END] Minute: {now.minute}, Second: {now.second}")
+            log_end("query_enrichment", "Successfully enriched query using LLM")
             return {
                 "QEContextGetterInput": {
                     "input_string": enriched_query,
@@ -97,8 +93,7 @@ def query_enrichment(state: State) -> State:
                 description=f"Error in answer_question function: {str(e)}",
                 exception=e
             ), Severity.ERROR)
-            now = datetime.now()
-            print(f"[query_enrichment END-EXCEPTION] Minute: {now.minute}, Second: {now.second}")
+            log_exception("query_enrichment", "Error occurred in answer_question function")
             raise ValueError(f"Query enrichment failed: {str(e)}")
 
     except Exception as e:
@@ -108,17 +103,13 @@ def query_enrichment(state: State) -> State:
             description=f"An error occurred during query enrichment: {str(e)}",
             exception=e
         ), Severity.ERROR)
-        now = datetime.now()
-        print(f"[query_enrichment END-EXCEPTION] Minute: {now.minute}, Second: {now.second}")
+        log_exception("query_enrichment", "Error occurred during query enrichment")
         raise e
 
 async def qe_retriever(state: State) -> State:
-    from datetime import datetime
-    now = datetime.now()
-    print(f"[qe_retriever START] Minute: {now.minute}, Second: {now.second}")
+    log_start("qe_retriever", "Execute retrieval for enriched query")
     context_nodes = (await call_retriever(state["QEContextGetterInput"])).get("context_nodes")
-    now = datetime.now()
-    print(f"[qe_retriever END] Minute: {now.minute}, Second: {now.second}")
+    log_end("qe_retriever", "Successfully executed retrieval for enriched query")
     return {
         "context_nodes": context_nodes
     }

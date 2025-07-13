@@ -51,8 +51,7 @@ async def get_graph_result(graph_instance: CompiledStateGraph, query: str, produ
         bucket_name, directory_name = key_parts
         bucket_name = bucket_name_map.get(bucket_name)
 
-        config_content_str = fetch_initial_config(bucket_name, directory_name)
-        parsed_configs = config_content_str
+        parsed_configs = fetch_initial_config(bucket_name, directory_name)        
 
         graph_input = {
             "messages": [

@@ -1,14 +1,13 @@
 from typing import Iterator
 from .shared_types import State, message_item
-from .utils import fetch_service_specific_configs
+from .utils import fetch_service_specific_configs, log_start, log_end, log_exception
 from src.error_logger import log_error, Severity, Error
 from langchain.prompts import PromptTemplate
 from model_gateway.answer import QuestionRequest, AnswerResponse, answer_question
 from langgraph.config import get_stream_writer
-from datetime import datetime
+
 def answer_service(state: State):
-    now = datetime.now()
-    print(f"[answer_service START] Minute: {now.minute}, Second: {now.second}")
+    log_start("answer_service", "Generate answer using LLM with retrieved context")
     try:
         # Check that the last message is from the retriever service
         assert state["messages"][-1].type == "all_chunks", (
@@ -104,8 +103,7 @@ slugs at the beginning. While answering, make use of these slugs to embed them i
                 writer({"answer_chunk": chunk.get("answer")})
                 answer_chunks.append(chunk.get("answer"))
             answer = "".join(answer_chunks)
-            now = datetime.now()
-            print(f"[answer_service END] Minute: {now.minute}, Second: {now.second}")
+            log_end("answer_service", "Successfully generated answer using LLM")
             return {
                 "messages": [
                     message_item(
@@ -122,8 +120,7 @@ slugs at the beginning. While answering, make use of these slugs to embed them i
                 description=f"Error in answer_question function: {str(e)}",
                 exception=e
             ), Severity.ERROR)
-            now = datetime.now()
-            print(f"[answer_service END-EXCEPTION] Minute: {now.minute}, Second: {now.second}")
+            log_exception("answer_service", "Error occurred in answer_question function")
             raise ValueError(f"Answer service failed: {str(e)}")
 
     except Exception as e:
@@ -133,7 +130,5 @@ slugs at the beginning. While answering, make use of these slugs to embed them i
             description=f"An error occurred in the answer service: {str(e)}",
             exception=e
         ), Severity.ERROR)
-        now = datetime.now()
-        print(f"[answer_service END-EXCEPTION] Minute: {now.minute}, Second: {now.second}")
-        raise e
+        log_exception("answer_service", "Error occurred in answer service")
         raise e
