@@ -59,9 +59,9 @@ class AiSearch:
                 config_names=["Vector Store", "embedding model", "top k"],
             )
 
-            # get retriever using singleton client (async)
+            # get retriever using singleton client (async) with cached embedding model
             weaviate_retriever = await get_singleton_retriever()
-            retriever = weaviate_retriever.get_retriever(
+            retriever = await weaviate_retriever.get_retriever(
                 top_k=int(top_k),
                 embedding_model=embedding_model,
                 collection_name=collection_name,

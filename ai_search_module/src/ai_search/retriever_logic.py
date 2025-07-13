@@ -20,6 +20,7 @@ from ai_search.error_logger import (
 from .global_configs import singleton_file_contents
 from llama_index.core.schema import BaseNode, NodeWithScore
 from ai_search.serialization import serialize_node_custom
+from ai_search.embedding_manager import embedding_manager
 import asyncio
 
 class WeaviateRetriever:
@@ -64,10 +65,19 @@ class WeaviateRetriever:
                 message="Weaviate client connection closed successfully"
             ))
     
-    def get_retriever(self, top_k: int, embedding_model: str, collection_name: str, model_dir: str) -> VectorIndexRetriever:
+    async def get_retriever(self, top_k: int, embedding_model: str, collection_name: str, model_dir: str) -> VectorIndexRetriever:
         """
         Create and return a VectorIndexRetriever configured with the specified parameters.
-        model_dir: Path to the directory containing embedding models.
+        Uses cached embedding models for performance optimization.
+        
+        Args:
+            top_k: Number of top results to retrieve
+            embedding_model: Name of the embedding model
+            collection_name: Weaviate collection name
+            model_dir: Path to the directory containing embedding models
+            
+        Returns:
+            VectorIndexRetriever: Configured retriever with cached embedding model
         """
         if self.weaviate_client is None:
             log_error(
@@ -83,13 +93,20 @@ class WeaviateRetriever:
         
         try:
             vector_store = WeaviateVectorStore(weaviate_client=self.weaviate_client, index_name=collection_name)
-            # model_path is now provided as an argument
-            model_path = Path(model_dir) / embedding_model
+            
+            # Get cached embedding model instead of creating new one
+            cached_embedding_model = await embedding_manager.get_embedding_model(embedding_model, model_dir)
+            
             retriever: VectorIndexRetriever = VectorStoreIndex.from_vector_store(
                 vector_store,
-                embed_model=HuggingFaceEmbedding(str(model_path))
+                embed_model=cached_embedding_model  # ✅ USING CACHED MODEL
             ).as_retriever()
             retriever.similarity_top_k = top_k
+            
+            log_info(Info(
+                module="retrieve_get_retriever",
+                message=f"Retriever created with cached embedding model: {embedding_model}"
+            ))
             
             return retriever
 
