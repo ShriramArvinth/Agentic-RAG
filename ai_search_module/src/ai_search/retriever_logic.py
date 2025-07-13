@@ -36,10 +36,13 @@ class WeaviateRetriever:
         host = os.getenv("WEAVIATE_HOST")
         port = int(os.getenv("WEAVIATE_PORT"))
         grpc_port = int(os.getenv("WEAVIATE_GRPC_PORT"))
-        client = weaviate.use_async_with_local(
-            host=host,
-            port=port,
+        client = weaviate.use_async_with_custom(
+            http_host=host,
+            http_port=port,
+            http_secure=False,
+            grpc_host=host,
             grpc_port=grpc_port,
+            grpc_secure=False,
             additional_config=AdditionalConfig(
                 timeout=Timeout(init=30, query=60, insert=120)
             )
