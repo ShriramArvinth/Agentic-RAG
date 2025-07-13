@@ -1,7 +1,7 @@
 import json
 from typing import Optional
 from google.cloud.storage import Client
-from src.error_logger import Error, Severity, log_error
+from src.error_logger import Error, Severity, log_error, Info, log_info
 from src.query_enrichment_hyde_rag.global_configs import singleton_config_json, singleton_file_contents
 
 def authenticate_gcp() -> Optional[Client]:
@@ -23,6 +23,11 @@ def authenticate_gcp() -> Optional[Client]:
     
 # force load all configs
 def initialize_configs():
+    log_info(Info(
+        module="fetch_configs",
+        message="Starting configuration initialization"
+    ))
+    
     bucket_name = "tes-configs"
     directory_names = [
         "wld",

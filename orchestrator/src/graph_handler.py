@@ -1,7 +1,7 @@
 import json
 from typing import AsyncIterator
 from langgraph.graph.state import CompiledStateGraph
-from src.error_logger import Error, Severity, log_error
+from src.error_logger import Error, Severity, log_error, Info, log_info
 from pydantic import BaseModel
 from typing import Optional
 from src.query_enrichment_hyde_rag import (
@@ -9,6 +9,7 @@ from src.query_enrichment_hyde_rag import (
     build_query_enrichment_hyde_rag_graph
 )
 from src.fetch_configs import fetch_initial_config
+from src.query_enrichment_hyde_rag.utils import log_start, log_end
 
 class querycontent(BaseModel):
     questionNo: str
@@ -36,7 +37,23 @@ class FinalOutputError(Exception):
 def init_graph() -> CompiledStateGraph:
     """Initializes and compiles the LangGraph state graph."""
     # Use the graph builder from the query_enrichment_hyde_rag module
-    return build_query_enrichment_hyde_rag_graph()
+    log_start("log_info", "Calling log_info for LangGraph state graph initialization")
+    log_info(Info(
+        module="graph_handler",
+        message="Initializing LangGraph state graph"
+    ))
+    log_end("log_info", "Finished log_info for LangGraph state graph initialization")
+    
+    graph = build_query_enrichment_hyde_rag_graph()
+    
+    log_start("log_info", "Calling log_info for LangGraph state graph successfully initialized")
+    log_info(Info(
+        module="graph_handler",
+        message="LangGraph state graph successfully initialized"
+    ))
+    log_end("log_info", "Finished log_info for LangGraph state graph successfully initialized")
+    
+    return graph
 
 async def get_graph_result(graph_instance: CompiledStateGraph, query: str, productSpecialtyKey: str, followups_enabled: bool, chatTitle_enabled: bool, additionalActions: additionalActions) -> AsyncIterator[tuple[str, str]]:
     try:

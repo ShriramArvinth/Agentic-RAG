@@ -3,10 +3,7 @@ import logging
 from enum import Enum
 import traceback
 from google.cloud import logging as cloud_logging
-from google.oauth2 import service_account
 import os
-from pathlib import Path
-import threading
 from concurrent.futures import ThreadPoolExecutor
 
 logging.basicConfig(level=logging.WARNING)
@@ -33,11 +30,42 @@ class Error:
     description: str
     exception: Exception
 
+@dataclass
+class Info:
+    module: str
+    message: str
+
 class Severity(Enum):
     INFO = 'INFO'
     WARN = 'WARN'
     ERROR = 'ERROR'
     CRITICAL = 'CRITICAL'
+
+def _log_info_sync(info: Info):
+    """Internal synchronous logging function for info messages."""
+    logger = logging.getLogger(info.module)
+    logger.setLevel(logging.INFO)
+    
+    log_message = f"module={info.module} message=\"{info.message}\""
+
+    try:
+        if is_running_in_gcp():
+            print("Running in GCP")
+            # Google Cloud Logging
+            client = cloud_logging.Client()
+            cloud_logger = client.logger(info.module)
+            cloud_logger.log_text(log_message, severity='INFO')
+        else:
+            print("Running in Non-GCP")
+            # Console Logging
+            logger.info(log_message)
+    except Exception as e:
+        # Fallback to stderr if logging fails
+        print(f"[ERROR] Failed to log info: {e}", file=__import__('sys').stderr)
+
+def log_info(info: Info):
+    """Non-blocking info logging function that executes in a background thread."""
+    _LOG_EXECUTOR.submit(_log_info_sync, info)
 
 def _log_error_sync(error: Error, severity: Severity):
     """Internal synchronous logging function for error messages."""

@@ -3,7 +3,7 @@ import json
 from dotenv import load_dotenv
 from langchain.prompts import PromptTemplate
 from .shared_types import State
-from .utils import fetch_service_specific_configs, log_start, log_end, log_exception
+from .utils import fetch_service_specific_configs, log_start, log_end
 from src.error_logger import log_error, Severity, Error
 from .common_retriever import call_retriever
 from model_gateway.answer import QuestionRequest, AnswerResponse, answer_question
@@ -62,51 +62,42 @@ def hypothetical_document_embeddings(state: State) -> State:
         }
 
         # Call answer service using the Python function
+        req = QuestionRequest(
+            prompt_dict=request_data["prompt_dict"],
+            productSpecialtyKey=request_data["productSpecialtyKey"],
+            model_name=request_data["model_name"],
+            json_schema=request_data["json_schema"]
+        )
+        resp = answer_question(req)
+        # resp is a TypedDict, so access with ["answer"]
+        response_text = resp["answer"]
+        
         try:
-            req = QuestionRequest(
-                prompt_dict=request_data["prompt_dict"],
-                productSpecialtyKey=request_data["productSpecialtyKey"],
-                model_name=request_data["model_name"],
-                json_schema=request_data["json_schema"]
-            )
-            resp = answer_question(req)
-            # resp is a TypedDict, so access with ["answer"]
-            response_text = resp["answer"]
-            try:
-                hyde_query = json.loads(response_text, strict=False)["hyde_query"]
-            except (KeyError, json.JSONDecodeError) as e:
-                print(e)
-                if hasattr(e, 'doc') and hasattr(e, 'lineno') and hasattr(e, 'colno'):
-                    print(e.doc.split('\n')[e.lineno - 1])
-                    print("-" * (e.colno - 1) + "^")
-                log_exception("hypothetical_document_embeddings", "Failed to parse HYDE query from response")
-                raise ValueError(f"Failed to parse hyde query from response: {str(e)}")
-            log_end("hypothetical_document_embeddings", "Successfully generated hypothetical document using HYDE")
-            return {
-                "HYDEContextGetterInput": {
-                    "input_string": hyde_query,
-                    "prune_bias": hyde_bias,
-                    "productSpecialtyKey": f"{bucket}/{directory}"
-                }
+            hyde_query = json.loads(response_text, strict=False)["hyde_query"]
+        except (KeyError, json.JSONDecodeError) as e:
+            print(e)
+            if hasattr(e, 'doc') and hasattr(e, 'lineno') and hasattr(e, 'colno'):
+                print(e.doc.split('\n')[e.lineno - 1])
+                print("-" * (e.colno - 1) + "^")
+            raise ValueError(f"Failed to parse hyde query from response: {str(e)}")
+            
+        log_end("hypothetical_document_embeddings", "Successfully generated hypothetical document using HYDE")
+        return {
+            "HYDEContextGetterInput": {
+                "input_string": hyde_query,
+                "prune_bias": hyde_bias,
+                "productSpecialtyKey": f"{bucket}/{directory}"
             }
-        except Exception as e:
-            log_error(Error(
-                module="query_enrichment_hyde_rag",
-                code=1001,
-                description=f"Error in answer_question function: {str(e)}",
-                exception=e
-            ), Severity.ERROR)
-            log_exception("hypothetical_document_embeddings", "Error occurred in answer_question function")
-            raise ValueError(f"Hyde service failed: {str(e)}")
+        }
 
     except Exception as e:
+        # Single comprehensive error logging for all HYDE-related errors
         log_error(Error(
             module="query_enrichment_hyde_rag",
             code=1001,
             description=f"An error occurred during hypothetical document embeddings: {str(e)}",
             exception=e
         ), Severity.ERROR)
-        log_exception("hypothetical_document_embeddings", "Error occurred during hypothetical document embeddings")
         raise e
 
 

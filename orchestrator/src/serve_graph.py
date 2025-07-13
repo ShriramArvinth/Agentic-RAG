@@ -8,7 +8,8 @@ import os
 from fastapi import FastAPI, HTTPException, Depends, Header
 from fastapi.responses import JSONResponse
 from contextlib import asynccontextmanager
-from src.error_logger import Error, Severity, log_error
+from src.error_logger import Error, Severity, log_error, Info, log_info
+from src.query_enrichment_hyde_rag.utils import log_start, log_end
 from typing import Optional
 from langgraph.graph.state import CompiledStateGraph
 from ai_search.singleton import get_singleton_retriever
@@ -47,10 +48,19 @@ def verify_api_key(x_api_key: str = Header(...)):
 async def lifespan(app: FastAPI):
     global compiled_graph
 
+    # Initialize the application components
     compiled_graph = init_graph()
     initialize_configs()
     #create a singleton instance of AiSearch retriever during start
     ai_search_retriever = await get_singleton_retriever()
+    
+    # Log successful initialization
+    log_start("log_info", "Calling log_info for orchestrator service initialization")
+    log_info(Info(
+        module="serve_graph",
+        message="Orchestrator service initialized successfully"
+    ))
+    log_end("log_info", "Finished log_info for orchestrator service initialization")
     
     yield
 
@@ -65,6 +75,14 @@ app = FastAPI(lifespan=lifespan)
 async def query_endpoint(request: askquery, auth: bool = Depends(verify_api_key)):
     global compiled_graph
     try:
+        # Log the incoming request
+        log_start("log_info", f"Calling log_info for query request: {request.productSpecialtyKey}")
+        log_info(Info(
+            module="serve_graph",
+            message=f"Processing query request for productSpecialtyKey: {request.productSpecialtyKey}"
+        ))
+        log_end("log_info", f"Finished log_info for query request: {request.productSpecialtyKey}")
+        
         result = get_graph_result(
             graph_instance=compiled_graph,  # Pass the graph instance
             query=request.queries[-1].question,
@@ -89,6 +107,13 @@ async def query_endpoint(request: askquery, auth: bool = Depends(verify_api_key)
 
 @app.get("/health")
 async def health_check():
+    # Log health check
+    log_start("log_info", "Calling log_info for health check endpoint")
+    log_info(Info(
+        module="serve_graph",
+        message="Health check endpoint called"
+    ))
+    log_end("log_info", "Finished log_info for health check endpoint")
     return {"status": "healthy", "service": "orchestrator"}
 
 

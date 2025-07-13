@@ -1,4 +1,3 @@
-
 from datetime import datetime
 from src.fetch_configs import fetch_data_files_from_gcs
 from .global_configs import singleton_file_contents

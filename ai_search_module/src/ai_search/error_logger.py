@@ -3,10 +3,7 @@ import logging
 from enum import Enum
 import traceback
 from google.cloud import logging as cloud_logging
-from google.oauth2 import service_account
 import os
-from pathlib import Path
-import threading
 from concurrent.futures import ThreadPoolExecutor
 
 logging.basicConfig(level=logging.WARNING)

@@ -1,6 +1,6 @@
 from typing import Iterator
 from .shared_types import State, message_item
-from .utils import fetch_service_specific_configs, log_start, log_end, log_exception
+from .utils import fetch_service_specific_configs, log_start, log_end
 from src.error_logger import log_error, Severity, Error
 from langchain.prompts import PromptTemplate
 from model_gateway.answer import QuestionRequest, AnswerResponse, answer_question
@@ -91,37 +91,28 @@ slugs at the beginning. While answering, make use of these slugs to embed them i
         }
 
         writer = get_stream_writer()
-        try:
-            req = QuestionRequest(
-                prompt_dict=prompt_dict,
-                productSpecialtyKey="/".join(productSpecialtyKey),
-                stream=True
-            )
-            resp_gen: Iterator[AnswerResponse] = answer_question(req)
-            answer_chunks = []
-            for chunk in resp_gen:
-                writer({"answer_chunk": chunk.get("answer")})
-                answer_chunks.append(chunk.get("answer"))
-            answer = "".join(answer_chunks)
-            log_end("answer_service", "Successfully generated answer using LLM")
-            return {
-                "messages": [
-                    message_item(
-                        type="answer_response",
-                        content={"answer": answer}
-                    )
-                ]
-            }
-
-        except Exception as e:
-            log_error(Error(
-                module="query_enrichment_hyde_rag",
-                code=1008,
-                description=f"Error in answer_question function: {str(e)}",
-                exception=e
-            ), Severity.ERROR)
-            log_exception("answer_service", "Error occurred in answer_question function")
-            raise ValueError(f"Answer service failed: {str(e)}")
+        # Use a single try-except block for both the answer_question call and overall function
+        req = QuestionRequest(
+            prompt_dict=prompt_dict,
+            productSpecialtyKey="/".join(productSpecialtyKey),
+            stream=True
+        )
+        resp_gen: Iterator[AnswerResponse] = answer_question(req)
+        log_start("answer_service", "Starting to stream answer chunks")
+        answer_chunks = []
+        for chunk in resp_gen:
+            writer({"answer_chunk": chunk.get("answer")})
+            answer_chunks.append(chunk.get("answer"))
+        answer = "".join(answer_chunks)
+        log_end("answer_service", "Successfully generated answer using LLM")
+        return {
+            "messages": [
+                message_item(
+                    type="answer_response",
+                    content={"answer": answer}
+                )
+            ]
+        }
 
     except Exception as e:
         log_error(Error(
@@ -130,5 +121,4 @@ slugs at the beginning. While answering, make use of these slugs to embed them i
             description=f"An error occurred in the answer service: {str(e)}",
             exception=e
         ), Severity.ERROR)
-        log_exception("answer_service", "Error occurred in answer service")
         raise e

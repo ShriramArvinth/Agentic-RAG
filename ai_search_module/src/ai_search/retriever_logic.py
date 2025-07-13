@@ -1,5 +1,4 @@
 import os
-from pathlib import Path
 from typing import List
 from llama_index.vector_stores.weaviate import WeaviateVectorStore
 import weaviate
@@ -18,6 +17,7 @@ from ai_search.error_logger import (
     log_info
 )
 from .global_configs import singleton_file_contents
+from .utils import log_start, log_end
 from llama_index.core.schema import BaseNode, NodeWithScore
 from ai_search.serialization import serialize_node_custom
 from ai_search.embedding_manager import embedding_manager
@@ -95,8 +95,10 @@ class WeaviateRetriever:
             vector_store = WeaviateVectorStore(weaviate_client=self.weaviate_client, index_name=collection_name)
             
             # Get cached embedding model instead of creating new one
+            log_start("ai_search_module", "get the embedding model")
             cached_embedding_model = await embedding_manager.get_embedding_model(embedding_model, model_dir)
-            
+            log_end("ai_search_module", "Successfully retrieved the embedding model")
+
             retriever: VectorIndexRetriever = VectorStoreIndex.from_vector_store(
                 vector_store,
                 embed_model=cached_embedding_model  # ✅ USING CACHED MODEL

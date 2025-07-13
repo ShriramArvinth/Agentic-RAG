@@ -5,7 +5,7 @@ from src.error_logger import log_error, Severity, Error
 from typing import Dict, Any, List
 from llama_index.core.schema import ImageNode, IndexNode, TextNode, NodeWithScore
 from ai_search.retrieve import AiSearch, QueryRequest, QueryItem  # Import AiSearch, QueryRequest, QueryItem for clarity
-from .utils import log_start, log_end, log_exception
+from .utils import log_start, log_end
 
 
 class ContextGetterInput(TypedDict):
@@ -70,5 +70,4 @@ async def call_retriever(private_input: ContextGetterInput):
             description=f"An error occurred in the retriever service: {str(e)}",
             exception=e
         ), Severity.ERROR)
-        log_exception("call_retriever", "Error occurred while retrieving chunks")
         raise e

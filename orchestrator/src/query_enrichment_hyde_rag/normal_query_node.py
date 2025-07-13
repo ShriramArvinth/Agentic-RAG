@@ -1,5 +1,5 @@
 from .shared_types import State
-from .utils import fetch_service_specific_configs, log_start, log_end, log_exception
+from .utils import fetch_service_specific_configs, log_start, log_end
 from src.error_logger import log_error, Severity, Error
 from .common_retriever import call_retriever
 
@@ -44,7 +44,6 @@ def normal_query(state: State) -> State:
             description=f"An error occurred during query retrieval: {str(e)}",
             exception=e
         ), Severity.ERROR)
-        log_exception("normal_query", "Error occurred while preparing query for retrieval")
         raise e
 
 async def normal_query_retriever(state: State) -> State:

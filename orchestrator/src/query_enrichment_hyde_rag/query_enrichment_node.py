@@ -24,13 +24,14 @@ def query_enrichment(state: State) -> State:
         )
 
         # fetch query enrichment bias as well
+        # Fetch required configurations including the model name to use for query enrichment
         medical_kb_base_info, query_enrichment_model, query_enrichment_prompt_template_str, condition_name, qe_bias = fetch_service_specific_configs(
             service_specific_configs=orchestrator_group["configs"],
             bucket_name=bucket,
             directory_name=directory,
             config_names=[
                 "medical knowledge base details",
-                "query enrichment model",
+                "query enrichment model",  # This specifies which LLM model to use for query enrichment
                 "query enrichment prompt template",
                 "condition name",
                 "query enrichment bias"
@@ -63,38 +64,30 @@ def query_enrichment(state: State) -> State:
         }
 
         # Call answer service using the Python function
+        req = QuestionRequest(
+            prompt_dict=request_data["prompt_dict"],
+            productSpecialtyKey=request_data["productSpecialtyKey"],
+            model_name=request_data["model_name"],
+            json_schema=request_data["json_schema"]
+        )
+        resp = answer_question(req)
+        # resp is a TypedDict, so access with ["answer"]
+        response_text = resp["answer"]
+        
         try:
-            req = QuestionRequest(
-                prompt_dict=request_data["prompt_dict"],
-                productSpecialtyKey=request_data["productSpecialtyKey"],
-                model_name=request_data["model_name"],
-                json_schema=request_data["json_schema"]
-            )
-            resp = answer_question(req)
-            # resp is a TypedDict, so access with ["answer"]
-            response_text = resp["answer"]
-            try:
-                enriched_query = json.loads(response_text, strict=False)["enriched_query"]
-            except (KeyError, json.JSONDecodeError) as e:
-                log_exception("query_enrichment", "Failed to parse enriched query from response")
-                raise ValueError(f"Failed to parse enriched query from response: {str(e)}")
-            log_end("query_enrichment", "Successfully enriched query using LLM")
-            return {
-                "QEContextGetterInput": {
-                    "input_string": enriched_query,
-                    "prune_bias": qe_bias,
-                    "productSpecialtyKey": f"{bucket}/{directory}"
-                }
+            enriched_query = json.loads(response_text, strict=False)["enriched_query"]
+        except (KeyError, json.JSONDecodeError) as e:
+            log_exception("query_enrichment", "Failed to parse enriched query from response")
+            raise ValueError(f"Failed to parse enriched query from response: {str(e)}")
+        
+        log_end("query_enrichment", "Successfully enriched query using LLM")
+        return {
+            "QEContextGetterInput": {
+                "input_string": enriched_query,
+                "prune_bias": qe_bias,
+                "productSpecialtyKey": f"{bucket}/{directory}"
             }
-        except Exception as e:
-            log_error(Error(
-                module="query_enrichment_hyde_rag",
-                code=1002,
-                description=f"Error in answer_question function: {str(e)}",
-                exception=e
-            ), Severity.ERROR)
-            log_exception("query_enrichment", "Error occurred in answer_question function")
-            raise ValueError(f"Query enrichment failed: {str(e)}")
+        }
 
     except Exception as e:
         log_error(Error(
