@@ -1,6 +1,3 @@
-"""
-Utility functions for the query enrichment HYDE RAG module.
-"""
 
 from datetime import datetime
 from src.fetch_configs import fetch_data_files_from_gcs

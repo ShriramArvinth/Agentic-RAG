@@ -89,10 +89,6 @@ async def query_endpoint(request: askquery, auth: bool = Depends(verify_api_key)
 
 @app.get("/health")
 async def health_check():
-    """
-    Health check endpoint that doesn't require authentication.
-    Used for monitoring and load balancer health checks.
-    """
     return {"status": "healthy", "service": "orchestrator"}
 
 

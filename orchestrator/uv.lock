@@ -10,8 +10,8 @@ resolution-markers = [
 
 [[package]]
 name = "ai-search"
-version = "0.1.3"
-source = { path = "sources/ai_search-0.1.3-py3-none-any.whl" }
+version = "0.1.4"
+source = { path = "sources/ai_search-0.1.4-py3-none-any.whl" }
 dependencies = [
     { name = "fastapi", extra = ["standard"] },
     { name = "google-auth" },
@@ -25,7 +25,7 @@ dependencies = [
     { name = "weaviate-client" },
 ]
 wheels = [
-    { filename = "ai_search-0.1.3-py3-none-any.whl", hash = "sha256:589af40e9ef64af66a7330e70c15511ae80de30a0d1383e15dc29fcf991bd2c6" },
+    { filename = "ai_search-0.1.4-py3-none-any.whl", hash = "sha256:7e8feae4a1b05f0d6dd97c4866fab48c5d4e32742094121de110f82d2074ac8c" },
 ]
 
 [package.metadata]
@@ -1835,8 +1835,8 @@ wheels = [
 
 [[package]]
 name = "model-gateway"
-version = "0.1.2"
-source = { path = "sources/model_gateway-0.1.2-py3-none-any.whl" }
+version = "0.1.3"
+source = { path = "sources/model_gateway-0.1.3-py3-none-any.whl" }
 dependencies = [
     { name = "anthropic" },
     { name = "fastapi" },
@@ -1850,7 +1850,7 @@ dependencies = [
     { name = "weaviate-client" },
 ]
 wheels = [
-    { filename = "model_gateway-0.1.2-py3-none-any.whl", hash = "sha256:a1b95313fd3b60fcfb4d696161d0bfc5cf6d148f8fbc8fbfddd912e9822aff95" },
+    { filename = "model_gateway-0.1.3-py3-none-any.whl", hash = "sha256:4d6c07b6c72db2b9df3b639e6a66f666296584aaa6c09ccfd783d19509495295" },
 ]
 
 [package.metadata]
@@ -2264,7 +2264,7 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [
-    { name = "ai-search", path = "sources/ai_search-0.1.3-py3-none-any.whl" },
+    { name = "ai-search", path = "sources/ai_search-0.1.4-py3-none-any.whl" },
     { name = "anthropic", specifier = ">=0.50.0" },
     { name = "fastapi", extras = ["standard"], specifier = ">=0.115.12" },
     { name = "google-auth", specifier = ">=2.39.0" },
@@ -2274,7 +2274,7 @@ requires-dist = [
     { name = "langgraph", specifier = ">=0.3.34" },
     { name = "llama-index", specifier = ">=0.12.30" },
     { name = "llama-index-core", specifier = ">=0.12.30" },
-    { name = "model-gateway", path = "sources/model_gateway-0.1.2-py3-none-any.whl" },
+    { name = "model-gateway", path = "sources/model_gateway-0.1.3-py3-none-any.whl" },
     { name = "python-dotenv", specifier = ">=1.0.0" },
 ]
 
