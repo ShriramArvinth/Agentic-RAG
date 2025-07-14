@@ -1,10 +1,11 @@
 import os
 from dotenv import load_dotenv
 from fastapi import HTTPException
-from langchain_google_vertexai import ChatVertexAI
-from langchain_anthropic import ChatAnthropic
 from langchain_core.language_models.chat_models import BaseChatModel
 from .error_logger import Error, Severity, log_error
+from langchain.chat_models import init_chat_model
+from .utils import log_start, log_end, log_exception
+
 
 load_dotenv()
 
@@ -17,7 +18,7 @@ def infer_provider(model_name: str) -> str:
         
     model_name_lower = model_name.lower()
     if "gemini" in model_name_lower:
-        return "vertexai"
+        return "google_vertexai"
     elif "claude" in model_name_lower:
         return "anthropic"
     else:
@@ -28,34 +29,44 @@ def infer_provider(model_name: str) -> str:
             detail=err_msg
         )
 
-def _get_vertex_ai_chat_model(model_name: str) -> BaseChatModel:
-
-    try:
-        chat_model = ChatVertexAI(
-            model_name=model_name, 
-        )
-        return chat_model
-    except Exception as e: 
-        raise HTTPException(status_code=500, detail=f"Error setting up Vertex AI provider: {e}")
-
-
-def _get_anthropic_chat_model(model_name: str) -> BaseChatModel:
-    api_key = os.getenv("ANTHROPIC_API_KEY")
-    
-    chat_model = ChatAnthropic(
-        model=model_name,
-        anthropic_api_key=api_key,
-    )
-    return chat_model
-
 def get_langchain_chat_model(model_name: str) -> BaseChatModel:
-    provider = infer_provider(model_name) 
-    
-    if provider == "vertexai":
-        return _get_vertex_ai_chat_model(model_name)
-    elif provider == "anthropic":
-        return _get_anthropic_chat_model(model_name)
-    else:
-        err_msg = f"Unsupported provider '{provider}' determined for model {model_name}. This indicates an issue in 'infer_provider'."
-        log_error(Error(module="langchain_models", code=307, description=err_msg), Severity.ERROR)
+    """Create a configurable chat model that can be dynamically configured with the specified model."""
+    try:
+        provider = infer_provider(model_name)
+        
+        log_start("answer_module_init_chat_model", f"Initializing configurable chat model with {model_name}")
+        
+        # Create a configurable model that can be changed at runtime
+        configurable_model = init_chat_model(
+            configurable_fields=("model", "model_provider", "temperature"),
+            config_prefix="chat_model",
+            temperature=0.0
+        )
+        
+        if configurable_model is None:
+            err_msg = f"Failed to create configurable chat model for {model_name}"
+            log_error(Error(module="langchain_models", code=308, description=err_msg), Severity.ERROR)
+            raise HTTPException(status_code=500, detail=err_msg)
+        
+        # Configure the model with the specified model and provider
+        configured_model = configurable_model.with_config({
+            "configurable": {
+                "chat_model_model": model_name,
+                "chat_model_model_provider": provider,
+                "chat_model_temperature": 0.0
+            }
+        })
+        
+        log_end("answer_module_init_chat_model", f"Successfully initialized configurable chat model with {model_name}")
+        
+        return configured_model
+        
+    except HTTPException:
+        # Re-raise HTTPExceptions from infer_provider
+        raise
+    except Exception as e:
+        err_msg = f"Error initializing configurable chat model {model_name}: {str(e)}"
+        log_error(Error(module="langchain_models", code=309, description=err_msg), Severity.ERROR)
         raise HTTPException(status_code=500, detail=err_msg)
+
+

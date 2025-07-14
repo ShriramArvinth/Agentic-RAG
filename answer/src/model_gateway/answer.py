@@ -6,7 +6,7 @@ from typing import Iterator
 from dotenv import load_dotenv
 from .fetch_configs import fetch_initial_config, fetch_data_files_from_gcs, initialize_configs
 from .models import get_langchain_chat_model
-from .error_logger import Info, log_info, Error, Severity, log_error
+from .error_logger import Info, Error, Severity, log_error
 from .global_configs import singleton_file_contents
 
 load_dotenv()
@@ -96,7 +96,6 @@ def answer_question(request: QuestionRequest) -> Union[Dict[str, str], Iterator[
             raise ValueError(err_msg)
 
         try:
-            log_info(Info(module="langchain_answer", message=f"Fetching 'answer llm' config for {request['productSpecialtyKey']}"))
             [config_model] = fetch_service_specific_configs(
                 service_specific_configs=answer_group["configs"],
                 bucket_name=bucket_name,
