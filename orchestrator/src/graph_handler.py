@@ -96,7 +96,17 @@ async def get_graph_result(graph_instance: CompiledStateGraph, query: str, produ
 
         async for stream_mode, data in graph_stream:
             if stream_mode == "updates":
-                if "combiner" in data:
+                if "hypothetical_document_embeddings" in data:
+                    hyde_query = data["hypothetical_document_embeddings"].get("HYDEContextGetterInput").get("input_string")
+                    event = "hyde_query"
+                    payload = {"hyde_query": hyde_query}
+                    yield f"event: {event}\ndata: {json.dumps(payload)}\n\n"
+                elif "query_enrichment" in data:
+                    enriched_query = data["query_enrichment"].get("QEContextGetterInput").get("input_string")
+                    event = "enriched_query"
+                    payload = {"enriched_query": enriched_query}
+                    yield f"event: {event}\ndata: {json.dumps(payload)}\n\n"
+                elif "combiner" in data:
                     all_chunks = data["combiner"].get("messages")[-1].content.get("chunks")
                     event = "retrieved_chunks"
                     payload = {"retrieved_chunks": all_chunks}
