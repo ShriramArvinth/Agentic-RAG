@@ -8,6 +8,7 @@ from .fetch_configs import fetch_initial_config, fetch_data_files_from_gcs, init
 from .models import get_langchain_chat_model
 from .error_logger import Info, Error, Severity, log_error
 from .global_configs import singleton_file_contents
+from .utils import log_start, log_end
 
 load_dotenv()
 initialize_configs()
@@ -136,7 +137,9 @@ def answer_question(request: QuestionRequest) -> Union[Dict[str, str], Iterator[
         messages.append(HumanMessage(content=user_prompt_content))
 
         def _stream_response():
+            log_start("langchain_answer","Streaming response started")
             response = chat_model.stream(messages)
+            log_end("langchain_answer", "Streaming response ended")
             for chunk in response:
                 if request.get("json_schema"):
                     answer = json.dumps(chunk)
@@ -147,7 +150,9 @@ def answer_question(request: QuestionRequest) -> Union[Dict[str, str], Iterator[
         if request.get("stream"):
             return _stream_response()
         else:
+            log_start("langchain_answer","Generating Normal answer with Langchain")
             response = chat_model.invoke(messages)
+            log_end("langchain_answer","Generating Normal answer with Langchain ended")
             if request.get("json_schema"):
                 answer = json.dumps(response)
             else:

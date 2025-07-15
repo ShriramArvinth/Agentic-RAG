@@ -1838,8 +1838,8 @@ wheels = [
 
 [[package]]
 name = "model-gateway"
-version = "0.1.4"
-source = { path = "sources/model_gateway-0.1.4-py3-none-any.whl" }
+version = "0.1.5"
+source = { path = "sources/model_gateway-0.1.5-py3-none-any.whl" }
 dependencies = [
     { name = "anthropic" },
     { name = "fastapi" },
@@ -1854,7 +1854,7 @@ dependencies = [
     { name = "weaviate-client" },
 ]
 wheels = [
-    { filename = "model_gateway-0.1.4-py3-none-any.whl", hash = "sha256:3e44b36ce009f88a53096faf9c634b6ed860d0fbdb30b2f03c3782a0ec7a9228" },
+    { filename = "model_gateway-0.1.5-py3-none-any.whl", hash = "sha256:8ed9d7be93c0038ac14729dc649cee22aed013162d9f8b6094314880e236dab9" },
 ]
 
 [package.metadata]
@@ -2279,7 +2279,7 @@ requires-dist = [
     { name = "langgraph", specifier = ">=0.3.34" },
     { name = "llama-index", specifier = ">=0.12.30" },
     { name = "llama-index-core", specifier = ">=0.12.30" },
-    { name = "model-gateway", path = "sources/model_gateway-0.1.4-py3-none-any.whl" },
+    { name = "model-gateway", path = "sources/model_gateway-0.1.5-py3-none-any.whl" },
     { name = "python-dotenv", specifier = ">=1.0.0" },
 ]
 
