@@ -1,6 +1,6 @@
 # icliniq-intelli-rag
 
-The intent of this code is to a intelli rag that is agnostic. 
+The intent of this code is to a intelli rag that is agnostic.
 
 Given a user query 3 strategies are employed.
 
