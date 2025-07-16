@@ -139,12 +139,13 @@ def answer_question(request: QuestionRequest) -> Union[Dict[str, str], Iterator[
         def _stream_response():
             log_start("langchain_answer","Streaming response started")
             response = chat_model.stream(messages)
-            log_end("langchain_answer", "Streaming response ended")
             for chunk in response:
                 if request.get("json_schema"):
                     answer = json.dumps(chunk)
+                    log_end("langchain_answer", "Streaming first chunk")
                 else:
                     answer = chunk.content
+                    log_end("langchain_answer", "Streaming first chunk")
                 yield AnswerResponse(answer=answer)
 
         if request.get("stream"):
