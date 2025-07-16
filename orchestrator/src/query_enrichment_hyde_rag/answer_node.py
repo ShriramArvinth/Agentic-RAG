@@ -113,7 +113,8 @@ slugs at the beginning. While answering, make use of these slugs to embed them i
                 )
             ]
         }
-
+    
+    
     except Exception as e:
         log_error(Error(
             module="query_enrichment_hyde_rag",
