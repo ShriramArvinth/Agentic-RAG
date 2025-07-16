@@ -4,7 +4,7 @@ from llama_index.core.schema import ImageNode, IndexNode, TextNode, NodeWithScor
 
 def combiner(state: State):
     """
-    Gets the contents from all the nodes and prepares the chunk contents to be passed to the final answer node.
+    Gets the contents from all the nodes and prepares the chunk contents to be passed to the reranking node.
     """
 
     # All node lists (for different contexts) are added as part of the same list in the state. This is taken care of by the add function

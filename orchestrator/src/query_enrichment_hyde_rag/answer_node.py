@@ -10,8 +10,8 @@ def answer_service(state: State):
     log_start("answer_service", "Generate answer using LLM with retrieved context")
     try:
         # Check that the last message is from the retriever service
-        assert state["messages"][-1].type == "all_chunks", (
-            f"Answer service expects 'all_chunks' message type, "
+        assert state["messages"][-1].type == "reranked_chunks", (
+            f"Answer service expects 'reranked_chunks' message type, "
             f"but received {state['messages'][-1].type}."
         )
 

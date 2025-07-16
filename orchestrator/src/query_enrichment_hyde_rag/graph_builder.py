@@ -6,6 +6,7 @@ from .normal_query_node import normal_query, normal_query_retriever
 from .query_enrichment_node import query_enrichment, qe_retriever
 from .hyde_node import hypothetical_document_embeddings, hyde_retriever
 from .node_combiner import combiner
+from .rerank_chunks import rerank_chunks_node
 from .answer_node import answer_service
 from .answer_extra_node import answer_supplement 
 from src.fetch_configs import fetch_initial_config
@@ -52,6 +53,7 @@ def build_query_enrichment_hyde_rag_graph() -> CompiledStateGraph:
         graph_builder.add_node("qe_retriever", qe_retriever)
 
     graph_builder.add_node("combiner", combiner)
+    graph_builder.add_node("rerank_chunks", rerank_chunks_node)
     graph_builder.add_node("answer_service", answer_service)
     graph_builder.add_node("answer_extra", answer_supplement)
 
@@ -72,7 +74,8 @@ def build_query_enrichment_hyde_rag_graph() -> CompiledStateGraph:
         graph_builder.add_edge("qe_retriever", "combiner")
 
 
-    graph_builder.add_edge("combiner", "answer_service")
+    graph_builder.add_edge("combiner", "rerank_chunks")
+    graph_builder.add_edge("rerank_chunks", "answer_service")
     graph_builder.add_edge("answer_service", "answer_extra")
     graph_builder.add_edge("answer_extra", END)
 
