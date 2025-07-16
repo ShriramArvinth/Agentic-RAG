@@ -21,4 +21,4 @@ dependencies = [
 
 [tool.uv.sources]
 ai-search = { path = "sources/ai_search-0.1.6-py3-none-any.whl" }
-model-gateway = { path = "sources/model_gateway-0.1.6-py3-none-any.whl" }
+model-gateway = { path = "sources/model_gateway-0.1.7-py3-none-any.whl" }

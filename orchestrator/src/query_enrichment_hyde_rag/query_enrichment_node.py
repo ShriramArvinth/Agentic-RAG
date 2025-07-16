@@ -1,3 +1,4 @@
+
 import os
 import json
 from dotenv import load_dotenv
@@ -7,9 +8,12 @@ from .utils import fetch_service_specific_configs, log_start, log_end, log_excep
 from src.error_logger import log_error, Severity, Error
 from .common_retriever import call_retriever
 from model_gateway.answer import QuestionRequest, AnswerResponse, answer_question
+from langgraph.config import get_stream_writer
+from typing import Iterator
 
 # Load environment variables from .env file
 load_dotenv()
+
 
 def query_enrichment(state: State) -> State:
     log_start("query_enrichment", "Enrich user query using LLM for better retrieval")
@@ -37,7 +41,7 @@ def query_enrichment(state: State) -> State:
                 "query enrichment bias"
             ]
         )
-        
+
         query_enrichment_prompt_template = PromptTemplate.from_template(query_enrichment_prompt_template_str)
         query_enrichment_prompt = query_enrichment_prompt_template.format(
             medical_kb_base_info=medical_kb_base_info,
@@ -63,27 +67,35 @@ def query_enrichment(state: State) -> State:
             }
         }
 
-        # Call answer service using the Python function
+        writer = get_stream_writer()
         req = QuestionRequest(
             prompt_dict=request_data["prompt_dict"],
             productSpecialtyKey=request_data["productSpecialtyKey"],
             model_name=request_data["model_name"],
-            json_schema=request_data["json_schema"]
+            json_schema=request_data["json_schema"],
+            stream=True
         )
-        resp = answer_question(req)
-        # resp is a TypedDict, so access with ["answer"]
-        response_text = resp["answer"]
-        
-        try:
-            enriched_query = json.loads(response_text, strict=False)["enriched_query"]
-        except (KeyError, json.JSONDecodeError) as e:
-            log_exception("query_enrichment", "Failed to parse enriched query from response")
-            raise ValueError(f"Failed to parse enriched query from response: {str(e)}")
-        
+        resp: Iterator[AnswerResponse] = answer_question(req)
+        full_enriched_query = ""
+        for chunk in resp:
+            try:
+                parsed_chunk = json.loads(chunk.get("answer"), strict=False)
+                enriched_query_chunk = parsed_chunk.get("enriched_query", "")
+                new_content = enriched_query_chunk.removeprefix(full_enriched_query)
+            except (KeyError, json.JSONDecodeError) as e:
+                print(e)
+                if hasattr(e, 'doc') and hasattr(e, 'lineno') and hasattr(e, 'colno'):
+                    print(e.doc.split('\n')[e.lineno - 1])
+                    print("-" * (e.colno - 1) + "^")
+                raise ValueError(f"Failed to parse enriched query from chunk: {str(e)}")
+            writer({"qe_chunk": new_content})
+            full_enriched_query += new_content
+        writer({"qe_chunk_end": ""})
+
         log_end("query_enrichment", "Successfully enriched query using LLM")
         return {
             "QEContextGetterInput": {
-                "input_string": enriched_query,
+                "input_string": full_enriched_query,
                 "prune_bias": qe_bias,
                 "productSpecialtyKey": f"{bucket}/{directory}"
             }

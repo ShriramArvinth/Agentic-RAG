@@ -96,22 +96,30 @@ async def get_graph_result(graph_instance: CompiledStateGraph, query: str, produ
 
         async for stream_mode, data in graph_stream:
             if stream_mode == "updates":
-                if "hypothetical_document_embeddings" in data:
-                    hyde_query = data["hypothetical_document_embeddings"].get("HYDEContextGetterInput").get("input_string")
-                    event = "hyde_query"
-                    payload = {"hyde_query": hyde_query}
-                    yield f"event: {event}\ndata: {json.dumps(payload)}\n\n"
-                elif "query_enrichment" in data:
-                    enriched_query = data["query_enrichment"].get("QEContextGetterInput").get("input_string")
-                    event = "enriched_query"
-                    payload = {"enriched_query": enriched_query}
-                    yield f"event: {event}\ndata: {json.dumps(payload)}\n\n"
-                elif "combiner" in data:
+                if "combiner" in data:
                     all_chunks = data["combiner"].get("messages")[-1].content.get("chunks")
                     event = "retrieved_chunks"
                     payload = {"retrieved_chunks": all_chunks}
                     yield f"event: {event}\ndata: {json.dumps(payload)}\n\n"
             elif stream_mode == "custom":
+                if "hyde_chunk" in data:
+                    hyde_chunk = data["hyde_chunk"]
+                    event = "hyde_chunk"
+                    payload = {"hyde_chunk": hyde_chunk}
+                    yield f"event: {event}\ndata: {json.dumps(payload)}\n\n"
+                if "hyde_chunk_end" in data:
+                    event = "hyde_chunk_end"
+                    payload = {"hyde_chunk_end": ""}
+                    yield f"event: {event}\ndata: {json.dumps(payload)}\n\n"
+                if "qe_chunk_end" in data:
+                    event = "qe_chunk_end"
+                    payload = {"qe_chunk_end": ""}
+                    yield f"event: {event}\ndata: {json.dumps(payload)}\n\n"
+                if "qe_chunk" in data:
+                    enriched_chunk = data["qe_chunk"]
+                    event = "qe_chunk"
+                    payload = {"qe_chunk": enriched_chunk}
+                    yield f"event: {event}\ndata: {json.dumps(payload)}\n\n"
                 if "answer_chunk" in data:
                     answer_chunk = data["answer_chunk"]
                     event = "answer_chunk"

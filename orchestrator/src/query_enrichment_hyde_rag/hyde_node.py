@@ -1,4 +1,3 @@
-import os
 import json
 from dotenv import load_dotenv
 from langchain.prompts import PromptTemplate
@@ -7,6 +6,8 @@ from .utils import fetch_service_specific_configs, log_start, log_end
 from src.error_logger import log_error, Severity, Error
 from .common_retriever import call_retriever
 from model_gateway.answer import QuestionRequest, AnswerResponse, answer_question
+from typing import Iterator
+from langgraph.config import get_stream_writer
 
 # Load environment variables from .env file
 load_dotenv()
@@ -61,30 +62,37 @@ def hypothetical_document_embeddings(state: State) -> State:
             }
         }
 
-        # Call answer service using the Python function
+        writer = get_stream_writer()
         req = QuestionRequest(
             prompt_dict=request_data["prompt_dict"],
             productSpecialtyKey=request_data["productSpecialtyKey"],
             model_name=request_data["model_name"],
-            json_schema=request_data["json_schema"]
+            json_schema=request_data["json_schema"],
+            stream=True
         )
-        resp = answer_question(req)
-        # resp is a TypedDict, so access with ["answer"]
-        response_text = resp["answer"]
-        
-        try:
-            hyde_query = json.loads(response_text, strict=False)["hyde_query"]
-        except (KeyError, json.JSONDecodeError) as e:
-            print(e)
-            if hasattr(e, 'doc') and hasattr(e, 'lineno') and hasattr(e, 'colno'):
-                print(e.doc.split('\n')[e.lineno - 1])
-                print("-" * (e.colno - 1) + "^")
-            raise ValueError(f"Failed to parse hyde query from response: {str(e)}")
-            
+        resp: Iterator[AnswerResponse] = answer_question(req)
+
+        full_hyde_query = ""
+        for chunk in resp:
+            try:
+                parsed_chunk = json.loads(chunk.get("answer"), strict=False)
+                hyde_query_chunk = parsed_chunk.get("hyde_query", "")
+                new_content = hyde_query_chunk.removeprefix(full_hyde_query) 
+                print(new_content)
+            except (KeyError, json.JSONDecodeError) as e:
+                print(e)
+                if hasattr(e, 'doc') and hasattr(e, 'lineno') and hasattr(e, 'colno'):
+                    print(e.doc.split('\n')[e.lineno - 1])
+                    print("-" * (e.colno - 1) + "^")
+                raise ValueError(f"Failed to parse hyde query from chunk: {str(e)}")
+            writer({"hyde_chunk": new_content})
+            full_hyde_query += new_content
+        writer({"hyde_chunk_end": ""})
+
         log_end("hypothetical_document_embeddings", "Successfully generated hypothetical document using HYDE")
         return {
             "HYDEContextGetterInput": {
-                "input_string": hyde_query,
+                "input_string": full_hyde_query,
                 "prune_bias": hyde_bias,
                 "productSpecialtyKey": f"{bucket}/{directory}"
             }
