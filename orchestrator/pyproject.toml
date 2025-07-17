@@ -22,5 +22,5 @@ dependencies = [
 
 [tool.uv.sources]
 shared-kernel = { path = "sources/shared_kernel-0.1.0-py3-none-any.whl" }
-ai-search = { path = "sources/ai_search-0.1.7-py3-none-any.whl" }
-ai-answer = { path = "sources/ai_answer-0.1.9-py3-none-any.whl" }
+ai-search     = { path = "sources/ai_search-0.1.7-py3-none-any.whl" }
+ai-answer     = { path = "sources/ai_answer-0.1.9-py3-none-any.whl" }

@@ -18,6 +18,7 @@ env:
   WEAVIATE_GRPC_PORT: "50051"
   AI_SEARCH_VERSION: "0.1.7"
   ANSWER_MODULE_VERSION: "0.1.9"
+  SHARED_KERNEL_MODULE_VERSION: "0.1.0"
 
 jobs:
   build-deploy-dev:
@@ -65,7 +66,17 @@ jobs:
             -H "Accept: application/octet-stream" \
             -o sources/ai_answer-${ANSWER_MODULE_VERSION}-py3-none-any.whl \
             https://api.github.com/repos/icliniqSmartDoctor/icliniq-intelli-rag/releases/assets/$(curl -s -H "Authorization: token $GITHUB_TOKEN" https://api.github.com/repos/icliniqSmartDoctor/icliniq-intelli-rag/releases/tags/ai_answer-v${ANSWER_MODULE_VERSION} | jq -r '.assets[] | select(.name=="ai_answer-'${ANSWER_MODULE_VERSION}'-py3-none-any.whl") | .id')
-      
+
+      - name: Download Shared Kernel Module wheel from git repo
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SHARED_KERNEL_MODULE_VERSION: ${{ env.SHARED_KERNEL_MODULE_VERSION }}
+        run: |
+          curl -L -H "Authorization: token $GITHUB_TOKEN" \
+            -H "Accept: application/octet-stream" \
+            -o sources/shared_kernel-${SHARED_KERNEL_MODULE_VERSION}-py3-none-any.whl \
+            https://api.github.com/repos/icliniqSmartDoctor/icliniq-intelli-rag/releases/assets/$(curl -s -H "Authorization: token $GITHUB_TOKEN" https://api.github.com/repos/icliniqSmartDoctor/icliniq-intelli-rag/releases/tags/shared_kernel-v${SHARED_KERNEL_MODULE_VERSION} | jq -r '.assets[] | select(.name=="shared_kernel-'${SHARED_KERNEL_MODULE_VERSION}'-py3-none-any.whl") | .id')
+
       - name: Update pyproject.toml with correct versions
         env:
           AI_SEARCH_VERSION: ${{ env.AI_SEARCH_VERSION }}
@@ -73,6 +84,7 @@ jobs:
         run: |
           sed -i "s/ai_search-[0-9]\+\.[0-9]\+\.[0-9]\+-py3-none-any\.whl/ai_search-${AI_SEARCH_VERSION}-py3-none-any.whl/" pyproject.toml
           sed -i "s/ai_answer-[0-9]\+\.[0-9]\+\.[0-9]\+-py3-none-any\.whl/ai_answer-${ANSWER_MODULE_VERSION}-py3-none-any.whl/" pyproject.toml
+          sed -i "s/shared_kernel-[0-9]\+\.[0-9]\+\.[0-9]\+-py3-none-any\.whl/shared_kernel-${ANSWER_MODULE_VERSION}-py3-none-any.whl/" pyproject.toml
 
       - name: Build image
         run: docker build . --file Dockerfile --tag ${{ env.GAR_LOCATION }}/orchestrator:${{ steps.vars.outputs.sha }}
