@@ -45,8 +45,8 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git tag ai_answer_module-v${{ steps.get_version.outputs.version }}
-          git push origin ai_answer_module-v${{ steps.get_version.outputs.version }}
+          git tag ai_answer-v${{ steps.get_version.outputs.version }}
+          git push origin ai_answer-v${{ steps.get_version.outputs.version }}
 
       - name: Build the package
         run: uv build
