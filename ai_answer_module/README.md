@@ -12,7 +12,7 @@ This module provides a unified interface for generating answers using various la
 
 ### Example
 ```python
-from model_gateway.answer import QuestionRequest, answer_question
+from ai_answer.answer import QuestionRequest, answer_question
 
 prompt_dict = {
     "system": "you are an expert on weight loss drugs",

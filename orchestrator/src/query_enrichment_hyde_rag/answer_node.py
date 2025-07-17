@@ -4,7 +4,7 @@ from .utils import log_start, log_end
 from shared_kernel.fetch_configs import fetch_service_specific_configs
 from src.error_logger import log_error, Severity, Error
 from langchain.prompts import PromptTemplate
-from model_gateway.answer import QuestionRequest, AnswerResponse, answer_question
+from ai_answer.answer import QuestionRequest, AnswerResponse, answer_question
 from langgraph.config import get_stream_writer
 
 def answer_service(state: State):
