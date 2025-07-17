@@ -17,7 +17,7 @@ env:
   WEAVIATE_PORT: "8080"
   WEAVIATE_GRPC_PORT: "50051"
   AI_SEARCH_VERSION: "0.1.7"
-  ANSWER_MODULE_VERSION: "0.1.8"
+  ANSWER_MODULE_VERSION: "0.1.9"
 
 jobs:
   build-deploy-dev:
@@ -90,6 +90,6 @@ jobs:
               --service-account ai-products-sa-cloud-run@ai-products-dev-8d57.iam.gserviceaccount.com \
               --allow-unauthenticated \
               --platform managed \
-              --min-instances 1 \
+              --min=1 \
               --set-env-vars WEAVIATE_HOST=${{env.WEAVIATE_HOST}},WEAVIATE_PORT=${{env.WEAVIATE_PORT}},WEAVIATE_GRPC_PORT=${{env.WEAVIATE_GRPC_PORT}} \
               --set-secrets ANTHROPIC_API_KEY=ANTHROPIC_API_KEY:latest,RAG_API_KEY=RAG_API_KEY:latest

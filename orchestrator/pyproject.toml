@@ -16,11 +16,11 @@ dependencies = [
     "llama-index>=0.12.30",
     "llama-index-core>=0.12.30",
     "shared-kernel",
-    "model-gateway",
     "ai-search",
+    "ai-answer",
 ]
 
 [tool.uv.sources]
 shared-kernel = { path = "sources/shared_kernel-0.1.0-py3-none-any.whl" }
-model-gateway = { path = "sources/model_gateway-0.1.8-py3-none-any.whl" }
 ai-search = { path = "sources/ai_search-0.1.7-py3-none-any.whl" }
+ai-answer = { path = "sources/ai_answer-0.1.9-py3-none-any.whl" }

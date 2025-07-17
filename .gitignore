@@ -24,13 +24,14 @@ ai_search_module/models/*
 ai_search_module/build/*
 
 # answer
-answer_module/.venv/
-answer_module/secrets/
-answer_module/.env
-answer_module/dist/*
-answer_module/sources/*
-answer_module/src/model_gateway.egg-info/*
-answer_module/src/model_gateway/__pycache__/
+ai_answer_module/.venv/
+ai_answer_module/secrets/
+ai_answer_module/.env
+ai_answer_module/dist/*
+ai_answer_module/sources/*
+ai_answer_module/src/model_gateway.egg-info/*
+ai_answer_module/src/model_gateway/__pycache__/
+ai_answer_module/src/ai_answer.egg-info
 
 # orchestrator
 orchestrator/.venv/

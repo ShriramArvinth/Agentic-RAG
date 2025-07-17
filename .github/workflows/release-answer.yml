@@ -5,13 +5,13 @@ on:
     branches:
       - main
     paths:
-      - 'answer/**'
+      - 'ai_answer_module/**'
       - '.github/workflows/release-answer.yml'
   workflow_dispatch:
 
 defaults:
   run:
-    working-directory: answer
+    working-directory: ai_answer_module
 
 jobs:
   release:
@@ -45,8 +45,8 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git tag answer-v${{ steps.get_version.outputs.version }}
-          git push origin answer-v${{ steps.get_version.outputs.version }}
+          git tag ai_answer_module-v${{ steps.get_version.outputs.version }}
+          git push origin ai_answer_module-v${{ steps.get_version.outputs.version }}
 
       - name: Build the package
         run: uv build
@@ -56,8 +56,8 @@ jobs:
         with:
           tag_name: answer-v${{ steps.get_version.outputs.version }}
           files: |
-            answer/dist/*.whl
-            answer/dist/*.tar.gz
+            ai_answer_module/dist/*.whl
+            ai_answer_module/dist/*.tar.gz
           fail_on_unmatched_files: false
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

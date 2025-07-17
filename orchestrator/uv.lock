@@ -9,6 +9,44 @@ resolution-markers = [
 ]
 
 [[package]]
+name = "ai-answer"
+version = "0.1.9"
+source = { path = "sources/ai_answer-0.1.9-py3-none-any.whl" }
+dependencies = [
+    { name = "anthropic" },
+    { name = "fastapi" },
+    { name = "google-cloud-aiplatform" },
+    { name = "google-cloud-logging" },
+    { name = "langchain", extra = ["google-vertexai"] },
+    { name = "langchain-anthropic" },
+    { name = "langchain-google-vertexai" },
+    { name = "python-dotenv" },
+    { name = "requests" },
+    { name = "shared-kernel" },
+    { name = "uvicorn" },
+    { name = "weaviate-client" },
+]
+wheels = [
+    { filename = "ai_answer-0.1.9-py3-none-any.whl", hash = "sha256:bd2338bb9201fe17234e03aacac17d3aa7d6f17501416d00e6bd7a9ef86e01da" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "anthropic", specifier = ">=0.49.0" },
+    { name = "fastapi", specifier = ">=0.115.12" },
+    { name = "google-cloud-aiplatform", specifier = ">=1.89.0" },
+    { name = "google-cloud-logging", specifier = ">=3.12.1" },
+    { name = "langchain", extras = ["google-vertexai"], specifier = ">=0.3.26" },
+    { name = "langchain-anthropic", specifier = ">=0.1.0" },
+    { name = "langchain-google-vertexai", specifier = ">=2.0.21" },
+    { name = "python-dotenv", specifier = ">=1.1.0" },
+    { name = "requests", specifier = ">=2.32.3" },
+    { name = "shared-kernel" },
+    { name = "uvicorn", specifier = ">=0.34.2" },
+    { name = "weaviate-client", specifier = ">=4.13.2" },
+]
+
+[[package]]
 name = "ai-search"
 version = "0.1.7"
 source = { path = "sources/ai_search-0.1.7-py3-none-any.whl" }
@@ -1841,44 +1879,6 @@ wheels = [
 ]
 
 [[package]]
-name = "model-gateway"
-version = "0.1.8"
-source = { path = "sources/model_gateway-0.1.8-py3-none-any.whl" }
-dependencies = [
-    { name = "anthropic" },
-    { name = "fastapi" },
-    { name = "google-cloud-aiplatform" },
-    { name = "google-cloud-logging" },
-    { name = "langchain", extra = ["google-vertexai"] },
-    { name = "langchain-anthropic" },
-    { name = "langchain-google-vertexai" },
-    { name = "python-dotenv" },
-    { name = "requests" },
-    { name = "shared-kernel" },
-    { name = "uvicorn" },
-    { name = "weaviate-client" },
-]
-wheels = [
-    { filename = "model_gateway-0.1.8-py3-none-any.whl", hash = "sha256:eeddc3cf1e6d0b95aa429225f4c59cd405c35eb3298dca22f6e3536d9a231215" },
-]
-
-[package.metadata]
-requires-dist = [
-    { name = "anthropic", specifier = ">=0.49.0" },
-    { name = "fastapi", specifier = ">=0.115.12" },
-    { name = "google-cloud-aiplatform", specifier = ">=1.89.0" },
-    { name = "google-cloud-logging", specifier = ">=3.12.1" },
-    { name = "langchain", extras = ["google-vertexai"], specifier = ">=0.3.26" },
-    { name = "langchain-anthropic", specifier = ">=0.1.0" },
-    { name = "langchain-google-vertexai", specifier = ">=2.0.21" },
-    { name = "python-dotenv", specifier = ">=1.1.0" },
-    { name = "requests", specifier = ">=2.32.3" },
-    { name = "shared-kernel" },
-    { name = "uvicorn", specifier = ">=0.34.2" },
-    { name = "weaviate-client", specifier = ">=4.13.2" },
-]
-
-[[package]]
 name = "mpmath"
 version = "1.3.0"
 source = { registry = "https://pypi.org/simple" }
@@ -2259,6 +2259,7 @@ name = "orchestrator"
 version = "0.1.0"
 source = { virtual = "." }
 dependencies = [
+    { name = "ai-answer" },
     { name = "ai-search" },
     { name = "anthropic" },
     { name = "fastapi", extra = ["standard"] },
@@ -2269,13 +2270,13 @@ dependencies = [
     { name = "langgraph" },
     { name = "llama-index" },
     { name = "llama-index-core" },
-    { name = "model-gateway" },
     { name = "python-dotenv" },
     { name = "shared-kernel" },
 ]
 
 [package.metadata]
 requires-dist = [
+    { name = "ai-answer", path = "sources/ai_answer-0.1.9-py3-none-any.whl" },
     { name = "ai-search", path = "sources/ai_search-0.1.7-py3-none-any.whl" },
     { name = "anthropic", specifier = ">=0.50.0" },
     { name = "fastapi", extras = ["standard"], specifier = ">=0.115.12" },
@@ -2286,7 +2287,6 @@ requires-dist = [
     { name = "langgraph", specifier = ">=0.3.34" },
     { name = "llama-index", specifier = ">=0.12.30" },
     { name = "llama-index-core", specifier = ">=0.12.30" },
-    { name = "model-gateway", path = "sources/model_gateway-0.1.8-py3-none-any.whl" },
     { name = "python-dotenv", specifier = ">=1.0.0" },
     { name = "shared-kernel", path = "sources/shared_kernel-0.1.0-py3-none-any.whl" },
 ]
