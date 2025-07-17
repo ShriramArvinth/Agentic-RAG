@@ -84,7 +84,7 @@ jobs:
         run: |
           sed -i "s/ai_search-[0-9]\+\.[0-9]\+\.[0-9]\+-py3-none-any\.whl/ai_search-${AI_SEARCH_VERSION}-py3-none-any.whl/" pyproject.toml
           sed -i "s/ai_answer-[0-9]\+\.[0-9]\+\.[0-9]\+-py3-none-any\.whl/ai_answer-${ANSWER_MODULE_VERSION}-py3-none-any.whl/" pyproject.toml
-          sed -i "s/shared_kernel-[0-9]\+\.[0-9]\+\.[0-9]\+-py3-none-any\.whl/shared_kernel-${ANSWER_MODULE_VERSION}-py3-none-any.whl/" pyproject.toml
+          sed -i "s/shared_kernel-[0-9]\+\.[0-9]\+\.[0-9]\+-py3-none-any\.whl/shared_kernel-${SHARED_KERNEL_MODULE_VERSION}-py3-none-any.whl/" pyproject.toml
 
       - name: Build image
         run: docker build . --file Dockerfile --tag ${{ env.GAR_LOCATION }}/orchestrator:${{ steps.vars.outputs.sha }}
