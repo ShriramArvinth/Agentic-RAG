@@ -54,7 +54,7 @@ jobs:
       - name: Upload to GitHub Release
         uses: softprops/action-gh-release@v1
         with:
-          tag_name: ai-answer-v${{ steps.get_version.outputs.version }}
+          tag_name: ai_answer-v${{ steps.get_version.outputs.version }}
           files: |
             ai_answer_module/dist/*.whl
             ai_answer_module/dist/*.tar.gz
