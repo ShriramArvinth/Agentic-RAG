@@ -56,15 +56,15 @@ jobs:
             -o sources/ai_search-${AI_SEARCH_VERSION}-py3-none-any.whl \
             https://api.github.com/repos/icliniqSmartDoctor/icliniq-intelli-rag/releases/assets/$(curl -s -H "Authorization: token $GITHUB_TOKEN" https://api.github.com/repos/icliniqSmartDoctor/icliniq-intelli-rag/releases/tags/ai-search-v${AI_SEARCH_VERSION} | jq -r '.assets[] | select(.name=="ai_search-'${AI_SEARCH_VERSION}'-py3-none-any.whl") | .id')
 
-      - name: Download Answer Module wheel from git repo
+      - name: Download AI Answer Module wheel from git repo
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           ANSWER_MODULE_VERSION: ${{ env.ANSWER_MODULE_VERSION }}
         run: |
           curl -L -H "Authorization: token $GITHUB_TOKEN" \
             -H "Accept: application/octet-stream" \
-            -o sources/model_gateway-${ANSWER_MODULE_VERSION}-py3-none-any.whl \
-            https://api.github.com/repos/icliniqSmartDoctor/icliniq-intelli-rag/releases/assets/$(curl -s -H "Authorization: token $GITHUB_TOKEN" https://api.github.com/repos/icliniqSmartDoctor/icliniq-intelli-rag/releases/tags/answer-v${ANSWER_MODULE_VERSION} | jq -r '.assets[] | select(.name=="model_gateway-'${ANSWER_MODULE_VERSION}'-py3-none-any.whl") | .id')
+            -o sources/ai_answer-${ANSWER_MODULE_VERSION}-py3-none-any.whl \
+            https://api.github.com/repos/icliniqSmartDoctor/icliniq-intelli-rag/releases/assets/$(curl -s -H "Authorization: token $GITHUB_TOKEN" https://api.github.com/repos/icliniqSmartDoctor/icliniq-intelli-rag/releases/tags/ai_answer-v${ANSWER_MODULE_VERSION} | jq -r '.assets[] | select(.name=="ai_answer-'${ANSWER_MODULE_VERSION}'-py3-none-any.whl") | .id')
       
       - name: Update pyproject.toml with correct versions
         env:
@@ -72,7 +72,7 @@ jobs:
           ANSWER_MODULE_VERSION: ${{ env.ANSWER_MODULE_VERSION }}
         run: |
           sed -i "s/ai_search-[0-9]\+\.[0-9]\+\.[0-9]\+-py3-none-any\.whl/ai_search-${AI_SEARCH_VERSION}-py3-none-any.whl/" pyproject.toml
-          sed -i "s/model_gateway-[0-9]\+\.[0-9]\+\.[0-9]\+-py3-none-any\.whl/model_gateway-${ANSWER_MODULE_VERSION}-py3-none-any.whl/" pyproject.toml
+          sed -i "s/ai_answer-[0-9]\+\.[0-9]\+\.[0-9]\+-py3-none-any\.whl/ai_answer-${ANSWER_MODULE_VERSION}-py3-none-any.whl/" pyproject.toml
 
       - name: Build image
         run: docker build . --file Dockerfile --tag ${{ env.GAR_LOCATION }}/orchestrator:${{ steps.vars.outputs.sha }}
