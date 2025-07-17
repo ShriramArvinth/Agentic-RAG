@@ -2,11 +2,13 @@ from .shared_types import State, message_item
 from typing import List
 from sentence_transformers import CrossEncoder
 from .utils import log_start, log_end
+from pathlib import Path
 
-# Load a pretrained cross-encoder model (biomed or general-purpose)
-log_start("rerank_chunks_node", "Loading cross-encoder model")
-model = CrossEncoder('cross-encoder/ms-marco-MiniLM-L-6-v2')  # general purpose, fast
-log_end("rerank_chunks_node", "Cross-encoder model loaded")
+
+# Load the cross-encoder model from the local path (downloaded previously)
+log_start("rerank_chunks_node", "Loading cross-encoder model from local path")
+model = CrossEncoder(str(Path(__file__).parent.parent.parent / 'models/cross-encoder-ms-marco-MiniLM-L-6-v2'))  # local path
+log_end("rerank_chunks_node", "Cross-encoder model loaded from local path")
 
 def rerank_chunks_node(state: State):
     """
