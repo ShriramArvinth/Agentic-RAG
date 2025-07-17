@@ -48,8 +48,8 @@ requires-dist = [
 
 [[package]]
 name = "ai-search"
-version = "0.1.7"
-source = { path = "sources/ai_search-0.1.7-py3-none-any.whl" }
+version = "0.1.8"
+source = { path = "sources/ai_search-0.1.8-py3-none-any.whl" }
 dependencies = [
     { name = "fastapi", extra = ["standard"] },
     { name = "google-auth" },
@@ -65,7 +65,7 @@ dependencies = [
     { name = "weaviate-client" },
 ]
 wheels = [
-    { filename = "ai_search-0.1.7-py3-none-any.whl", hash = "sha256:a33f70f27179465c2df21c018f64ab4e2833e80442369bab71e7fd68f6978fcf" },
+    { filename = "ai_search-0.1.8-py3-none-any.whl", hash = "sha256:68ab10c0d3f1a28efcaad87eef87be20187ad3cd1d13c09edb35ee47bac4b89b" },
 ]
 
 [package.metadata]
@@ -2277,7 +2277,7 @@ dependencies = [
 [package.metadata]
 requires-dist = [
     { name = "ai-answer", path = "sources/ai_answer-0.1.9-py3-none-any.whl" },
-    { name = "ai-search", path = "sources/ai_search-0.1.7-py3-none-any.whl" },
+    { name = "ai-search", path = "sources/ai_search-0.1.8-py3-none-any.whl" },
     { name = "anthropic", specifier = ">=0.50.0" },
     { name = "fastapi", extras = ["standard"], specifier = ">=0.115.12" },
     { name = "google-auth", specifier = ">=2.39.0" },

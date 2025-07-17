@@ -10,8 +10,8 @@ from typing import List
 from shared_kernel.fetch_configs import fetch_initial_config, initialize_configs, fetch_service_specific_configs
 from shared_kernel.error_logger import Error, Info, Severity, log_error, log_info
 
-load_dotenv()
-initialize_configs()
+# load_dotenv()
+# initialize_configs()
 
 class QueryItem(BaseModel):
     query: str

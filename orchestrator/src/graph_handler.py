@@ -8,7 +8,7 @@ from src.query_enrichment_hyde_rag import (
     message_item,
     build_query_enrichment_hyde_rag_graph
 )
-from src.fetch_configs import fetch_initial_config
+from shared_kernel.fetch_configs import fetch_initial_config
 from src.query_enrichment_hyde_rag.utils import log_start, log_end
 
 class querycontent(BaseModel):
