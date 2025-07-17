@@ -2,7 +2,7 @@ import asyncio
 from pathlib import Path
 from typing import Dict
 from llama_index.embeddings.huggingface import HuggingFaceEmbedding
-from ai_search.error_logger import Info, Error, Severity, log_info, log_error
+from shared_kernel.error_logger import Info, Error, Severity, log_info, log_error
 
 class EmbeddingManager:
     """

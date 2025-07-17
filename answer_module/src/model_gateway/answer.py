@@ -4,14 +4,15 @@ from typing import Dict, Optional, Union
 import json
 from typing import Iterator
 from dotenv import load_dotenv
-from .fetch_configs import fetch_initial_config, fetch_data_files_from_gcs, initialize_configs
 from .models import get_langchain_chat_model
-from .error_logger import Info, Error, Severity, log_error
-from .global_configs import singleton_file_contents
+from shared_kernel.error_logger import Info, Error, Severity, log_error
+from shared_kernel.singleton_store import singleton_file_contents
+from shared_kernel.fetch_configs import fetch_initial_config, fetch_data_files_from_gcs, initialize_configs
 from .utils import log_start, log_end
 
-load_dotenv()
-initialize_configs()
+# un-comment if testing this package separately
+# load_dotenv()
+# initialize_configs()
 
 # TypedDict for QuestionRequest
 class QuestionRequest(TypedDict, total=False):

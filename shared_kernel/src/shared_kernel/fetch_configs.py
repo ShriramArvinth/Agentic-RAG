@@ -1,8 +1,8 @@
 import json
 from typing import Optional
 from google.cloud.storage import Client
-from src.error_logger import Error, Severity, log_error, Info, log_info
-from src.query_enrichment_hyde_rag.global_configs import singleton_config_json, singleton_file_contents
+from .error_logger import Error, Severity, log_error, Info, log_info
+from .singleton_store import singleton_config_json, singleton_file_contents
 
 def authenticate_gcp() -> Optional[Client]:
     try:
@@ -125,3 +125,49 @@ def fetch_data_files_from_gcs(bucket_name: str, directory_name: str, file_paths_
             Severity.ERROR
         )
         raise
+
+def fetch_service_specific_configs(service_specific_configs: dict, config_names: list[str], bucket_name: str, directory_name: str = "") -> list[str]:
+    results = []
+    file_paths_in_bucket = []
+    dict_key = f"{bucket_name}/{directory_name}" if directory_name else bucket_name
+
+    # first pass: separate inline vs file, preserve order
+    for name in config_names:
+        cfg = next((c for c in service_specific_configs if c["name"] == name), None)
+        if cfg is None:
+            raise ValueError(f"Config '{name}' not found in service_specific_configs")
+        cfg_type = cfg.get("type")
+        if cfg_type == "inline":
+            results.append(cfg["value"])
+        elif cfg_type == "file":
+            # Check if file content is already cached in singleton_file_contents
+            file_key = f"{dict_key}/{cfg['value']}"
+            if file_key in singleton_file_contents:
+                results.append(singleton_file_contents[file_key])
+            else:
+                file_paths_in_bucket.append(cfg["value"])
+                results.append(None)
+        else:
+            raise ValueError(f"Unknown config type '{cfg_type}' for '{name}'")
+
+    # fetch all file-type configs at once (only those not cached)
+    if file_paths_in_bucket:
+        fetched_files = fetch_data_files_from_gcs(
+            bucket_name=bucket_name,
+            directory_name=directory_name,
+            file_paths_in_bucket=file_paths_in_bucket
+        )
+    else:
+        fetched_files = []
+
+    # second pass: fill in file results in original order and update cache
+    file_idx = 0
+    for i, val in enumerate(results):
+        if val is None:
+            file_name = file_paths_in_bucket[file_idx]
+            file_key = f"{dict_key}/{file_name}"
+            results[i] = fetched_files[file_idx]
+            singleton_file_contents[file_key] = fetched_files[file_idx]
+            file_idx += 1
+
+    return results

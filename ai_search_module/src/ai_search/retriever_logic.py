@@ -8,15 +8,15 @@ from llama_index.embeddings.huggingface import HuggingFaceEmbedding
 from llama_index.core.indices.vector_store.retrievers import (
     VectorIndexRetriever,
 )
-from ai_search.fetch_configs import fetch_data_files_from_gcs
-from ai_search.error_logger import (
+from shared_kernel.fetch_configs import fetch_data_files_from_gcs
+from shared_kernel.error_logger import (
     Error,
     Info,
     Severity,
     log_error,
     log_info
 )
-from .global_configs import singleton_file_contents
+from shared_kernel.singleton_store import singleton_file_contents
 from .utils import log_start, log_end
 from llama_index.core.schema import BaseNode, NodeWithScore
 from ai_search.serialization import serialize_node_custom
@@ -99,12 +99,12 @@ class WeaviateRetriever:
             
             # Get cached embedding model instead of creating new one
             log_start("ai_search_module", "get the embedding model")
-            cached_embedding_model = await embedding_manager.get_embedding_model(embedding_model, model_dir)
+            cached_embedding_model: HuggingFaceEmbedding = await embedding_manager.get_embedding_model(embedding_model, model_dir)
             log_end("ai_search_module", "Successfully retrieved the embedding model")
 
             retriever: VectorIndexRetriever = VectorStoreIndex.from_vector_store(
                 vector_store,
-                embed_model=cached_embedding_model  # ✅ USING CACHED MODEL
+                embed_model=cached_embedding_model
             ).as_retriever()
             retriever.similarity_top_k = top_k
             

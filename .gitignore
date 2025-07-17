@@ -14,6 +14,7 @@ indexer/build/*
 ai_search_module/.venv/
 ai_search_module/secrets/
 ai_search_module/models/
+ai_search_module/sources/
 ai_search_module/dist/
 ai_search_module/src/__pycache__/
 ai_search_module/src/ai_search/__pycache__/
@@ -23,12 +24,13 @@ ai_search_module/models/*
 ai_search_module/build/*
 
 # answer
-answer/.venv/
-answer/secrets/
-answer/.env
-answer/dist/*
-answer/src/model_gateway.egg-info/*
-answer/src/model_gateway/__pycache__/
+answer_module/.venv/
+answer_module/secrets/
+answer_module/.env
+answer_module/dist/*
+answer_module/sources/*
+answer_module/src/model_gateway.egg-info/*
+answer_module/src/model_gateway/__pycache__/
 
 # orchestrator
 orchestrator/.venv/

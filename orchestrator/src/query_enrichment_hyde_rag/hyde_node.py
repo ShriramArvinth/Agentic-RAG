@@ -2,7 +2,8 @@ import json
 from dotenv import load_dotenv
 from langchain.prompts import PromptTemplate
 from .shared_types import State
-from .utils import fetch_service_specific_configs, log_start, log_end
+from .utils import log_start, log_end
+from shared_kernel.fetch_configs import fetch_service_specific_configs
 from src.error_logger import log_error, Severity, Error
 from .common_retriever import call_retriever
 from model_gateway.answer import QuestionRequest, AnswerResponse, answer_question

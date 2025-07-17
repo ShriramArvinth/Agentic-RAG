@@ -107,20 +107,20 @@ async def get_graph_result(graph_instance: CompiledStateGraph, query: str, produ
                     event = "hyde_chunk"
                     payload = {"hyde_chunk": hyde_chunk}
                     yield f"event: {event}\ndata: {json.dumps(payload)}\n\n"
-                if "hyde_chunk_end" in data:
+                elif "hyde_chunk_end" in data:
                     event = "hyde_chunk_end"
                     payload = {"hyde_chunk_end": ""}
                     yield f"event: {event}\ndata: {json.dumps(payload)}\n\n"
-                if "qe_chunk_end" in data:
+                elif "qe_chunk_end" in data:
                     event = "qe_chunk_end"
                     payload = {"qe_chunk_end": ""}
                     yield f"event: {event}\ndata: {json.dumps(payload)}\n\n"
-                if "qe_chunk" in data:
+                elif "qe_chunk" in data:
                     enriched_chunk = data["qe_chunk"]
                     event = "qe_chunk"
                     payload = {"qe_chunk": enriched_chunk}
                     yield f"event: {event}\ndata: {json.dumps(payload)}\n\n"
-                if "answer_chunk" in data:
+                elif "answer_chunk" in data:
                     answer_chunk = data["answer_chunk"]
                     event = "answer_chunk"
                     payload = {"answer_chunk": answer_chunk}

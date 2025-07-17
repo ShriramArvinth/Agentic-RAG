@@ -4,15 +4,13 @@ import json
 from dotenv import load_dotenv
 from langchain.prompts import PromptTemplate
 from .shared_types import State
-from .utils import fetch_service_specific_configs, log_start, log_end, log_exception
+from .utils import log_start, log_end
+from shared_kernel.fetch_configs import fetch_service_specific_configs
 from src.error_logger import log_error, Severity, Error
 from .common_retriever import call_retriever
 from model_gateway.answer import QuestionRequest, AnswerResponse, answer_question
 from langgraph.config import get_stream_writer
 from typing import Iterator
-
-# Load environment variables from .env file
-load_dotenv()
 
 
 def query_enrichment(state: State) -> State:
@@ -108,7 +106,6 @@ def query_enrichment(state: State) -> State:
             description=f"An error occurred during query enrichment: {str(e)}",
             exception=e
         ), Severity.ERROR)
-        log_exception("query_enrichment", "Error occurred during query enrichment")
         raise e
 
 async def qe_retriever(state: State) -> State:

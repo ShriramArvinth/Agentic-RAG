@@ -1,15 +1,14 @@
 import json
 from dotenv import load_dotenv
-from ai_search.fetch_configs import fetch_initial_config, initialize_configs
 from ai_search.retriever_logic import (
-    fetch_service_specific_configs,
     multi_stage_retrieve
 )
 # Import the async singleton retriever getter
 from ai_search.singleton import get_singleton_retriever
-from ai_search.error_logger import Error, Info, Severity, log_error, log_info
 from pydantic import BaseModel
 from typing import List
+from shared_kernel.fetch_configs import fetch_initial_config, initialize_configs, fetch_service_specific_configs
+from shared_kernel.error_logger import Error, Info, Severity, log_error, log_info
 
 load_dotenv()
 initialize_configs()

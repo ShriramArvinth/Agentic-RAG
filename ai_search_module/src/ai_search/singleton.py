@@ -1,7 +1,7 @@
 from typing import Optional
 from ai_search.retriever_logic import WeaviateRetriever
 import asyncio
-from ai_search.error_logger import Info, log_info
+from shared_kernel.error_logger import Info, log_info
 from ai_search.utils import log_start, log_end
 
 # Module‐level singleton holder and lock

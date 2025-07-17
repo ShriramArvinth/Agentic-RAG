@@ -8,14 +8,14 @@ import os
 from fastapi import FastAPI, HTTPException, Depends, Header
 from fastapi.responses import JSONResponse
 from contextlib import asynccontextmanager
-from src.error_logger import Error, Severity, log_error, Info, log_info
 from src.query_enrichment_hyde_rag.utils import log_start, log_end
 from typing import Optional
 from langgraph.graph.state import CompiledStateGraph
 from ai_search.singleton import get_singleton_retriever
 from fastapi.responses import StreamingResponse
 from src.graph_handler import get_graph_result, init_graph, askquery
-from src.fetch_configs import initialize_configs
+from shared_kernel.fetch_configs import initialize_configs
+from shared_kernel.error_logger import Error, Severity, log_error, Info, log_info
 
 compiled_graph: Optional[CompiledStateGraph] = None
 

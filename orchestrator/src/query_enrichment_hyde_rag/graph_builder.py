@@ -10,7 +10,7 @@ from .rerank_chunks import rerank_chunks_node
 from .answer_node import answer_service
 from .answer_extra_node import answer_supplement 
 from src.fetch_configs import fetch_initial_config
-from .utils import fetch_service_specific_configs
+from shared_kernel.fetch_configs import fetch_service_specific_configs
 import json
 
 def enabled_node_configs():
