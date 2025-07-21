@@ -5,7 +5,7 @@ on:
     branches:
       - main
     paths:
-      - ".github/workflows/orchestrator-service-dev.yml"
+      - ".github/workflows/deploy-orchestrator-korina-dev.yml"
   workflow_dispatch:
 
 
