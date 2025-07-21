@@ -7,7 +7,7 @@ from ai_search.retriever_logic import (
 from ai_search.singleton import get_singleton_retriever
 from pydantic import BaseModel
 from typing import List
-from shared_kernel.fetch_configs import fetch_initial_config, initialize_configs, fetch_service_specific_configs
+from shared_kernel.fetch_configs import initialize_configs, fetch_service_specific_configs
 from shared_kernel.error_logger import Error, Info, Severity, log_error, log_info
 
 # load_dotenv()
@@ -38,21 +38,9 @@ class AiSearch:
                 raise ValueError(f"Invalid productSpecialtyKey format: '{request.productSpecialtyKey}'. Expected 'bucket_name/directory_name'.")
             bucket_name, directory_name = key_parts
 
-            # fetch initial config
-            config_content_str = fetch_initial_config(
-                bucket_name, directory_name
-            )
-            parsed_configs = config_content_str
-            retriever_group = next(
-                (group for group in parsed_configs["group"] if group["name"] == "retriever"),
-                None
-            )
-            if retriever_group is None:
-                raise ValueError("No 'retriever' group found in configuration")
-
-            # service-specific configs
+            # module specific configs
             collection_name, embedding_model, top_k = fetch_service_specific_configs(
-                service_specific_configs=retriever_group["configs"],
+                module_name="retriever",
                 bucket_name=bucket_name,
                 directory_name=directory_name,
                 config_names=["Vector Store", "embedding model", "top k"],

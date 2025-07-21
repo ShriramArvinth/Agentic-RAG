@@ -4,7 +4,7 @@ from fastapi import HTTPException
 from langchain_core.language_models.chat_models import BaseChatModel
 from .error_logger import Error, Severity, log_error
 from langchain.chat_models import init_chat_model
-from .utils import log_start, log_end, log_exception
+from .utils import log_start, log_end
 
 
 load_dotenv()
