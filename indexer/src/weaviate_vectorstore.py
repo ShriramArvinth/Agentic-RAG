@@ -23,7 +23,7 @@ def create_llamaindex_weaviate_collection(client: WeaviateClient, collection_nam
     """
     Creates a collection optimized for LlamaIndex in Weaviate.
     """
-    # Llamaindex uses the Python Client v3 of Weaviate, which use classes instead of collections
+    # Llamaindex uses the Python Client v3 of Weaviate, which use classes instead of collections. We use the v4 client
     NODE_SCHEMA: List[Property] = [
         Property(
             name="text",
@@ -51,7 +51,7 @@ def create_llamaindex_weaviate_collection(client: WeaviateClient, collection_nam
         client.collections.create(
             name=collection_name,
             description=f"collection for the {collection_name}",
-            vectorizer_config=wvc.config.Configure.Vectorizer.none(),
+            vector_config=wvc.config.Configure.Vectorizer.none(),
             properties=NODE_SCHEMA,
         )
     except Exception as e:
