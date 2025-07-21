@@ -9,21 +9,14 @@ from .node_combiner import combiner
 from .rerank_chunks import rerank_chunks_node
 from .answer_node import answer_service
 from .answer_extra_node import answer_supplement 
-from shared_kernel.fetch_configs import fetch_initial_config, fetch_service_specific_configs
+from shared_kernel.fetch_configs import fetch_service_specific_configs
 import json
 
 def enabled_node_configs():
     bucket_name, directory_name = "tes-configs", "wld"
-    config_content_str = fetch_initial_config(bucket_name, directory_name)
-    parsed_configs = config_content_str
-    
-    orchestrator_group = next(
-        (group for group in parsed_configs["group"] if group["name"] == "orchestrator"),
-        None
-    )
 
     hyde_enabled, qe_enabled = fetch_service_specific_configs(
-        service_specific_configs=orchestrator_group["configs"],
+        module_name="orchestrator",
         bucket_name=bucket_name,
         directory_name=directory_name,
         config_names=["hyde enabled", "query enrichment enabled"] 

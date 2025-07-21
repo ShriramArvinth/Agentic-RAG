@@ -16,15 +16,10 @@ def answer_supplement(state: State):
 
     # get the request configs and the ones from gcp
     request_configs = user_input_message.content.get("request_configs", {})
-    configs_json = user_input_message.content["config"]
-    orchestrator_group = next(
-        (group for group in configs_json.get("group", []) if group.get("name") == "orchestrator"),
-        None
-    )
     bucket, directory = user_input_message.content["productSpecialtyKey"]
-    orchestrator_configs = orchestrator_group["configs"] if orchestrator_group else []
+
     followups_enabled, chattitle_enabled, additional_actions = fetch_service_specific_configs(
-        service_specific_configs=orchestrator_configs,
+        module_name="orchestrator",
         bucket_name=bucket,
         directory_name=directory,
         config_names=["followup enabled", "chat title enabled", "additional actions"]
@@ -75,14 +70,9 @@ def followup(state: State):
         question = user_input_message.content["query"]
         productSpecialtyKey = user_input_message.content["productSpecialtyKey"]
         bucket, directory = productSpecialtyKey
-        configs_json = user_input_message.content["config"]
 
-        orchestrator_group = next(
-            (group for group in configs_json["group"] if group["name"] == "orchestrator"),
-            None
-        )
         [followup_system_prompt] = fetch_service_specific_configs(
-            service_specific_configs=orchestrator_group["configs"],
+            module_name="orchestrator",
             bucket_name=bucket,
             directory_name=directory,
             config_names=["followup system prompt"]

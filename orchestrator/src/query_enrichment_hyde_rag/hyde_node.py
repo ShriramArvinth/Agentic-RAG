@@ -19,14 +19,9 @@ def hypothetical_document_embeddings(state: State) -> State:
         assert state["messages"][-1].type == "user_input", f"Expected user_input but got: {state['messages'][-1].type}"
         query = state["messages"][-1].content["query"]
         bucket, directory = state["messages"][-1].content["productSpecialtyKey"]
-        configs_json = state["messages"][-1].content["config"]
-        orchestrator_group = next(
-            (group for group in configs_json["group"] if group["name"] == "orchestrator"),
-            None
-        )
         
         medical_kb_base_info, hyde_model, hyde_query_prompt_template, condition_name, hyde_bias = fetch_service_specific_configs(
-            service_specific_configs=orchestrator_group["configs"],
+            module_name="orchestrator",
             bucket_name=bucket,
             directory_name=directory,
             config_names=[

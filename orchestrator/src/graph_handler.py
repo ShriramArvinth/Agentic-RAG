@@ -8,7 +8,6 @@ from src.query_enrichment_hyde_rag import (
     message_item,
     build_query_enrichment_hyde_rag_graph
 )
-from shared_kernel.fetch_configs import fetch_initial_config
 from src.query_enrichment_hyde_rag.utils import log_start, log_end
 
 class querycontent(BaseModel):
@@ -68,8 +67,6 @@ async def get_graph_result(graph_instance: CompiledStateGraph, query: str, produ
         bucket_name, directory_name = key_parts
         bucket_name = bucket_name_map.get(bucket_name)
 
-        parsed_configs = fetch_initial_config(bucket_name, directory_name)        
-
         graph_input = {
             "messages": [
                 message_item(
@@ -77,7 +74,6 @@ async def get_graph_result(graph_instance: CompiledStateGraph, query: str, produ
                     content={
                         "query": query,
                         "productSpecialtyKey": (bucket_name, directory_name),
-                        "config": parsed_configs,
                         "request_configs": {
                             "additionalActions": additionalActions.model_dump(),
                             "followups": followups_enabled,

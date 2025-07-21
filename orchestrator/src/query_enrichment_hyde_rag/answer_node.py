@@ -27,20 +27,9 @@ def answer_service(state: State):
         question = user_input_message.content["query"]
         productSpecialtyKey = user_input_message.content["productSpecialtyKey"]
         bucket, directory = productSpecialtyKey
-        configs_json = user_input_message.content["config"]
         
-        # Get orchestrator group configs
-        orchestrator_group = next(
-            (group for group in configs_json["group"] if group["name"] == "orchestrator"),
-            None
-        )
-        
-        if orchestrator_group is None:
-            raise ValueError("Orchestrator group not found in configs")
-        
-        # Fetch the final step configurations from GCP
         final_step_system_prompt, final_step_template_with_context, final_step_template_without_context, condition_name = fetch_service_specific_configs(
-            service_specific_configs=orchestrator_group["configs"],
+            module_name="orchestrator",
             bucket_name=bucket,
             directory_name=directory,
             config_names=["final step system prompt", "final step prompt template with context", "final step prompt template without context", "condition name"]

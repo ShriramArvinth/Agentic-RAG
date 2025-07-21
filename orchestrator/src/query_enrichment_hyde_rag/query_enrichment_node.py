@@ -19,21 +19,14 @@ def query_enrichment(state: State) -> State:
         assert state["messages"][-1].type == "user_input", f"Expected user_input but got {state['messages'][-1].type}"
         query = state["messages"][-1].content["query"]
         bucket, directory = state["messages"][-1].content["productSpecialtyKey"]
-        configs_json = state["messages"][-1].content["config"]
-        orchestrator_group = next(
-            (group for group in configs_json["group"] if group["name"] == "orchestrator"),
-            None
-        )
 
-        # fetch query enrichment bias as well
-        # Fetch required configurations including the model name to use for query enrichment
         medical_kb_base_info, query_enrichment_model, query_enrichment_prompt_template_str, condition_name, qe_bias = fetch_service_specific_configs(
-            service_specific_configs=orchestrator_group["configs"],
+            module_name="orchestrator",
             bucket_name=bucket,
             directory_name=directory,
             config_names=[
                 "medical knowledge base details",
-                "query enrichment model",  # This specifies which LLM model to use for query enrichment
+                "query enrichment model",
                 "query enrichment prompt template",
                 "condition name",
                 "query enrichment bias"
