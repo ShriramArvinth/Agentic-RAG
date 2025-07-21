@@ -1,8 +1,0 @@
-Metadata-Version: 2.4
-Name: shared-kernel
-Version: 0.1.0
-Summary: All the common functions and objects used by the RAG pipeline are here.
-Requires-Python: >=3.11
-Description-Content-Type: text/markdown
-Requires-Dist: google-cloud-logging>=3.12.1
-Requires-Dist: google-cloud-storage<3.0.0,>=1.32.0

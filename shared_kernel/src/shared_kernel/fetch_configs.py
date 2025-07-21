@@ -63,24 +63,16 @@ def initialize_configs():
     print("configs and file contents initialized successfully.")
 
 
-# lazy loading if configs are not initialized
-def fetch_initial_config(bucket_name: str, directory_name: str) -> str:
-    # Compose a key for the global dict
+def lazy_fetch_configs(bucket_name: str, directory_name: str) -> str:
+    print(f"lazy fetching configs for {bucket_name}/{directory_name}")
     dict_key = f"{bucket_name}/{directory_name}"
 
-    # Check if config is already present in the global dict
-    if dict_key in singleton_config_json:
-        # Return from global dict
-        return singleton_config_json[dict_key]
-
-    # If not present, fetch from GCS
     config_contents_list = fetch_data_files_from_gcs(
         bucket_name=bucket_name,
         directory_name=directory_name,
         file_paths_in_bucket=["configs.json"]
     )
 
-    # Store in global dict for future use
     singleton_config_json[dict_key] = json.loads(config_contents_list[0])
 
     return singleton_config_json[dict_key]
@@ -126,14 +118,24 @@ def fetch_data_files_from_gcs(bucket_name: str, directory_name: str, file_paths_
         )
         raise
 
-def fetch_service_specific_configs(service_specific_configs: dict, config_names: list[str], bucket_name: str, directory_name: str = "") -> list[str]:
+def fetch_service_specific_configs(module_name: str, config_names: list[str], bucket_name: str, directory_name: str = "") -> list[str]:
+    dict_key = f"{bucket_name}/{directory_name}"
+    if dict_key in singleton_config_json:
+        configs_json = singleton_config_json[dict_key]
+    else:
+        configs_json = lazy_fetch_configs(bucket_name, directory_name)
+       
+    config_group = next(
+        (group for group in configs_json["group"] if group["name"] == module_name),
+        None
+    )
+
     results = []
     file_paths_in_bucket = []
-    dict_key = f"{bucket_name}/{directory_name}" if directory_name else bucket_name
 
     # first pass: separate inline vs file, preserve order
     for name in config_names:
-        cfg = next((c for c in service_specific_configs if c["name"] == name), None)
+        cfg = next((c for c in config_group["configs"] if c["name"] == name), None)
         if cfg is None:
             raise ValueError(f"Config '{name}' not found in service_specific_configs")
         cfg_type = cfg.get("type")
@@ -152,6 +154,7 @@ def fetch_service_specific_configs(service_specific_configs: dict, config_names:
 
     # fetch all file-type configs at once (only those not cached)
     if file_paths_in_bucket:
+        print(f"lazy fetching configs {file_paths_in_bucket}")
         fetched_files = fetch_data_files_from_gcs(
             bucket_name=bucket_name,
             directory_name=directory_name,
