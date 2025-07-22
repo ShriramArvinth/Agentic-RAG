@@ -11,23 +11,23 @@ from src.query_enrichment_hyde_rag import (
 from src.query_enrichment_hyde_rag.utils import log_start, log_end
 
 class querycontent(BaseModel):
-    questionNo: str
     question: str
-    answer: str
-    followupQuestions: list[str]
+    questionNo: Optional[str] = None
+    answer: Optional[str] = None
+    followupQuestions: Optional[list[str]] = None
 
-class additionalActions(BaseModel):
-    askadoctor: Optional[bool] = False
+class AdditionalActions(BaseModel):
+    askadoctor: bool = True
 
 class askquery(BaseModel):
-    userId: str
-    timestamp: str
-    enable_dummy_response: bool
     productSpecialtyKey: str
     queries: list[querycontent]
-    followups_enabled: Optional[bool] = False
-    chatTitle_enabled: Optional[bool] = False
-    additionalActions: additionalActions
+    userId: Optional[str] = None
+    timestamp: Optional[str] = None
+    enable_dummy_response: Optional[bool] = None
+    followups_enabled: Optional[bool] = None
+    chatTitle_enabled: Optional[bool] = None
+    additionalActions: AdditionalActions = AdditionalActions()
 
 class FinalOutputError(Exception):
     """Custom exception for issues with the final output structure or content."""
@@ -54,7 +54,7 @@ def init_graph() -> CompiledStateGraph:
     
     return graph
 
-async def get_graph_result(graph_instance: CompiledStateGraph, query: str, productSpecialtyKey: str, followups_enabled: bool, chatTitle_enabled: bool, additionalActions: additionalActions) -> AsyncIterator[tuple[str, str]]:
+async def get_graph_result(graph_instance: CompiledStateGraph, query: str, productSpecialtyKey: str, followups_enabled: bool, chatTitle_enabled: bool, additionalActions: AdditionalActions) -> AsyncIterator[tuple[str, str]]:
     try:
 
         bucket_name_map = {
