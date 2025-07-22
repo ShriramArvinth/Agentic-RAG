@@ -17,7 +17,7 @@ def hypothetical_document_embeddings(state: State) -> State:
         query = state["messages"][-1].content["query"]
         bucket, directory = state["messages"][-1].content["productSpecialtyKey"]
         
-        medical_kb_base_info, hyde_model, hyde_query_prompt_template, condition_name, hyde_bias = fetch_service_specific_configs(
+        medical_kb_base_info, hyde_model, hyde_query_prompt_template, condition_name = fetch_service_specific_configs(
             module_name="orchestrator",
             bucket_name=bucket,
             directory_name=directory,
@@ -25,16 +25,26 @@ def hypothetical_document_embeddings(state: State) -> State:
                 "medical knowledge base details",
                 "hyde model",
                 "hyde query prompt template",
-                "condition name",
-                "hyde bias"
+                "condition name"
             ] 
         )
 
+        required_hyde_params = {
+            "model name": None,
+            "model params": None,
+        }
+
         for item in hyde_model:
-            if item["name"] == "model name":
-                model_name = item["value"]
-            elif item["name"] == "model params":
-                model_configs = json.loads(item["value"])
+            name = item["name"]
+            if name in required_hyde_params:
+                if name == "model params":
+                    required_hyde_params[name] = json.loads(item["value"])
+                else:
+                    required_hyde_params[name] = item["value"]
+
+        missing = [name for name, value in required_hyde_params.items() if value is None]
+        if missing:
+            raise ValueError(f"Required parameter(s) {', '.join(missing)} not found in hyde model params")
 
         hyde_query_prompt_template = PromptTemplate.from_template(hyde_query_prompt_template)
         hyde_prompt = hyde_query_prompt_template.format(
@@ -49,8 +59,8 @@ def hypothetical_document_embeddings(state: State) -> State:
                 "user": hyde_prompt
             },
             "productSpecialtyKey": f"{bucket}/{directory}",
-            "model_name": model_name,
-            "model_configs": model_configs,
+            "model_name": required_hyde_params["model name"],
+            "model_configs": required_hyde_params["model params"],
             "json_schema": {
                 "title": "Hyde_Query_Schema",
                 "description": "JSON schema for the hyde_query field in the response",
@@ -59,18 +69,12 @@ def hypothetical_document_embeddings(state: State) -> State:
                     "hyde_query": {"type": "string"}
                 },
                 "required": ["hyde_query"]
-            }
+            },
+            "stream": True
         }
 
         writer = get_stream_writer()
-        req = QuestionRequest(
-            prompt_dict=request_data["prompt_dict"],
-            productSpecialtyKey=request_data["productSpecialtyKey"],
-            model_name=request_data["model_name"],
-            model_configs=request_data["model_configs"],
-            json_schema=request_data["json_schema"],
-            stream=True
-        )
+        req = QuestionRequest(**request_data)
         resp: Iterator[AnswerResponse] = answer_question(req)
 
         full_hyde_query = ""
@@ -93,14 +97,11 @@ def hypothetical_document_embeddings(state: State) -> State:
         log_end("hypothetical_document_embeddings", "Successfully generated hypothetical document using HYDE")
         return {
             "HYDEContextGetterInput": {
-                "input_string": full_hyde_query,
-                "prune_bias": hyde_bias,
-                "productSpecialtyKey": f"{bucket}/{directory}"
+                "input_string": full_hyde_query
             }
         }
 
     except Exception as e:
-        # Single comprehensive error logging for all HYDE-related errors
         log_error(Error(
             module="query_enrichment_hyde_rag",
             code=1001,
@@ -112,7 +113,45 @@ def hypothetical_document_embeddings(state: State) -> State:
 
 async def hyde_retriever(state: State) -> State:
     log_start("hyde_retriever", "Execute retrieval for HYDE query")
-    context_nodes = (await call_retriever(state["HYDEContextGetterInput"])).get("context_nodes")
+    
+    bucket, directory = state["messages"][-1].content["productSpecialtyKey"]
+    
+    hyde_retriever_params = fetch_service_specific_configs(
+        module_name="orchestrator",
+        bucket_name=bucket,
+        directory_name=directory,
+        config_names=["hyde retriever params"] 
+    )[0]
+    
+    required_params = {
+        "max context words": None,
+        "top k": None,
+        "embedding model": None,
+        "collection name": None,
+    }
+
+    for item in hyde_retriever_params:
+        name = item["name"]
+        if name in required_params:
+            if name in ["max context words", "top k"]:
+                required_params[name] = int(item["value"])
+            else:
+                required_params[name] = item["value"]
+
+    missing = [name for name, value in required_params.items() if value is None]
+    if missing:
+        raise ValueError(f"Required parameter(s) {', '.join(missing)} not found in hyde retriever params")
+
+    retriever_input = {
+        "input_string": state["HYDEContextGetterInput"]["input_string"],
+        "max_context_words": required_params["max context words"],
+        "collection_name": required_params["collection name"],
+        "embedding_model": required_params["embedding model"],
+        "top_k": required_params["top k"],
+        "productSpecialtyKey": f"{bucket}/{directory}"
+    }
+    
+    context_nodes = (await call_retriever(retriever_input)).get("context_nodes")
     log_end("hyde_retriever", "Successfully executed retrieval for HYDE query")
     return {
         "context_nodes": context_nodes

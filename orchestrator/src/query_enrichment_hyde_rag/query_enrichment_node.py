@@ -17,7 +17,7 @@ def query_enrichment(state: State) -> State:
         query = state["messages"][-1].content["query"]
         bucket, directory = state["messages"][-1].content["productSpecialtyKey"]
 
-        medical_kb_base_info, query_enrichment_model, query_enrichment_prompt_template_str, condition_name, qe_bias = fetch_service_specific_configs(
+        medical_kb_base_info, query_enrichment_model, query_enrichment_prompt_template_str, condition_name = fetch_service_specific_configs(
             module_name="orchestrator",
             bucket_name=bucket,
             directory_name=directory,
@@ -25,16 +25,26 @@ def query_enrichment(state: State) -> State:
                 "medical knowledge base details",
                 "query enrichment model",
                 "query enrichment prompt template",
-                "condition name",
-                "query enrichment bias"
+                "condition name"
             ]
         )
 
+        required_qe_model_params = {
+            "model name": None,
+            "model params": None,
+        }
+
         for item in query_enrichment_model:
-            if item["name"] == "model name":
-                model_name = item["value"]
-            elif item["name"] == "model params":
-                model_configs = json.loads(item["value"])
+            name = item["name"]
+            if name in required_qe_model_params:
+                if name == "model params":
+                    required_qe_model_params[name] = json.loads(item["value"])
+                else:
+                    required_qe_model_params[name] = item["value"]
+
+        missing = [name for name, value in required_qe_model_params.items() if value is None]
+        if missing:
+            raise ValueError(f"Required parameter(s) {', '.join(missing)} not found in query enrichment model params")
 
         query_enrichment_prompt_template = PromptTemplate.from_template(query_enrichment_prompt_template_str)
         query_enrichment_prompt = query_enrichment_prompt_template.format(
@@ -49,7 +59,8 @@ def query_enrichment(state: State) -> State:
                 "user": query_enrichment_prompt
             },
             "productSpecialtyKey": f"{bucket}/{directory}",
-            "model_name": model_name,
+            "model_name": required_qe_model_params["model name"],
+            "model_configs": required_qe_model_params["model params"],
             "json_schema": {
                 "title": "Enriched_Query_Schema",
                 "description": "JSON schema for the enriched_query field in the response",
@@ -58,18 +69,12 @@ def query_enrichment(state: State) -> State:
                     "enriched_query": {"type": "string"}
                 },
                 "required": ["enriched_query"]
-            }
+            },
+            "stream": True
         }
 
         writer = get_stream_writer()
-        req = QuestionRequest(
-            prompt_dict=request_data["prompt_dict"],
-            productSpecialtyKey=request_data["productSpecialtyKey"],
-            model_name=model_name,
-            model_configs=model_configs,
-            json_schema=request_data["json_schema"],
-            stream=True
-        )
+        req = QuestionRequest(**request_data)
         resp: Iterator[AnswerResponse] = answer_question(req)
         full_enriched_query = ""
         for chunk in resp:
@@ -90,9 +95,7 @@ def query_enrichment(state: State) -> State:
         log_end("query_enrichment", "Successfully enriched query using LLM")
         return {
             "QEContextGetterInput": {
-                "input_string": full_enriched_query,
-                "prune_bias": qe_bias,
-                "productSpecialtyKey": f"{bucket}/{directory}"
+                "input_string": full_enriched_query
             }
         }
 
@@ -107,7 +110,45 @@ def query_enrichment(state: State) -> State:
 
 async def qe_retriever(state: State) -> State:
     log_start("qe_retriever", "Execute retrieval for enriched query")
-    context_nodes = (await call_retriever(state["QEContextGetterInput"])).get("context_nodes")
+    
+    bucket, directory = state["messages"][-1].content["productSpecialtyKey"]
+    
+    qe_retriever_params = fetch_service_specific_configs(
+        module_name="orchestrator",
+        bucket_name=bucket,
+        directory_name=directory,
+        config_names=["query enrichment retriever params"] 
+    )[0]
+    
+    required_params = {
+        "max context words": None,
+        "top k": None,
+        "embedding model": None,
+        "collection name": None,
+    }
+
+    for item in qe_retriever_params:
+        name = item["name"]
+        if name in required_params:
+            if name in ["max context words", "top k"]:
+                required_params[name] = int(item["value"])
+            else:
+                required_params[name] = item["value"]
+
+    missing = [name for name, value in required_params.items() if value is None]
+    if missing:
+        raise ValueError(f"Required parameter(s) {', '.join(missing)} not found in query enrichment retriever params")
+
+    retriever_input = {
+        "input_string": state["QEContextGetterInput"]["input_string"],
+        "max_context_words": required_params["max context words"],
+        "collection_name": required_params["collection name"],
+        "embedding_model": required_params["embedding model"],
+        "top_k": required_params["top k"],
+        "productSpecialtyKey": f"{bucket}/{directory}"
+    }
+    
+    context_nodes = (await call_retriever(retriever_input)).get("context_nodes")
     log_end("qe_retriever", "Successfully executed retrieval for enriched query")
     return {
         "context_nodes": context_nodes

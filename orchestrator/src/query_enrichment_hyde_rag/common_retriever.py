@@ -40,14 +40,23 @@ async def call_retriever(private_input: ContextGetterInput):
     log_start("call_retriever", "Retrieve chunks from AI search service")
     try:
         input_query = private_input.get("input_string")
-        bias = private_input.get("prune_bias")
+        max_context_words = private_input.get("max_context_words")
+        collection_name = private_input.get("collection_name")
+        embedding_model = private_input.get("embedding_model")
+        top_k = private_input.get("top_k")
         product_specialty_key = private_input.get("productSpecialtyKey")
 
         ai_search_instance: AiSearch = AiSearch(
             model_dir=str(Path(__file__).parent.parent.parent / 'models')
         )
         request_obj = QueryRequest(
-            queries=[QueryItem(query=input_query, bias=bias)],
+            queries=[QueryItem(
+                query=input_query,
+                max_context_words=max_context_words,
+                top_k=top_k,
+                collection_name=collection_name,
+                embedding_model=embedding_model
+            )],
             productSpecialtyKey=product_specialty_key
         )
         results = await ai_search_instance.retrieve_chunks(request_obj)
