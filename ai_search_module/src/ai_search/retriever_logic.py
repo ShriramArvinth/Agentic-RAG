@@ -18,7 +18,7 @@ from shared_kernel.error_logger import (
 from .utils import log_start, log_end
 from llama_index.core.schema import BaseNode, NodeWithScore
 from ai_search.serialization import serialize_node_custom
-from ai_search.embedding_manager import embedding_manager
+from shared_kernel.model_manager import embedding_manager
 import asyncio
 
 class WeaviateRetriever:

@@ -1,8 +1,9 @@
 import asyncio
 from pathlib import Path
 from typing import Dict
+from sentence_transformers import CrossEncoder
 from llama_index.embeddings.huggingface import HuggingFaceEmbedding
-from shared_kernel.error_logger import Info, Error, Severity, log_info, log_error
+from .error_logger import Info, Error, Severity, log_info, log_error
 
 class EmbeddingManager:
     """
@@ -126,5 +127,111 @@ class EmbeddingManager:
             message=f"Cache warming completed. {len(self.model_cache)} models cached."
         ))
 
+class EncoderManager:
+    """
+    Singleton manager for caching CrossEncoder models to avoid reload overhead.
+    """
+    _instance = None
+    _lock = asyncio.Lock()
+
+    def __new__(cls):
+        if cls._instance is None:
+            cls._instance = super().__new__(cls)
+            cls._instance._initialized = False
+        return cls._instance
+
+    def __init__(self):
+        if not self._initialized:
+            self.model_cache: Dict[str, CrossEncoder] = {}
+            self.model_lock = asyncio.Lock()
+            self._initialized = True
+            log_info(Info(
+                module="encoder_manager",
+                message="EncoderManager singleton initialized"
+            ))
+
+    async def get_encoder_model(self, model_name: str, model_dir: str) -> CrossEncoder:
+        """
+        Get cached cross-encoder model or create if not exists.
+        Args:
+            model_name: Name of the cross-encoder model (e.g., 'cross-encoder-ms-marco-MiniLM-L-6-v2')
+            model_dir: Base directory containing models
+        Returns:
+            CrossEncoder: Cached or newly created cross-encoder model
+        """
+        cache_key = f"{model_name}:{model_dir}"
+        if cache_key in self.model_cache:
+            log_info(Info(
+                module="encoder_manager",
+                message=f"Cache hit for encoder model: {model_name}"
+            ))
+            return self.model_cache[cache_key]
+        async with self.model_lock:
+            if cache_key in self.model_cache:
+                return self.model_cache[cache_key]
+            log_info(Info(
+                module="encoder_manager",
+                message=f"Loading encoder model: {model_name} from {model_dir}"
+            ))
+            try:
+                model_path = Path(model_dir) / model_name
+                encoder_model = CrossEncoder(str(model_path))
+                self.model_cache[cache_key] = encoder_model
+                log_info(Info(
+                    module="encoder_manager",
+                    message=f"Cached encoder model: {model_name}. Cache size: {len(self.model_cache)}"
+                ))
+                return encoder_model
+            except Exception as e:
+                log_error(Error(
+                    module="encoder_manager",
+                    code=203,
+                    description=f"Failed to load encoder model {model_name}: {str(e)}",
+                    exception=e
+                ), Severity.ERROR)
+                raise
+
+    def get_cache_info(self) -> Dict[str, any]:
+        """Get information about cached models for monitoring."""
+        return {
+            "cached_models_count": len(self.model_cache),
+            "cached_models": list(self.model_cache.keys())
+        }
+
+    async def clear_cache(self):
+        """Clear all cached models (for testing or memory management)."""
+        async with self.model_lock:
+            self.model_cache.clear()
+            log_info(Info(
+                module="encoder_manager",
+                message="Encoder model cache cleared"
+            ))
+
+    async def warm_cache(self, models_to_warm: list[tuple[str, str]]):
+        """
+        Pre-warm the cache with commonly used models during startup.
+        Args:
+            models_to_warm: List of (model_name, model_dir) tuples to pre-load
+        """
+        log_info(Info(
+            module="encoder_manager",
+            message=f"Warming encoder cache with {len(models_to_warm)} models"
+        ))
+        for model_name, model_dir in models_to_warm:
+            try:
+                await self.get_encoder_model(model_name, model_dir)
+            except Exception as e:
+                log_error(Error(
+                    module="encoder_manager",
+                    code=204,
+                    description=f"Failed to warm cache for model {model_name}: {str(e)}",
+                    exception=e
+                ), Severity.WARNING)
+        log_info(Info(
+            module="encoder_manager",
+            message=f"Cache warming completed. {len(self.model_cache)} models cached."
+        ))
+
 # Global singleton instance
+encoder_manager = EncoderManager()
 embedding_manager = EmbeddingManager()

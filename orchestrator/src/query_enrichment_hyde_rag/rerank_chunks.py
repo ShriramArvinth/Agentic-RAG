@@ -3,14 +3,25 @@ from typing import List
 from sentence_transformers import CrossEncoder
 from .utils import log_start, log_end
 from pathlib import Path
+from shared_kernel.model_manager import encoder_manager
 
 
-# Load the cross-encoder model from the local path (downloaded previously)
-log_start("rerank_chunks_node", "Loading cross-encoder model from local path")
-model = CrossEncoder(str(Path(__file__).parent.parent.parent / 'models/cross-encoder-ms-marco-MiniLM-L-6-v2'))  # local path
-log_end("rerank_chunks_node", "Cross-encoder model loaded from local path")
 
-def rerank_chunks_node(state: State):
+# Async model loader and global model variable
+model = None
+
+async def load_cross_encoder_model():
+    global model
+    if model is None:
+        log_start("rerank_chunks_node", "Loading cross-encoder model from encoder_manager")
+        model_name = "cross-encoder-ms-marco-MiniLM-L-6-v2"
+        model_dir = str(Path(__file__).parent.parent.parent / 'models')
+        model = await encoder_manager.get_encoder_model(model_name, model_dir)
+        log_end("rerank_chunks_node", "Cross-encoder model loaded from encoder_manager")
+
+import asyncio
+
+async def rerank_chunks_node(state: State):
     """
     Reranks chunks based on relevance to the query using a cross-encoder model.
     Takes chunks from the combiner and returns reranked chunks.
@@ -29,6 +40,9 @@ def rerank_chunks_node(state: State):
     
     query = user_input_message.content["query"]
     
+    # Ensure the model is loaded
+    await load_cross_encoder_model()
+
     # Rerank the chunks based on relevance to the query
     log_start("rerank_chunks_node", "Reranking chunks started")
     reranked_chunks = rerank_chunks(query, chunks, model)
