@@ -17,7 +17,7 @@ from .utils import log_start, log_end
 class QuestionRequest(TypedDict, total=False):
     prompt_dict: Annotated[Dict[str, str], "Dictionary containing 'system' and 'user' prompts"]
     productSpecialtyKey: Annotated[str, "Product specialty key (e.g., 'bucket_name/directory_name')"]
-    model_name: Annotated[Optional[str], "Optional model name to use (e.g., 'gemini-pro', 'claude-3-opus-20240229')"]
+    model_name: Annotated[str, "Model name to use (e.g., 'gemini-pro', 'claude-3-opus-20240229')"]
     model_configs: Annotated[Optional[Dict[str, Union[int, float]]], "Optional model configurations like temperature, max_tokens, etc."]
     json_schema: Annotated[Optional[Dict], "Optional JSON schema for structured output"]
     stream: Annotated[Optional[bool], "Whether to stream the response or not"]
@@ -35,24 +35,7 @@ def answer_question(request: QuestionRequest) -> Union[Dict[str, str], Iterator[
             raise ValueError(err_msg)
         bucket_name, directory_name = key_parts
 
-        # fetch the model from the config if it is not given in the incoming request
-        try:
-            [config_model] = fetch_service_specific_configs(
-                module_name="answer",
-                bucket_name=bucket_name,
-                directory_name=directory_name,
-                config_names=["answer llm"]
-            )
-        except ValueError as ve:
-            err_msg = f"Could not fetch 'answer llm' from config for {request['productSpecialtyKey']}: {ve}"
-            log_error(Error(module="langchain_answer", code=203, description=err_msg, exception=ve), Severity.ERROR)
-            raise ValueError(f"Configuration error: {ve}")
-
-        model_to_use: Optional[str] = None
-        if request.get("model_name"):
-            model_to_use = request["model_name"]
-        else:
-            model_to_use = config_model
+        model_to_use = request["model_name"]
 
         system_prompt_content = request["prompt_dict"].get("system", "")
         user_prompt_content = request["prompt_dict"].get("user")

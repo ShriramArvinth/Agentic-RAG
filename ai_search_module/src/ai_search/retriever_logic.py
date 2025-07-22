@@ -126,13 +126,13 @@ class WeaviateRetriever:
             raise Exception(f"Error creating retriever: {str(e)}")
 
 
-def process_nodes(nodes: List[BaseNode], bias: int) -> List[BaseNode]:
+def process_nodes(nodes: List[BaseNode], max_context_words: int) -> List[BaseNode]:
     """
-    Truncate or prune `nodes` based on a per-query token bias (tokens ≈ 4 chars).
+    Truncate or prune `nodes` based on a per-query token max_context_words (tokens ≈ 4 chars).
     """
     processed_nodes: List[BaseNode] = []
     total_chars = 0
-    char_limit = bias * 4
+    char_limit = max_context_words * 4
     sentence_endings = ['.', '!', '?']
 
     for node in nodes:
@@ -161,21 +161,30 @@ def process_nodes(nodes: List[BaseNode], bias: int) -> List[BaseNode]:
 
 
 async def multi_stage_retrieve(
-    query_items: List,  # list of items with .query and .bias
-    retriever: VectorIndexRetriever,
+    query_items: List,  # list of items with .query, .max_context_words, .top_k, .collection_name, .embedding_model
+    weaviate_retriever,  # WeaviateRetriever instance
+    model_dir: str,
 ) -> List[tuple[str, List[dict]]]:
     """
-    For each query item, run retrieval → processing → serialization as one unit, in parallel.
+    For each query item, create its own retriever and run retrieval → processing → serialization as one unit, in parallel.
     Returns a list of (query, serialized_nodes) tuples.
     """
     async def handle_item(qi) -> tuple[str, List[dict]]:
         try:
+            # Create retriever specific to this query item
+            retriever: VectorIndexRetriever = await weaviate_retriever.get_retriever(
+                top_k=qi.top_k,
+                embedding_model=qi.embedding_model,
+                collection_name=qi.collection_name,
+                model_dir=model_dir
+            )
+            
             # retrieval
             ret_results: List[NodeWithScore] = await retriever.aretrieve(qi.query)
 
             # ret_results -> nodes
             nodes = [nws.node for nws in ret_results]
-            pruned = await asyncio.to_thread(process_nodes, nodes, qi.bias)
+            pruned = await asyncio.to_thread(process_nodes, nodes, qi.max_context_words)
             kept_ids = {node.node_id for node in pruned}
             # nodes -> ret_results 
             filtered_nws: List[NodeWithScore] = [nws for nws in ret_results if nws.node.node_id in kept_ids]

@@ -23,6 +23,7 @@ ai_search_module/.env
 ai_search_module/models/*
 ai_search_module/build/*
 ai_search_module/custom_package_sync.sh
+ai_search_module/custom_package_build.sh
 
 # answer
 ai_answer_module/.venv/
@@ -34,6 +35,7 @@ ai_answer_module/src/ai_answer.egg-info/*
 ai_answer_module/src/ai_answer/__pycache__/
 ai_answer_module/src/ai_answer.egg-info
 ai_answer_module/custom_package_sync.sh
+ai_answer_module/custom_package_build.sh
 
 # orchestrator
 orchestrator/.venv/
@@ -53,3 +55,4 @@ orchestrator/custom_package_sync.sh
 shared_kernel/.venv/
 shared_kernel/src/shared_kernel.egg-info/*
 shared_kernel/src/shared_kernel/__pycache__/
+shared_kernel/custom_package_build.sh

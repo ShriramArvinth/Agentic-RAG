@@ -13,7 +13,7 @@ MODEL_DIR = str(Path(__file__).resolve().parents[1] / 'models')  # update as nee
 
 async def main():
     # build request using Pydantic models
-    items = [QueryItem(query="what are weight loss drugs", bias=800)]
+    items = [QueryItem(query="what are weight loss drugs", max_context_words=800, top_k=5, collection_name="Weight_loss_drugs_test", embedding_model="pubmedbert-base-embeddings"),]
     request = QueryRequest(queries=items, productSpecialtyKey="tes-configs/wld")
     ai_search1 = AiSearch(model_dir=MODEL_DIR)
     ai_search2 = AiSearch(model_dir=MODEL_DIR)

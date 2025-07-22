@@ -10,12 +10,15 @@ from typing import List
 from shared_kernel.fetch_configs import initialize_configs, fetch_service_specific_configs
 from shared_kernel.error_logger import Error, Info, Severity, log_error, log_info
 
-# load_dotenv()
+load_dotenv()
 # initialize_configs()
 
 class QueryItem(BaseModel):
     query: str
-    bias: int
+    max_context_words: int
+    top_k: int
+    collection_name: str
+    embedding_model: str
 
 class QueryRequest(BaseModel):
     queries: List[QueryItem]
@@ -32,31 +35,17 @@ class AiSearch:
 
     async def retrieve_chunks(self, request: QueryRequest) -> list[dict]:
         try:
-            # parse product_specialty_key
+            # parse product_specialty_key if any package specific config is needed
             key_parts = request.productSpecialtyKey.split('/', 1)
             if len(key_parts) < 2:
                 raise ValueError(f"Invalid productSpecialtyKey format: '{request.productSpecialtyKey}'. Expected 'bucket_name/directory_name'.")
             bucket_name, directory_name = key_parts
 
-            # module specific configs
-            collection_name, embedding_model, top_k = fetch_service_specific_configs(
-                module_name="retriever",
-                bucket_name=bucket_name,
-                directory_name=directory_name,
-                config_names=["Vector Store", "embedding model", "top k"],
-            )
-
-            # get retriever using singleton client (async) with cached embedding model
+            # get weaviate retriever instance (singleton client)
             weaviate_retriever = await get_singleton_retriever()
-            retriever = await weaviate_retriever.get_retriever(
-                top_k=int(top_k),
-                embedding_model=embedding_model,
-                collection_name=collection_name,
-                model_dir=self.model_dir
-            )
 
-            # retrieve
-            results_data = await multi_stage_retrieve(request.queries, retriever)
+            # retrieve with each query having its own retriever
+            results_data = await multi_stage_retrieve(request.queries, weaviate_retriever, self.model_dir)
             output = [{"query": q, "nodes": nodes} for q, nodes in results_data]
 
             return output
