@@ -16,6 +16,9 @@ from fastapi.responses import StreamingResponse
 from src.graph_handler import get_graph_result, init_graph, askquery
 from shared_kernel.fetch_configs import initialize_configs
 from shared_kernel.error_logger import Error, Severity, log_error, Info, log_info
+from dotenv import load_dotenv
+
+load_dotenv()
 
 compiled_graph: Optional[CompiledStateGraph] = None
 
