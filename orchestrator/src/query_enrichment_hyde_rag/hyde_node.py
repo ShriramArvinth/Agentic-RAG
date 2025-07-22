@@ -1,5 +1,4 @@
 import json
-from dotenv import load_dotenv
 from langchain.prompts import PromptTemplate
 from .shared_types import State
 from .utils import log_start, log_end
@@ -10,8 +9,6 @@ from ai_answer.answer import QuestionRequest, AnswerResponse, answer_question
 from typing import Iterator
 from langgraph.config import get_stream_writer
 
-# Load environment variables from .env file
-load_dotenv()
 
 def hypothetical_document_embeddings(state: State) -> State:
     log_start("hypothetical_document_embeddings", "Generate hypothetical document using HYDE technique")
@@ -32,7 +29,13 @@ def hypothetical_document_embeddings(state: State) -> State:
                 "hyde bias"
             ] 
         )
-        
+
+        for item in hyde_model:
+            if item["name"] == "model name":
+                model_name = item["value"]
+            elif item["name"] == "model params":
+                model_configs = json.loads(item["value"])
+
         hyde_query_prompt_template = PromptTemplate.from_template(hyde_query_prompt_template)
         hyde_prompt = hyde_query_prompt_template.format(
             medical_kb_base_info=medical_kb_base_info,
@@ -46,7 +49,8 @@ def hypothetical_document_embeddings(state: State) -> State:
                 "user": hyde_prompt
             },
             "productSpecialtyKey": f"{bucket}/{directory}",
-            "model_name": hyde_model,
+            "model_name": model_name,
+            "model_configs": model_configs,
             "json_schema": {
                 "title": "Hyde_Query_Schema",
                 "description": "JSON schema for the hyde_query field in the response",
@@ -63,6 +67,7 @@ def hypothetical_document_embeddings(state: State) -> State:
             prompt_dict=request_data["prompt_dict"],
             productSpecialtyKey=request_data["productSpecialtyKey"],
             model_name=request_data["model_name"],
+            model_configs=request_data["model_configs"],
             json_schema=request_data["json_schema"],
             stream=True
         )

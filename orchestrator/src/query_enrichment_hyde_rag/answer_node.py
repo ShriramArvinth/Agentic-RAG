@@ -1,3 +1,4 @@
+import json
 from typing import Iterator
 from .shared_types import State, message_item
 from .utils import log_start, log_end
@@ -28,12 +29,18 @@ def answer_service(state: State):
         productSpecialtyKey = user_input_message.content["productSpecialtyKey"]
         bucket, directory = productSpecialtyKey
         
-        final_step_system_prompt, final_step_template_with_context, final_step_template_without_context, condition_name = fetch_service_specific_configs(
+        final_step_system_prompt, final_step_template_with_context, final_step_template_without_context, condition_name, final_answer_model = fetch_service_specific_configs(
             module_name="orchestrator",
             bucket_name=bucket,
             directory_name=directory,
-            config_names=["final step system prompt", "final step prompt template with context", "final step prompt template without context", "condition name"]
+            config_names=["final step system prompt", "final step prompt template with context", "final step prompt template without context", "condition name", "final answer model"]
         )
+
+        for item in final_answer_model:
+            if item["name"] == "model name":
+                model_name = item["value"]
+            elif item["name"] == "model params":
+                model_configs = json.loads(item["value"])
 
         final_step_system_prompt = PromptTemplate.from_template(final_step_system_prompt)
         final_step_system_prompt = final_step_system_prompt.format(
@@ -81,10 +88,11 @@ slugs at the beginning. While answering, make use of these slugs to embed them i
         }
 
         writer = get_stream_writer()
-        # Use a single try-except block for both the answer_question call and overall function
         req = QuestionRequest(
             prompt_dict=prompt_dict,
             productSpecialtyKey="/".join(productSpecialtyKey),
+            model_configs=model_configs,
+            model_name=model_name,
             stream=True
         )
         resp_gen: Iterator[AnswerResponse] = answer_question(req)

@@ -1,4 +1,4 @@
-import os
+from typing import Any
 from dotenv import load_dotenv
 from fastapi import HTTPException
 from langchain_core.language_models.chat_models import BaseChatModel
@@ -29,37 +29,26 @@ def infer_provider(model_name: str) -> str:
             detail=err_msg
         )
 
-def get_langchain_chat_model(model_name: str) -> BaseChatModel:
+def get_langchain_chat_model(model_name: str, model_configs: dict[str, Any]) -> BaseChatModel:
     """Create a configurable chat model that can be dynamically configured with the specified model."""
     try:
         provider = infer_provider(model_name)
         
         log_start("answer_module_init_chat_model", f"Initializing configurable chat model with {model_name}")
         
+        # Handle None configs
+        configs = model_configs if model_configs is not None else {}
+        
         # Create a configurable model that can be changed at runtime
-        configurable_model = init_chat_model(
-            configurable_fields=("model", "model_provider", "temperature"),
-            config_prefix="chat_model",
-            temperature=0.0
+        llm = init_chat_model(
+            model = model_name,
+            model_provider = provider,
+            **configs
         )
-        
-        if configurable_model is None:
-            err_msg = f"Failed to create configurable chat model for {model_name}"
-            log_error(Error(module="langchain_models", code=308, description=err_msg), Severity.ERROR)
-            raise HTTPException(status_code=500, detail=err_msg)
-        
-        # Configure the model with the specified model and provider
-        configured_model = configurable_model.with_config({
-            "configurable": {
-                "chat_model_model": model_name,
-                "chat_model_model_provider": provider,
-                "chat_model_temperature": 0.0
-            }
-        })
         
         log_end("answer_module_init_chat_model", f"Successfully initialized configurable chat model with {model_name}")
         
-        return configured_model
+        return llm
         
     except HTTPException:
         # Re-raise HTTPExceptions from infer_provider

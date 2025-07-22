@@ -10,8 +10,8 @@ resolution-markers = [
 
 [[package]]
 name = "ai-answer"
-version = "0.1.10"
-source = { path = "sources/ai_answer-0.1.10-py3-none-any.whl" }
+version = "0.1.11"
+source = { path = "sources/ai_answer-0.1.11-py3-none-any.whl" }
 dependencies = [
     { name = "anthropic" },
     { name = "fastapi" },
@@ -27,7 +27,7 @@ dependencies = [
     { name = "weaviate-client" },
 ]
 wheels = [
-    { filename = "ai_answer-0.1.10-py3-none-any.whl", hash = "sha256:57ede0f4986911201158b9ae20fa92830ccc2f2a8ee601bf9fe55f1b4813386f" },
+    { filename = "ai_answer-0.1.11-py3-none-any.whl", hash = "sha256:3450be0b03ff6ecc1b934b958759764629a256fe8fe90c032df86137f022788a" },
 ]
 
 [package.metadata]
@@ -2233,7 +2233,7 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [
-    { name = "ai-answer", path = "sources/ai_answer-0.1.10-py3-none-any.whl" },
+    { name = "ai-answer", path = "sources/ai_answer-0.1.11-py3-none-any.whl" },
     { name = "ai-search", path = "sources/ai_search-0.1.9-py3-none-any.whl" },
     { name = "anthropic", specifier = ">=0.50.0" },
     { name = "fastapi", extras = ["standard"], specifier = ">=0.115.12" },
@@ -3339,7 +3339,7 @@ wheels = [
 
 [[package]]
 name = "transformers"
-version = "4.53.2"
+version = "4.53.3"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "filelock" },
@@ -3353,9 +3353,9 @@ dependencies = [
     { name = "tokenizers" },
     { name = "tqdm" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/4c/67/80f51466ec447028fd84469b208eb742533ce06cc8fad2e3181380199e5c/transformers-4.53.2.tar.gz", hash = "sha256:6c3ed95edfb1cba71c4245758f1b4878c93bf8cde77d076307dacb2cbbd72be2", size = 9201233 }
+sdist = { url = "https://files.pythonhosted.org/packages/f1/5c/49182918b58eaa0b4c954fd0e37c79fc299e5643e69d70089d0b0eb0cd9b/transformers-4.53.3.tar.gz", hash = "sha256:b2eda1a261de79b78b97f7888fe2005fc0c3fabf5dad33d52cc02983f9f675d8", size = 9197478 }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/96/88/beb33a79a382fcd2aed0be5222bdc47f41e4bfe7aaa90ae1374f1d8ea2af/transformers-4.53.2-py3-none-any.whl", hash = "sha256:db8f4819bb34f000029c73c3c557e7d06fc1b8e612ec142eecdae3947a9c78bf", size = 10826609 },
+    { url = "https://files.pythonhosted.org/packages/41/b1/d7520cc5cb69c825599042eb3a7c986fa9baa8a8d2dea9acd78e152c81e2/transformers-4.53.3-py3-none-any.whl", hash = "sha256:5aba81c92095806b6baf12df35d756cf23b66c356975fb2a7fa9e536138d7c75", size = 10826382 },
 ]
 
 [[package]]
@@ -3549,7 +3549,7 @@ wheels = [
 
 [[package]]
 name = "weaviate-client"
-version = "4.16.1"
+version = "4.16.3"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "authlib" },
@@ -3560,9 +3560,9 @@ dependencies = [
     { name = "pydantic" },
     { name = "validators" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/cb/29/bc29ea9ceb41f001e091b26a8cf2f2639aba6537d4c2a7189657099dd109/weaviate_client-4.16.1.tar.gz", hash = "sha256:031051fd299eed98ae50a3b48bc2d5c2f2956069c76cd3d7fce5320b74cc62ea", size = 681288 }
+sdist = { url = "https://files.pythonhosted.org/packages/43/09/fefbffd499da6d46d897eecde4942a5ce4880dc8fdccbbd2363704a6ba32/weaviate_client-4.16.3.tar.gz", hash = "sha256:e0c7f160787623fefcee0bfe2d160ad1b2f0178c5d1d92fea41de124a0cb1b2a", size = 779601 }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/bb/01/4e17af498f06923d8aad8cc814301861587dbefb7852e1d8450c288bd8ae/weaviate_client-4.16.1-py3-none-any.whl", hash = "sha256:73694582770263cbb3c145b51aa9b35f424d75cc16fcab1ad670bde0a70602d2", size = 451481 },
+    { url = "https://files.pythonhosted.org/packages/8f/7a/97cfe61a6610eacd9b81691052c50c01d100eb4b136fb9a4ccccabf098c7/weaviate_client-4.16.3-py3-none-any.whl", hash = "sha256:e970db032ce8ce20e9dc56d25fd1944d06fe90976c29b4ae56c3aa2991ab81f1", size = 597232 },
 ]
 
 [[package]]

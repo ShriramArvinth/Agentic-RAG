@@ -11,13 +11,14 @@ from shared_kernel.fetch_configs import initialize_configs, fetch_service_specif
 from .utils import log_start, log_end
 
 # un-comment if testing this package separately
-load_dotenv()
-initialize_configs()
+# load_dotenv()
+# initialize_configs()
 
 class QuestionRequest(TypedDict, total=False):
     prompt_dict: Annotated[Dict[str, str], "Dictionary containing 'system' and 'user' prompts"]
     productSpecialtyKey: Annotated[str, "Product specialty key (e.g., 'bucket_name/directory_name')"]
     model_name: Annotated[Optional[str], "Optional model name to use (e.g., 'gemini-pro', 'claude-3-opus-20240229')"]
+    model_configs: Annotated[Optional[Dict[str, Union[int, float]]], "Optional model configurations like temperature, max_tokens, etc."]
     json_schema: Annotated[Optional[Dict], "Optional JSON schema for structured output"]
     stream: Annotated[Optional[bool], "Whether to stream the response or not"]
 
@@ -34,6 +35,7 @@ def answer_question(request: QuestionRequest) -> Union[Dict[str, str], Iterator[
             raise ValueError(err_msg)
         bucket_name, directory_name = key_parts
 
+        # fetch the model from the config if it is not given in the incoming request
         try:
             [config_model] = fetch_service_specific_configs(
                 module_name="answer",
@@ -60,7 +62,7 @@ def answer_question(request: QuestionRequest) -> Union[Dict[str, str], Iterator[
             log_error(Error(module="langchain_answer", code=206, description=err_msg), Severity.WARNING)
             raise ValueError(err_msg)
 
-        chat_model = get_langchain_chat_model(model_to_use)
+        chat_model = get_langchain_chat_model(model_to_use, request.get("model_configs"))
 
         if request.get("json_schema"):
             chat_model = chat_model.with_structured_output(request["json_schema"])

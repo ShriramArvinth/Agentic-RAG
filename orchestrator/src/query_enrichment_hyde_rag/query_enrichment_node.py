@@ -1,7 +1,4 @@
-
-import os
 import json
-from dotenv import load_dotenv
 from langchain.prompts import PromptTemplate
 from .shared_types import State
 from .utils import log_start, log_end
@@ -33,6 +30,12 @@ def query_enrichment(state: State) -> State:
             ]
         )
 
+        for item in query_enrichment_model:
+            if item["name"] == "model name":
+                model_name = item["value"]
+            elif item["name"] == "model params":
+                model_configs = json.loads(item["value"])
+
         query_enrichment_prompt_template = PromptTemplate.from_template(query_enrichment_prompt_template_str)
         query_enrichment_prompt = query_enrichment_prompt_template.format(
             medical_kb_base_info=medical_kb_base_info,
@@ -46,7 +49,7 @@ def query_enrichment(state: State) -> State:
                 "user": query_enrichment_prompt
             },
             "productSpecialtyKey": f"{bucket}/{directory}",
-            "model_name": query_enrichment_model,
+            "model_name": model_name,
             "json_schema": {
                 "title": "Enriched_Query_Schema",
                 "description": "JSON schema for the enriched_query field in the response",
@@ -62,7 +65,8 @@ def query_enrichment(state: State) -> State:
         req = QuestionRequest(
             prompt_dict=request_data["prompt_dict"],
             productSpecialtyKey=request_data["productSpecialtyKey"],
-            model_name=request_data["model_name"],
+            model_name=model_name,
+            model_configs=model_configs,
             json_schema=request_data["json_schema"],
             stream=True
         )

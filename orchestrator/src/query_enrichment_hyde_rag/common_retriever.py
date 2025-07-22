@@ -1,4 +1,3 @@
-import json
 from pathlib import Path
 from typing_extensions import TypedDict
 from src.error_logger import log_error, Severity, Error

@@ -6,9 +6,13 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'ai_answer_module')
 from src.ai_answer.answer import QuestionRequest, AnswerResponse, answer_question
 
 def main():
+    # prompt_dict = {
+    #     "system": "you are an expert on weight loss drugs",
+    #     "user": "what are uses of weight loss drugs? and what are its side effects? and include any additional information you have on weight loss drugs."
+    # }
     prompt_dict = {
-        "system": "you are an expert on weight loss drugs",
-        "user": "what are uses of weight loss drugs? and what are its side effects? and include any additional information you have on weight loss drugs."
+        "system": "You are a helpful assistant",
+        "user": "what is the capital of France?"
     }
     json_schema = {
         "title": "schema_for_answering",
@@ -35,10 +39,18 @@ def main():
             }
         }
     }
+    model_configs = {
+        "temperature": 0.5,
+        "max_tokens": 1000,
+        "top_p": 0.9,
+        "top_k": 50
+    }
     req = QuestionRequest(
         prompt_dict=prompt_dict,
         productSpecialtyKey="tes-configs/wld",
         # json_schema=json_schema,
+        model_configs=model_configs,
+        model_name="gemini-2.5-pro",
         stream=False
     )
     # resp: Iterator[AnswerResponse] = answer_question(req)
