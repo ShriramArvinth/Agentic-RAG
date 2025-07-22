@@ -1,13 +1,9 @@
 from typing import Any
-from dotenv import load_dotenv
 from fastapi import HTTPException
 from langchain_core.language_models.chat_models import BaseChatModel
 from .error_logger import Error, Severity, log_error
 from langchain.chat_models import init_chat_model
 from .utils import log_start, log_end
-
-
-load_dotenv()
 
 def infer_provider(model_name: str) -> str:
     """Infers the provider from the model name."""
