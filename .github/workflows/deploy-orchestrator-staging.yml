@@ -1,13 +1,7 @@
 name: Deploy Staging Orchestrator - AI Products Dev
 
 on:
-  push:
-    branches:
-      - main
-    paths:
-      - "orchestrator/**"
-      - ".github/workflows/deploy-orchestrator-staging.yml"
-
+  workflow_dispatch:
 
 env:
   PROJECT_ID: ai-products-dev-8d57
