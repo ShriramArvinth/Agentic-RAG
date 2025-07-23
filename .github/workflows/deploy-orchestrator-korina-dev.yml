@@ -8,7 +8,6 @@ on:
       - ".github/workflows/deploy-orchestrator-korina-dev.yml"
   workflow_dispatch:
 
-
 env:
   PROJECT_ID: korina-platform-dev
   REGION: us-central1
@@ -18,57 +17,87 @@ env:
   WEAVIATE_GRPC_PORT: "50051"
 
 jobs:
-  pull-and-publish-orchestrator-ai-image-to-korina:
+  pull-modify-and-publish-orchestrator-image:
     runs-on: ubuntu-latest
     steps:
       # Authenticate ai products dev account to get latest tag and pull image from uat artifact registry
-      - name: Authenticate with Google Cloud
+      - name: Authenticate with Google Cloud (AI Products)
         uses: google-github-actions/auth@v1
         with:
           credentials_json: ${{ secrets.GCP_AI_PRODUCTS_DEV }}
+      
       - name: Install jq
         run: sudo apt-get install jq
     
       - name: Get latest image tag
         id: get-latest-image-tag
-        run:
-          |
+        run: |
           IMAGE_TAG=$(gcloud run services describe orchestrator-dev --region=us-central1 --format="json" | jq -r '.spec.template.spec.containers[0].image')
           echo "Latest Image Tag: $IMAGE_TAG"
           echo "::set-output name=image-tag::$IMAGE_TAG"
      
-      - name: Configure Docker to use the Artifact Registry Docker repository
+      - name: Configure Docker to use the Artifact Registry Docker repository (AI Products)
         run: gcloud auth configure-docker ${{ env.REGION }}-docker.pkg.dev --quiet
 
       - name: Pull Docker image
         run: docker pull ${{ steps.get-latest-image-tag.outputs.image-tag }}
-      
-      # Authenticate korina dev account to push image
-      - name: Authenticate with Google Cloud
-        uses: google-github-actions/auth@v1
-        with:
-          credentials_json: ${{ secrets.GCP_SA_KORINA_PLATFORM_DEV }}
-
-      - name: Configure Docker to use the Artifact Registry Docker repository
-        run: gcloud auth configure-docker ${{ env.REGION }}-docker.pkg.dev --quiet
 
       - name: Extract commit hash from image identifier
         id: extract-commit-hash
         run: |
           COMMIT_HASH=$(echo "${{ steps.get-latest-image-tag.outputs.image-tag }}" | cut -d':' -f2)
           echo "::set-output name=commit-sha::$COMMIT_HASH" 
-      
-      - name: Push Docker image
-        run:
-          |
-          docker tag ${{ steps.get-latest-image-tag.outputs.image-tag }} ${{ env.GAR_LOCATION }}/orchestrator-dev:${{ steps.extract-commit-hash.outputs.commit-sha }}
+
+      # Switch to Korina authentication for secret access and image push
+      - name: Authenticate with Google Cloud (Korina)
+        uses: google-github-actions/auth@v1
+        with:
+          credentials_json: ${{ secrets.GCP_SA_KORINA_PLATFORM_DEV }}
+
+      - name: Configure Docker to use the Artifact Registry Docker repository (Korina)
+        run: gcloud auth configure-docker ${{ env.REGION }}-docker.pkg.dev --quiet
+
+      - name: Fetch Korina-specific secrets/configs
+        run: |
+          mkdir -p secrets
+          # Fetch the Korina-specific product specialty mapping
+          gcloud secrets versions access latest --secret="PRODUCT_SPECIALITY_MAPPING" --project=${{ env.PROJECT_ID }} > secrets/startup_configs.json
+          echo "Korina-specific configs fetched successfully"
+
+      # Create a temporary Dockerfile to modify the existing image
+      - name: Create Dockerfile for modification
+        run: |
+          cat > Dockerfile.modify << 'EOF'
+          FROM ${{ steps.get-latest-image-tag.outputs.image-tag }}
+          
+          # Replace the secrets directory with Korina-specific secrets
+          # Remove the old secrets directory
+          RUN rm -rf /app/secrets
+          
+          # Copy the new secrets directory
+          COPY secrets/ /app/secrets/
+          
+          # Ensure proper permissions
+          RUN chmod -R 644 /app/secrets/
+          
+          # Maintain the same working directory and entrypoint as the original image
+          WORKDIR /app/src
+          EOF
+
+      - name: Build modified image
+        run: |
+          docker build -f Dockerfile.modify -t ${{ env.GAR_LOCATION }}/orchestrator-dev:${{ steps.extract-commit-hash.outputs.commit-sha }} .
+
+      - name: Push modified Docker image
+        run: |
           docker push ${{ env.GAR_LOCATION }}/orchestrator-dev:${{ steps.extract-commit-hash.outputs.commit-sha }}
+
     outputs:
       commit-sha: ${{ steps.extract-commit-hash.outputs.commit-sha }}
 
   deploy-orchestrator-dev:
     runs-on: ubuntu-latest
-    needs: pull-and-publish-orchestrator-ai-image-to-korina
+    needs: pull-modify-and-publish-orchestrator-image
     steps:
       - name: Checkout code
         uses: actions/checkout@v2
@@ -78,16 +107,16 @@ jobs:
         with:
           credentials_json: ${{ secrets.GCP_SA_KORINA_PLATFORM_DEV }}
       
-      - name: Deploy orchestrator-dev to korina platform prod
+      - name: Deploy orchestrator-dev to korina platform
         run: |
-            gcloud run deploy orchestrator-dev \
-              --image ${{ env.GAR_LOCATION }}/orchestrator-dev:${{ needs.pull-and-publish-orchestrator-ai-image-to-korina.outputs.commit-sha }} \
-              --port 8001 \
-              --memory 4Gi \
-              --region ${{ env.REGION }} \
-              --service-account ai-services-sa-cloud-run@korina-platform-dev.iam.gserviceaccount.com \
-              --allow-unauthenticated \
-              --platform managed \
-              --min=1 \
-              --set-env-vars WEAVIATE_HOST=${{env.WEAVIATE_HOST}},WEAVIATE_PORT=${{env.WEAVIATE_PORT}},WEAVIATE_GRPC_PORT=${{env.WEAVIATE_GRPC_PORT}} \
-              --set-secrets ANTHROPIC_API_KEY=ANTHROPIC_API_KEY:latest,RAG_API_KEY=RAG_API_KEY:latest
+          gcloud run deploy orchestrator-dev \
+            --image ${{ env.GAR_LOCATION }}/orchestrator-dev:${{ needs.pull-modify-and-publish-orchestrator-image.outputs.commit-sha }} \
+            --port 8001 \
+            --memory 4Gi \
+            --region ${{ env.REGION }} \
+            --service-account ai-services-sa-cloud-run@korina-platform-dev.iam.gserviceaccount.com \
+            --allow-unauthenticated \
+            --platform managed \
+            --min=1 \
+            --set-env-vars WEAVIATE_HOST=${{env.WEAVIATE_HOST}},WEAVIATE_PORT=${{env.WEAVIATE_PORT}},WEAVIATE_GRPC_PORT=${{env.WEAVIATE_GRPC_PORT}} \
+            --set-secrets ANTHROPIC_API_KEY=ANTHROPIC_API_KEY:latest,RAG_API_KEY=RAG_API_KEY:latest
