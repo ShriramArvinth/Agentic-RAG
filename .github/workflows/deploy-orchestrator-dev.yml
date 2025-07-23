@@ -8,6 +8,7 @@ on:
       - "orchestrator/**"
       - ".github/workflows/deploy-orchestrator-dev.yml"
 
+
 env:
   PROJECT_ID: ai-products-dev-8d57
   REGION: us-central1
@@ -15,9 +16,9 @@ env:
   WEAVIATE_HOST: "35.202.131.76"
   WEAVIATE_PORT: "8080"
   WEAVIATE_GRPC_PORT: "50051"
-  AI_SEARCH_VERSION: "0.1.12"
-  ANSWER_MODULE_VERSION: "0.1.13"
-  SHARED_KERNEL_MODULE_VERSION: "0.1.2"
+  AI_SEARCH_VERSION: "0.1.13"
+  ANSWER_MODULE_VERSION: "0.1.14"
+  SHARED_KERNEL_MODULE_VERSION: "0.1.3"
 
 jobs:
   build-deploy-dev:
@@ -75,12 +76,6 @@ jobs:
             -H "Accept: application/octet-stream" \
             -o sources/shared_kernel-${SHARED_KERNEL_MODULE_VERSION}-py3-none-any.whl \
             https://api.github.com/repos/icliniqSmartDoctor/icliniq-intelli-rag/releases/assets/$(curl -s -H "Authorization: token $GITHUB_TOKEN" https://api.github.com/repos/icliniqSmartDoctor/icliniq-intelli-rag/releases/tags/shared_kernel-v${SHARED_KERNEL_MODULE_VERSION} | jq -r '.assets[] | select(.name=="shared_kernel-'${SHARED_KERNEL_MODULE_VERSION}'-py3-none-any.whl") | .id')
-
-      - name: Fetch product specialty mapping from Secret Manager
-        run: |
-          mkdir -p secrets
-          gcloud secrets versions access latest --secret="PRODUCT_SPECIALITY_MAPPING" --project=${{ env.PROJECT_ID }} > secrets/startup_configs.json
-          echo "Product specialty mapping fetched successfully"
 
       - name: Update pyproject.toml with correct versions
         env:

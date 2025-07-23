@@ -1,3 +1,4 @@
+import os
 import json
 from typing import AsyncIterator
 from langgraph.graph.state import CompiledStateGraph
@@ -55,17 +56,15 @@ def init_graph() -> CompiledStateGraph:
     return graph
 
 async def get_graph_result(graph_instance: CompiledStateGraph, query: str, productSpecialtyKey: str, followups_enabled: bool, chatTitle_enabled: bool, additionalActions: AdditionalActions) -> AsyncIterator[tuple[str, str]]:
+
     try:
+        # Load the startup_configs.json file
+        config_path = os.path.join(os.path.dirname(__file__), '../secrets/startup_configs.json')
+        with open(config_path, 'r') as f:
+            startup_configs = json.load(f)
 
-        bucket_name_map = {
-            "tes": "tes-configs"
-        }
-
-        key_parts = productSpecialtyKey.split('/', 1)
-        if len(key_parts) < 2:
-            raise ValueError(f"Invalid productSpecialtyKey format: '{productSpecialtyKey}'. Expected 'bucket_name/directory_name'.")
-        bucket_name, directory_name = key_parts
-        bucket_name = bucket_name_map.get(bucket_name)
+        # Use productSpecialtyKey as the key to get the value
+        bucket_name, directory_name = startup_configs.get(productSpecialtyKey).split('/', 1)
 
         graph_input = {
             "messages": [

@@ -40,6 +40,7 @@ ai_answer_module/custom_package_build.sh
 # orchestrator
 orchestrator/.venv/
 orchestrator/secrets/
+orchestrator/config_buckets/
 orchestrator/models/
 orchestrator/.env
 orchestrator/build/*
@@ -53,6 +54,8 @@ orchestrator/custom_package_sync.sh
 
 # shared kernel
 shared_kernel/.venv/
+shared_kernel/secrets/
+shared_kernel/config_buckets/
 shared_kernel/src/shared_kernel.egg-info/*
 shared_kernel/src/shared_kernel/__pycache__/
 shared_kernel/custom_package_build.sh

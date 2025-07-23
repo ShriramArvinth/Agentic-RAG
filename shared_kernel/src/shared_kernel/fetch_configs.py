@@ -1,3 +1,4 @@
+import os
 import json
 from typing import Optional
 from google.cloud.storage import Client
@@ -28,21 +29,30 @@ def initialize_configs():
         message="Starting configuration initialization"
     ))
     
-    bucket_name = "tes-configs"
-    directory_names = [
-        "wld",
-        "t1d",
-        "epilepsy_and_seizures"
-    ]
+    # Read startup configs from ../secrets/startup_configs.json
+    startup_config_path = "../secrets/startup_configs.json"
+    with open(startup_config_path, 'r') as f:
+        startup_configs_json = json.load(f)
 
-    for dir_name in directory_names:
-        dict_key = f"{bucket_name}/{dir_name}"
-        config_contents_list = fetch_data_files_from_gcs(
-            bucket_name=bucket_name,
-            directory_name=dir_name,
-            file_paths_in_bucket=["configs.json"]
-        )
-        singleton_config_json[dict_key] = json.loads(config_contents_list[0])
+    # value = bucket/subdomain
+    all_values = list(startup_configs_json.values())
+    bucket_names = set()
+    for v in all_values:
+        if isinstance(v, str) and "/" in v:
+            bucket = v.split("/")[0]
+            bucket_names.add(bucket)
+
+    config_buckets_path = "../config_buckets"
+    for bucket in bucket_names:
+        dest_dir = os.path.join(config_buckets_path, bucket)
+        download_bucket(bucket, destination_directory=dest_dir)
+
+    for dir_name in all_values:
+        dict_key = dir_name
+        config_json_path = os.path.join(config_buckets_path, dir_name, "configs.json")
+        with open(config_json_path, "r") as f:
+            config_contents_list = json.load(f)
+        singleton_config_json[dict_key] = config_contents_list
 
     for key, value in singleton_config_json.items():
         # key in singleton config json = gcp config.json path
@@ -52,15 +62,30 @@ def initialize_configs():
                 # group_type is orchestrator, answer, etc.
                 if item.get("type") == "file":
                     file_path = item.get("value")
-                    file_contents = fetch_data_files_from_gcs(
-                        bucket_name=bucket_name,
-                        directory_name=dir_name,
-                        file_paths_in_bucket=[file_path]
-                    )
+                    with open(config_buckets_path + "/" + key + "/" + file_path, 'r') as f:
+                        file_contents = f.read()
                     singleton_file_contents_key = f"{key}/{file_path}"
-                    singleton_file_contents[singleton_file_contents_key] = file_contents[0]
+                    singleton_file_contents[singleton_file_contents_key] = file_contents
 
     print("configs and file contents initialized successfully.")
+
+
+def download_bucket(bucket_name, destination_directory="", workers=8, max_results=1000):
+    """Download all of the blobs in a bucket, concurrently in a process pool."""
+    from google.cloud.storage import Client, transfer_manager
+    import os
+    os.makedirs(destination_directory, exist_ok=True)
+    storage_client = Client()
+    bucket = storage_client.bucket(bucket_name)
+    blob_names = [blob.name for blob in bucket.list_blobs(max_results=max_results)]
+    results = transfer_manager.download_many_to_path(
+        bucket, blob_names, destination_directory=destination_directory, max_workers=workers
+    )
+    for name, result in zip(blob_names, results):
+        if isinstance(result, Exception):
+            print(f"Failed to download {name} due to exception: {result}")
+        else:
+            print(f"Downloaded {name} to {os.path.join(destination_directory, name)}.")
 
 
 def lazy_fetch_configs(bucket_name: str, directory_name: str) -> str:
