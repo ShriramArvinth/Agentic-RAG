@@ -77,6 +77,13 @@ jobs:
             -o sources/shared_kernel-${SHARED_KERNEL_MODULE_VERSION}-py3-none-any.whl \
             https://api.github.com/repos/icliniqSmartDoctor/icliniq-intelli-rag/releases/assets/$(curl -s -H "Authorization: token $GITHUB_TOKEN" https://api.github.com/repos/icliniqSmartDoctor/icliniq-intelli-rag/releases/tags/shared_kernel-v${SHARED_KERNEL_MODULE_VERSION} | jq -r '.assets[] | select(.name=="shared_kernel-'${SHARED_KERNEL_MODULE_VERSION}'-py3-none-any.whl") | .id')
 
+      - name: Fetch product specialty mapping from Secret Manager
+        run: |
+          mkdir -p secrets
+          gcloud secrets versions access latest --secret="PRODUCT_SPECIALITY_MAPPING" --project=${{ env.PROJECT_ID }} > secrets/startup_configs.json
+          echo "Product specialty mapping fetched successfully"
+
+
       - name: Update pyproject.toml with correct versions
         env:
           AI_SEARCH_VERSION: ${{ env.AI_SEARCH_VERSION }}
