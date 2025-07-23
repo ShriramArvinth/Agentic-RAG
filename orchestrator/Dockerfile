@@ -25,5 +25,6 @@ RUN python download_models.py
 
 EXPOSE 8080
 
-# Run from the app directory, not src
-CMD ["uvicorn", "src.serve_graph:app", "--host", "0.0.0.0", "--port", "8001"]
+# Run from the app/src directory
+WORKDIR /app/src
+CMD ["uvicorn", "serve_graph:app", "--host", "0.0.0.0", "--port", "8001"]
