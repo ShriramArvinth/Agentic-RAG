@@ -91,8 +91,8 @@ async def get_graph_result(graph_instance: CompiledStateGraph, query: str, produ
 
         async for stream_mode, data in graph_stream:
             if stream_mode == "updates":
-                if "combiner" in data:
-                    all_chunks = data["combiner"].get("messages")[-1].content.get("chunks")
+                if "rerank_chunks" in data:
+                    all_chunks = data["rerank_chunks"].get("messages")[-1].content.get("chunks")
                     event = "retrieved_chunks"
                     payload = {"retrieved_chunks": all_chunks}
                     yield f"event: {event}\ndata: {json.dumps(payload)}\n\n"
