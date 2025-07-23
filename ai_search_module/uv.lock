@@ -9,7 +9,7 @@ resolution-markers = [
 
 [[package]]
 name = "ai-search"
-version = "0.1.12"
+version = "0.1.14"
 source = { editable = "." }
 dependencies = [
     { name = "fastapi", extra = ["standard"] },
@@ -38,7 +38,7 @@ requires-dist = [
     { name = "llama-index-embeddings-huggingface", specifier = ">=0.5.3" },
     { name = "llama-index-vector-stores-weaviate", specifier = ">=1.3.1" },
     { name = "requests", specifier = ">=2.32.3" },
-    { name = "shared-kernel", path = "sources/shared_kernel-0.1.3-py3-none-any.whl" },
+    { name = "shared-kernel", path = "sources/shared_kernel-0.1.4-py3-none-any.whl" },
     { name = "weaviate-client", specifier = ">=4.13.2" },
 ]
 
@@ -2707,14 +2707,14 @@ wheels = [
 
 [[package]]
 name = "shared-kernel"
-version = "0.1.3"
-source = { path = "sources/shared_kernel-0.1.3-py3-none-any.whl" }
+version = "0.1.4"
+source = { path = "sources/shared_kernel-0.1.4-py3-none-any.whl" }
 dependencies = [
     { name = "google-cloud-logging" },
     { name = "google-cloud-storage" },
 ]
 wheels = [
-    { filename = "shared_kernel-0.1.3-py3-none-any.whl", hash = "sha256:c1bf48ea79e725d2f29e1b48a68bdeb42f5fa9af60d5e2d972fc91676c914b23" },
+    { filename = "shared_kernel-0.1.4-py3-none-any.whl", hash = "sha256:3d440182171ac50c255d01f501214de1e434ec3f1e104bc3838d876423ed802d" },
 ]
 
 [package.metadata]

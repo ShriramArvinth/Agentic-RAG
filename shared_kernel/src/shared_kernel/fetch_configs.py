@@ -62,7 +62,7 @@ def initialize_configs():
                 # group_type is orchestrator, answer, etc.
                 if item.get("type") == "file":
                     file_path = item.get("value")
-                    with open(config_buckets_path + "/" + key + "/" + file_path, 'r') as f:
+                    with open(config_buckets_path + "/" + key + "/" + file_path, 'r', encoding='utf-8') as f:
                         file_contents = f.read()
                     singleton_file_contents_key = f"{key}/{file_path}"
                     singleton_file_contents[singleton_file_contents_key] = file_contents

@@ -13,11 +13,15 @@ def combiner(state: State):
     # prepare the content of the chunk (chunk + slug)
     formatted_chunks: List[str] = []
     for node in all_nodes:
-        slug_list = node.metadata["section_slug"]
-        # prepend a # for every slug
-        slug_str = ", ".join(map(lambda s: f"# {s}", slug_list))
+        slug_str = ""
+        slug_list = node.metadata.get("section_slug", "")
+        if slug_list:
+            slug_str = ", ".join(f"# {s}" for s in slug_list)
         content = node.get_content()
-        chunk_text = f"{slug_str}\n\n{content}"
+        if slug_str:
+            chunk_text = f"{slug_str}\n\n{content}"
+        else:
+            chunk_text = content
         formatted_chunks.append(chunk_text)
 
     return {

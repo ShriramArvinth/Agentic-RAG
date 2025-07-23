@@ -10,10 +10,15 @@ from .rerank_chunks import rerank_chunks_node
 from .answer_node import answer_service
 from .answer_extra_node import answer_supplement 
 from shared_kernel.fetch_configs import fetch_service_specific_configs
+from pathlib import Path
 import json
 
 def enabled_node_configs():
-    bucket_name, directory_name = "tes-configs", "wld"
+    startup_config_path = Path(__file__).parent.parent.parent / "secrets" / "startup_configs.json"
+    with open(startup_config_path, "r") as f:
+        startup_configs = json.load(f)
+    first_key, first_value = next(iter(startup_configs.items()))
+    bucket_name, directory_name = first_value.split("/", 1)
 
     hyde_enabled, qe_enabled = fetch_service_specific_configs(
         module_name="orchestrator",
