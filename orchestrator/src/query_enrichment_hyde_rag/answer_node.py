@@ -1,7 +1,8 @@
 import json
 from typing import Iterator
 from .shared_types import State, message_item
-from .utils import log_start, log_end
+from shared_kernel.utils import execution_time_info
+from shared_kernel.error_logger import log_info, Info
 from shared_kernel.fetch_configs import fetch_service_specific_configs
 from src.error_logger import log_error, Severity, Error
 from langchain.prompts import PromptTemplate
@@ -9,7 +10,15 @@ from ai_answer.answer import QuestionRequest, AnswerResponse, answer_question
 from langgraph.config import get_stream_writer
 
 def answer_service(state: State):
-    log_start("answer_service", "Generate answer using LLM with retrieved context")
+    
+    log_info(Info(
+        module="answer_service",
+        message=execution_time_info(
+            function_name="answer_service",
+            description="Generate answer using LLM with retrieved context",
+            status="START"
+        )
+    ))
     try:
         # Check that the last message is from the retriever service
         assert state["messages"][-1].type == "reranked_chunks", (
@@ -96,13 +105,27 @@ slugs at the beginning. While answering, make use of these slugs to embed them i
             stream=True
         )
         resp_gen: Iterator[AnswerResponse] = answer_question(req)
-        log_start("answer_service", "Starting to stream answer chunks")
+        log_info(Info(
+            module="answer_service",
+            message=execution_time_info(
+                function_name="answer_service",
+                description="Starting to stream answer chunks",
+                status="START"
+            )
+        ))
         answer_chunks = []
         for chunk in resp_gen:
             writer({"answer_chunk": chunk.get("answer")})
             answer_chunks.append(chunk.get("answer"))
         answer = "".join(answer_chunks)
-        log_end("answer_service", "Successfully generated answer using LLM")
+        log_info(Info(
+            module="answer_service",
+            message=execution_time_info(
+                function_name="answer_service",
+                description="Successfully generated answer using LLM",
+                status="END"
+            )
+        ))
         return {
             "messages": [
                 message_item(

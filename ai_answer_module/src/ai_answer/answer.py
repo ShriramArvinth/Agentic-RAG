@@ -5,10 +5,10 @@ import json
 from typing import Iterator
 from dotenv import load_dotenv
 from .models import get_langchain_chat_model
-from shared_kernel.error_logger import Info, Error, Severity, log_error
+from shared_kernel.error_logger import Info, Error, Severity, log_error, log_info
 from shared_kernel.singleton_store import singleton_file_contents
 from shared_kernel.fetch_configs import initialize_configs, fetch_service_specific_configs
-from .utils import log_start, log_end
+from shared_kernel.utils import execution_time_info
 
 # un-comment if testing this package separately
 # load_dotenv()
@@ -56,23 +56,58 @@ def answer_question(request: QuestionRequest) -> Union[Dict[str, str], Iterator[
         messages.append(HumanMessage(content=user_prompt_content))
 
         def _stream_response():
-            log_start("langchain_answer","Streaming response started")
+            log_info(Info(
+                module="langchain_answer",
+                message=execution_time_info(
+                    function_name="_stream_response",
+                    description="Streaming response started",
+                    status="START"
+                )
+            ))
             response = chat_model.stream(messages)
             for chunk in response:
                 if request.get("json_schema"):
                     answer = json.dumps(chunk)
-                    log_end("langchain_answer", "Streaming first chunk")
+                    log_info(Info(
+                        module="langchain_answer",
+                        message=execution_time_info(
+                            function_name="_stream_response",
+                            description="Streaming first chunk",
+                            status="END"
+                        )
+                    ))
                 else:
                     answer = chunk.content
-                    log_end("langchain_answer", "Streaming first chunk")
+                    log_info(Info(
+                        module="langchain_answer",
+                        message=execution_time_info(
+                            function_name="_stream_response",
+                            description="Streaming first chunk",
+                            status="END"
+                        )
+                    ))
                 yield AnswerResponse(answer=answer)
 
         if request.get("stream"):
             return _stream_response()
         else:
-            log_start("langchain_answer","Generating Normal answer with Langchain")
+            log_info(Info(
+                module="langchain_answer",
+                message=execution_time_info(
+                    function_name="answer_question",
+                    description="Generating Normal answer with Langchain",
+                    status="START"
+                )
+            ))
             response = chat_model.invoke(messages)
-            log_end("langchain_answer","Generating Normal answer with Langchain ended")
+            log_info(Info(
+                module="langchain_answer",
+                message=execution_time_info(
+                    function_name="answer_question",
+                    description="Generating Normal answer with Langchain ended",
+                    status="END"
+                )
+            ))
             if request.get("json_schema"):
                 answer = json.dumps(response)
             else:

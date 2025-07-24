@@ -10,7 +10,8 @@ from src.query_enrichment_hyde_rag.graph_builder import build_graphs
 from fastapi import FastAPI, HTTPException, Depends, Header
 from fastapi.responses import JSONResponse
 from contextlib import asynccontextmanager
-from src.query_enrichment_hyde_rag.utils import log_start, log_end
+from typing import Optional
+from langgraph.graph.state import CompiledStateGraph
 from ai_search.singleton import get_singleton_retriever
 from fastapi.responses import StreamingResponse
 from src.graph_handler import get_graph_result, askquery
@@ -64,13 +65,11 @@ async def lifespan(app: FastAPI):
     ai_search_retriever = await get_singleton_retriever()
 
     # Log successful initialization
-    log_start("log_info", "Calling log_info for orchestrator service initialization")
     log_info(Info(
         module="serve_graph",
         message="Orchestrator service initialized successfully"
     ))
-    log_end("log_info", "Finished log_info for orchestrator service initialization")
-
+    
     yield
 
     ai_search_retriever = await get_singleton_retriever()
@@ -83,12 +82,10 @@ app = FastAPI(lifespan=lifespan)
 async def query_endpoint(request: askquery, auth: bool = Depends(verify_api_key)):
     try:
         # Log the incoming request
-        log_start("log_info", f"Calling log_info for query request: {request.productSpecialtyKey}")
         log_info(Info(
             module="serve_graph",
             message=f"Processing query request for productSpecialtyKey: {request.productSpecialtyKey}"
         ))
-        log_end("log_info", f"Finished log_info for query request: {request.productSpecialtyKey}")
 
         # Get the correct graph for this productSpecialtyKey
         specialty_key = request.productSpecialtyKey
@@ -126,12 +123,10 @@ async def query_endpoint(request: askquery, auth: bool = Depends(verify_api_key)
 @app.get("/health")
 async def health_check():
     # Log health check
-    log_start("log_info", "Calling log_info for health check endpoint")
     log_info(Info(
         module="serve_graph",
         message="Health check endpoint called"
     ))
-    log_end("log_info", "Finished log_info for health check endpoint")
     return {"status": "healthy", "service": "orchestrator"}
 
 

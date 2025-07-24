@@ -8,7 +8,6 @@ from typing import Optional
 from src.query_enrichment_hyde_rag import (
     message_item
 )
-from src.query_enrichment_hyde_rag.utils import log_start, log_end
 
 class querycontent(BaseModel):
     question: str

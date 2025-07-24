@@ -4,7 +4,8 @@ from src.error_logger import log_error, Severity, Error
 from typing import Dict, Any, List
 from llama_index.core.schema import ImageNode, IndexNode, TextNode, NodeWithScore
 from ai_search.retrieve import AiSearch, QueryRequest, QueryItem  # Import AiSearch, QueryRequest, QueryItem for clarity
-from .utils import log_start, log_end
+from shared_kernel.utils import execution_time_info
+from shared_kernel.error_logger import log_info, Info
 
 
 class ContextGetterInput(TypedDict):
@@ -37,7 +38,14 @@ def deserialize_node_custom(serialized_object: Dict[str, Any]) -> NodeWithScore:
 
 
 async def call_retriever(private_input: ContextGetterInput):
-    log_start("call_retriever", "Retrieve chunks from AI search service")
+    log_info(Info(
+        module="call_retriever",
+        message=execution_time_info(
+            function_name="call_retriever",
+            description="Retrieve chunks from AI search service",
+            status="START"
+        )
+    ))
     try:
         input_query = private_input.get("input_string")
         max_context_words = private_input.get("max_context_words")
@@ -67,7 +75,14 @@ async def call_retriever(private_input: ContextGetterInput):
                 query_nodes.extend(result.get("nodes", []))
         # Deserialize nodes as before
         context_nodes = [deserialize_node_custom(node) for node in query_nodes]
-        log_end("call_retriever", "Successfully retrieved and deserialized chunks")
+        log_info(Info(
+            module="call_retriever",
+            message=execution_time_info(
+                function_name="call_retriever",
+                description="Successfully retrieved and deserialized chunks",
+                status="END"
+            )
+        ))
         return {
             "context_nodes": context_nodes,
         }

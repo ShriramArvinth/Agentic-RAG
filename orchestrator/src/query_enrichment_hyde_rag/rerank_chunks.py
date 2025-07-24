@@ -1,7 +1,8 @@
 from .shared_types import State, message_item 
 from typing import List
 from sentence_transformers import CrossEncoder
-from .utils import log_start, log_end
+from shared_kernel.utils import execution_time_info
+from shared_kernel.error_logger import log_info, Info
 from pathlib import Path
 from shared_kernel.model_manager import encoder_manager
 
@@ -13,11 +14,25 @@ model = None
 async def load_cross_encoder_model():
     global model
     if model is None:
-        log_start("rerank_chunks_node", "Loading cross-encoder model from encoder_manager")
+        log_info(Info(
+            module="rerank_chunks_node",
+            message=execution_time_info(
+                function_name="load_cross_encoder_model",
+                description="Loading cross-encoder model from encoder_manager",
+                status="START"
+            )
+        ))
         model_name = "cross-encoder-ms-marco-MiniLM-L-6-v2"
         model_dir = str(Path(__file__).parent.parent.parent / 'models')
         model = await encoder_manager.get_encoder_model(model_name, model_dir)
-        log_end("rerank_chunks_node", "Cross-encoder model loaded from encoder_manager")
+        log_info(Info(
+            module="rerank_chunks_node",
+            message=execution_time_info(
+                function_name="load_cross_encoder_model",
+                description="Cross-encoder model loaded from encoder_manager",
+                status="END"
+            )
+        ))
 
 import asyncio
 
@@ -44,9 +59,23 @@ async def rerank_chunks_node(state: State):
     await load_cross_encoder_model()
 
     # Rerank the chunks based on relevance to the query
-    log_start("rerank_chunks_node", "Reranking chunks started")
+    log_info(Info(
+        module="rerank_chunks_node",
+        message=execution_time_info(
+            function_name="rerank_chunks",
+            description="Reranking chunks started",
+            status="START"
+        )
+    ))
     reranked_chunks = rerank_chunks(query, chunks, model)
-    log_end("rerank_chunks_node", "Reranking chunks completed")
+    log_info(Info(
+        module="rerank_chunks_node",
+        message=execution_time_info(
+            function_name="rerank_chunks",
+            description="Reranking chunks completed",
+            status="END"
+        )
+    ))
 
     return {
         "messages": [
