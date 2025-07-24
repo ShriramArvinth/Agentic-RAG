@@ -6,8 +6,7 @@ from src.error_logger import Error, Severity, log_error, Info, log_info
 from pydantic import BaseModel
 from typing import Optional
 from src.query_enrichment_hyde_rag import (
-    message_item,
-    build_query_enrichment_hyde_rag_graph
+    message_item
 )
 from src.query_enrichment_hyde_rag.utils import log_start, log_end
 
@@ -33,27 +32,6 @@ class askquery(BaseModel):
 class FinalOutputError(Exception):
     """Custom exception for issues with the final output structure or content."""
     pass
-
-def init_graph() -> CompiledStateGraph:
-    """Initializes and compiles the LangGraph state graph."""
-    # Use the graph builder from the query_enrichment_hyde_rag module
-    log_start("log_info", "Calling log_info for LangGraph state graph initialization")
-    log_info(Info(
-        module="graph_handler",
-        message="Initializing LangGraph state graph"
-    ))
-    log_end("log_info", "Finished log_info for LangGraph state graph initialization")
-    
-    graph = build_query_enrichment_hyde_rag_graph()
-    
-    log_start("log_info", "Calling log_info for LangGraph state graph successfully initialized")
-    log_info(Info(
-        module="graph_handler",
-        message="LangGraph state graph successfully initialized"
-    ))
-    log_end("log_info", "Finished log_info for LangGraph state graph successfully initialized")
-    
-    return graph
 
 async def get_graph_result(graph_instance: CompiledStateGraph, query: str, productSpecialtyKey: str, followups_enabled: bool, chatTitle_enabled: bool, additionalActions: AdditionalActions) -> AsyncIterator[tuple[str, str]]:
 

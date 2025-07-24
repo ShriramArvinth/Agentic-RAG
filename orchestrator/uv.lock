@@ -10,8 +10,8 @@ resolution-markers = [
 
 [[package]]
 name = "ai-answer"
-version = "0.1.15"
-source = { path = "sources/ai_answer-0.1.15-py3-none-any.whl" }
+version = "0.1.16"
+source = { path = "sources/ai_answer-0.1.16-py3-none-any.whl" }
 dependencies = [
     { name = "anthropic" },
     { name = "fastapi" },
@@ -27,7 +27,7 @@ dependencies = [
     { name = "weaviate-client" },
 ]
 wheels = [
-    { filename = "ai_answer-0.1.15-py3-none-any.whl", hash = "sha256:a166876118167fbcbe09eefeaef1f02b5b04d8604543c630ac006518878c7dba" },
+    { filename = "ai_answer-0.1.16-py3-none-any.whl", hash = "sha256:bb8bfcc860172716708f88515459ca17e943e2a5319da39099046bce3b6df08f" },
 ]
 
 [package.metadata]
@@ -48,8 +48,8 @@ requires-dist = [
 
 [[package]]
 name = "ai-search"
-version = "0.1.14"
-source = { path = "sources/ai_search-0.1.14-py3-none-any.whl" }
+version = "0.1.15"
+source = { path = "sources/ai_search-0.1.15-py3-none-any.whl" }
 dependencies = [
     { name = "fastapi", extra = ["standard"] },
     { name = "google-auth" },
@@ -65,7 +65,7 @@ dependencies = [
     { name = "weaviate-client" },
 ]
 wheels = [
-    { filename = "ai_search-0.1.14-py3-none-any.whl", hash = "sha256:a85a1fd31543982fda474a4cc36eec4851e43bfdf3ed4c35a1e2b8296701ad68" },
+    { filename = "ai_search-0.1.15-py3-none-any.whl", hash = "sha256:447618b8a99f1e58c8f9ac3987bafe29f2e2b6b1b933a8563edbca8b18a5511b" },
 ]
 
 [package.metadata]
@@ -2233,8 +2233,8 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [
-    { name = "ai-answer", path = "sources/ai_answer-0.1.15-py3-none-any.whl" },
-    { name = "ai-search", path = "sources/ai_search-0.1.14-py3-none-any.whl" },
+    { name = "ai-answer", path = "sources/ai_answer-0.1.16-py3-none-any.whl" },
+    { name = "ai-search", path = "sources/ai_search-0.1.15-py3-none-any.whl" },
     { name = "anthropic", specifier = ">=0.50.0" },
     { name = "fastapi", extras = ["standard"], specifier = ">=0.115.12" },
     { name = "google-auth", specifier = ">=2.39.0" },
@@ -2245,7 +2245,7 @@ requires-dist = [
     { name = "llama-index", specifier = ">=0.12.30" },
     { name = "llama-index-core", specifier = ">=0.12.30" },
     { name = "python-dotenv", specifier = ">=1.0.0" },
-    { name = "shared-kernel", path = "sources/shared_kernel-0.1.4-py3-none-any.whl" },
+    { name = "shared-kernel", path = "sources/shared_kernel-0.1.5-py3-none-any.whl" },
 ]
 
 [[package]]
@@ -3078,14 +3078,14 @@ wheels = [
 
 [[package]]
 name = "shared-kernel"
-version = "0.1.4"
-source = { path = "sources/shared_kernel-0.1.4-py3-none-any.whl" }
+version = "0.1.5"
+source = { path = "sources/shared_kernel-0.1.5-py3-none-any.whl" }
 dependencies = [
     { name = "google-cloud-logging" },
     { name = "google-cloud-storage" },
 ]
 wheels = [
-    { filename = "shared_kernel-0.1.4-py3-none-any.whl", hash = "sha256:3d440182171ac50c255d01f501214de1e434ec3f1e104bc3838d876423ed802d" },
+    { filename = "shared_kernel-0.1.5-py3-none-any.whl", hash = "sha256:a8ea7edbd9fd1c841d7075babb5d4910ad132e703ec513d6a69d0281f735cafa" },
 ]
 
 [package.metadata]

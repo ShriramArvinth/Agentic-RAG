@@ -10,24 +10,18 @@ from .rerank_chunks import rerank_chunks_node
 from .answer_node import answer_service
 from .answer_extra_node import answer_supplement 
 from shared_kernel.fetch_configs import fetch_service_specific_configs
+from shared_kernel.singleton_store import singleton_subdomain_graphs
+from shared_kernel.error_logger import log_error, log_info, Error, Info, Severity
 from pathlib import Path
 import json
 
-def enabled_node_configs():
-    startup_config_path = Path(__file__).parent.parent.parent / "secrets" / "startup_configs.json"
-    with open(startup_config_path, "r") as f:
-        startup_configs = json.load(f)
-    first_key, first_value = next(iter(startup_configs.items()))
-    bucket_name, directory_name = first_value.split("/", 1)
-
+def enabled_node_transformations(bucket_name, directory_name):
     hyde_enabled, qe_enabled = fetch_service_specific_configs(
         module_name="orchestrator",
         bucket_name=bucket_name,
         directory_name=directory_name,
         config_names=["hyde enabled", "query enrichment enabled"] 
     )
-
-    # only include the HYDE and Query Enrichment nodes if enabled
     enabled_nodes = []
     if hyde_enabled:
         enabled_nodes.append("hypothetical_document_embeddings")
@@ -35,47 +29,75 @@ def enabled_node_configs():
         enabled_nodes.append("query_enrichment")
     return enabled_nodes
 
-def build_query_enrichment_hyde_rag_graph() -> CompiledStateGraph:
-    """Builds and compiles the query enrichment HYDE RAG graph."""
-    graph_builder = StateGraph(State)
-    graph_builder.add_node("normal_query", normal_query)
-    graph_builder.add_node("normal_query_retriever", normal_query_retriever)
+def build_graphs(startup_configs):
+    """
+    Build graphs for each config in the provided startup_configs dict.
+    :param startup_configs: dict mapping config keys to 'bucket_name/directory_name' strings
+    """
+    for key, value in startup_configs.items():
+        # value is expected to be 'bucket_name/directory_name'
+        try:
+            bucket_name, directory_name = value.split("/", 1)
+        except Exception as e:
+            log_error(
+                Error(
+                    module="orchestrator",
+                    code=1001,
+                    description=f"Skipping config {key} due to invalid value: {value}",
+                    exception=e
+                ),
+                Severity.ERROR
+            )
+            continue
 
-    enabled = enabled_node_configs()
-    if "hypothetical_document_embeddings" in enabled:
-        graph_builder.add_node("hypothetical_document_embeddings", hypothetical_document_embeddings)
-        graph_builder.add_node("hyde_retriever", hyde_retriever)
-    if "query_enrichment" in enabled:
-        graph_builder.add_node("query_enrichment", query_enrichment)
-        graph_builder.add_node("qe_retriever", qe_retriever)
+        enabled = enabled_node_transformations(bucket_name, directory_name)
 
-    graph_builder.add_node("combiner", combiner)
-    graph_builder.add_node("rerank_chunks", rerank_chunks_node)
-    graph_builder.add_node("answer_service", answer_service)
-    graph_builder.add_node("answer_extra", answer_supplement)
+        graph_builder = StateGraph(State)
+        graph_builder.add_node("normal_query", normal_query)
+        graph_builder.add_node("normal_query_retriever", normal_query_retriever)
 
+        if "hypothetical_document_embeddings" in enabled:
+            graph_builder.add_node("hypothetical_document_embeddings", hypothetical_document_embeddings)
+            graph_builder.add_node("hyde_retriever", hyde_retriever)
+        if "query_enrichment" in enabled:
+            graph_builder.add_node("query_enrichment", query_enrichment)
+            graph_builder.add_node("qe_retriever", qe_retriever)
 
-    graph_builder.add_edge(START, "normal_query")
-    graph_builder.add_edge("normal_query", "normal_query_retriever")
-    graph_builder.add_edge("normal_query_retriever", "combiner")
+        graph_builder.add_node("combiner", combiner)
+        graph_builder.add_node("rerank_chunks", rerank_chunks_node)
+        graph_builder.add_node("answer_service", answer_service)
+        graph_builder.add_node("answer_extra", answer_supplement)
 
-    # Add edges from START
-    if "hypothetical_document_embeddings" in enabled:
-        graph_builder.add_edge(START, "hypothetical_document_embeddings")
-        graph_builder.add_edge("hypothetical_document_embeddings", "hyde_retriever")
-        graph_builder.add_edge("hyde_retriever", "combiner")
-    
-    if "query_enrichment" in enabled:
-        graph_builder.add_edge(START, "query_enrichment")
-        graph_builder.add_edge("query_enrichment", "qe_retriever")
-        graph_builder.add_edge("qe_retriever", "combiner")
+        graph_builder.add_edge(START, "normal_query")
+        graph_builder.add_edge("normal_query", "normal_query_retriever")
+        graph_builder.add_edge("normal_query_retriever", "combiner")
 
+        if "hypothetical_document_embeddings" in enabled:
+            graph_builder.add_edge(START, "hypothetical_document_embeddings")
+            graph_builder.add_edge("hypothetical_document_embeddings", "hyde_retriever")
+            graph_builder.add_edge("hyde_retriever", "combiner")
+        if "query_enrichment" in enabled:
+            graph_builder.add_edge(START, "query_enrichment")
+            graph_builder.add_edge("query_enrichment", "qe_retriever")
+            graph_builder.add_edge("qe_retriever", "combiner")
 
-    graph_builder.add_edge("combiner", "rerank_chunks")
-    graph_builder.add_edge("rerank_chunks", "answer_service")
-    graph_builder.add_edge("answer_service", "answer_extra")
-    graph_builder.add_edge("answer_extra", END)
+        graph_builder.add_edge("combiner", "rerank_chunks")
+        graph_builder.add_edge("rerank_chunks", "answer_service")
+        graph_builder.add_edge("answer_service", "answer_extra")
+        graph_builder.add_edge("answer_extra", END)
 
-    compiled_graph_obj = graph_builder.compile()
-    print("Query enrichment HYDE RAG graph compiled successfully.")
-    return compiled_graph_obj
+        compiled_graph_obj = graph_builder.compile()
+        singleton_subdomain_graphs[value] = compiled_graph_obj
+        log_info(
+            Info(
+                module="orchestrator",
+                message=f"Query enrichment HYDE RAG graph compiled and stored for config: {value}"
+            )
+        )
+
+    log_info(
+        Info(
+            module="orchestrator",
+            message="All graphs compiled and stored in singleton_subdomain_graphs."
+        )
+    )

@@ -1,11 +1,17 @@
 import sys
 from pathlib import Path
+import json
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'shared_kernel'))
 from src.shared_kernel.singleton_store import singleton_config_json, singleton_file_contents
-from src.shared_kernel.fetch_configs import  initialize_configs, fetch_service_specific_configs
+from src.shared_kernel.fetch_configs import initialize_configs, fetch_service_specific_configs
 
-initialize_configs()
+# Load the startup_configs.json as a dict and pass to initialize_configs
+startup_config_path = Path(__file__).resolve().parents[1] / 'secrets' / 'startup_configs.json'
+with open(startup_config_path, 'r') as f:
+    startup_configs_json = json.load(f)
+
+initialize_configs(startup_configs_json)
 
 def test_specific_configs_fetch():
     bucket_name = "tes-configs"

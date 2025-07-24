@@ -22,17 +22,17 @@ def authenticate_gcp() -> Optional[Client]:
         )
         return None
     
+
 # force load all configs
-def initialize_configs():
+def initialize_configs(startup_configs_json):
+    """
+    Initialize configs using the provided startup_configs dict.
+    :param startup_configs_json: dict loaded from startup_configs.json
+    """
     log_info(Info(
         module="fetch_configs",
         message="Starting configuration initialization"
     ))
-    
-    # Read startup configs from ../secrets/startup_configs.json
-    startup_config_path = "../secrets/startup_configs.json"
-    with open(startup_config_path, 'r') as f:
-        startup_configs_json = json.load(f)
 
     # value = bucket/subdomain
     all_values = list(startup_configs_json.values())
