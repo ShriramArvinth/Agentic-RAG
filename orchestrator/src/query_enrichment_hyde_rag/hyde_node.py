@@ -1,17 +1,26 @@
+
 import json
 from langchain.prompts import PromptTemplate
 from .shared_types import State
-from .utils import log_start, log_end
 from shared_kernel.fetch_configs import fetch_service_specific_configs
 from src.error_logger import log_error, Severity, Error
 from .common_retriever import call_retriever
 from ai_answer.answer import QuestionRequest, AnswerResponse, answer_question
 from typing import Iterator
 from langgraph.config import get_stream_writer
+from shared_kernel.utils import execution_time_info
+from shared_kernel.error_logger import log_info, Info
 
 
 def hypothetical_document_embeddings(state: State) -> State:
-    log_start("hypothetical_document_embeddings", "Generate hypothetical document using HYDE technique")
+    log_info(Info(
+        module="hypothetical_document_embeddings",
+        message=execution_time_info(
+            function_name="hypothetical_document_embeddings",
+            description="Generate hypothetical document using HYDE technique",
+            status="START"
+        )
+    ))
     try:
         assert state["messages"][-1].type == "user_input", f"Expected user_input but got: {state['messages'][-1].type}"
         query = state["messages"][-1].content["query"]
@@ -94,7 +103,14 @@ def hypothetical_document_embeddings(state: State) -> State:
             full_hyde_query += new_content
         writer({"hyde_chunk_end": ""})
 
-        log_end("hypothetical_document_embeddings", "Successfully generated hypothetical document using HYDE")
+        log_info(Info(
+            module="hypothetical_document_embeddings",
+            message=execution_time_info(
+                function_name="hypothetical_document_embeddings",
+                description="Successfully generated hypothetical document using HYDE",
+                status="END"
+            )
+        ))
         return {
             "HYDEContextGetterInput": {
                 "input_string": full_hyde_query
@@ -112,7 +128,14 @@ def hypothetical_document_embeddings(state: State) -> State:
 
 
 async def hyde_retriever(state: State) -> State:
-    log_start("hyde_retriever", "Execute retrieval for HYDE query")
+    log_info(Info(
+        module="hyde_retriever",
+        message=execution_time_info(
+            function_name="hyde_retriever",
+            description="Execute retrieval for HYDE query",
+            status="START"
+        )
+    ))
     
     bucket, directory = state["messages"][-1].content["productSpecialtyKey"]
     
@@ -152,7 +175,14 @@ async def hyde_retriever(state: State) -> State:
     }
     
     context_nodes = (await call_retriever(retriever_input)).get("context_nodes")
-    log_end("hyde_retriever", "Successfully executed retrieval for HYDE query")
+    log_info(Info(
+        module="hyde_retriever",
+        message=execution_time_info(
+            function_name="hyde_retriever",
+            description="Successfully executed retrieval for HYDE query",
+            status="END"
+        )
+    ))
     return {
         "context_nodes": context_nodes
     }

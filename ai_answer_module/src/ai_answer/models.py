@@ -3,7 +3,8 @@ from fastapi import HTTPException
 from langchain_core.language_models.chat_models import BaseChatModel
 from .error_logger import Error, Severity, log_error
 from langchain.chat_models import init_chat_model
-from .utils import log_start, log_end
+from shared_kernel.error_logger import log_info, Info
+from shared_kernel.utils import execution_time_info
 
 def infer_provider(model_name: str) -> str:
     """Infers the provider from the model name."""
@@ -30,7 +31,14 @@ def get_langchain_chat_model(model_name: str, model_configs: dict[str, Any]) -> 
     try:
         provider = infer_provider(model_name)
         
-        log_start("answer_module_init_chat_model", f"Initializing configurable chat model with {model_name}")
+        log_info(Info(
+            module="answer_module_init_chat_model",
+            message=execution_time_info(
+                function_name="get_langchain_chat_model",
+                description=f"Initializing configurable chat model with {model_name}",
+                status="START"
+            )
+        ))
         
         # Handle None configs
         configs = model_configs if model_configs is not None else {}
@@ -42,7 +50,14 @@ def get_langchain_chat_model(model_name: str, model_configs: dict[str, Any]) -> 
             **configs
         )
         
-        log_end("answer_module_init_chat_model", f"Successfully initialized configurable chat model with {model_name}")
+        log_info(Info(
+            module="answer_module_init_chat_model",
+            message=execution_time_info(
+                function_name="get_langchain_chat_model",
+                description=f"Successfully initialized configurable chat model with {model_name}",
+                status="END"
+            )
+        ))
         
         return llm
         

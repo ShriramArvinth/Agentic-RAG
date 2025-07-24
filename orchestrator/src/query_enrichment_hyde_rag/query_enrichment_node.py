@@ -1,7 +1,8 @@
 import json
 from langchain.prompts import PromptTemplate
 from .shared_types import State
-from .utils import log_start, log_end
+from shared_kernel.utils import execution_time_info
+from shared_kernel.error_logger import log_info, Info
 from shared_kernel.fetch_configs import fetch_service_specific_configs
 from src.error_logger import log_error, Severity, Error
 from .common_retriever import call_retriever
@@ -11,7 +12,14 @@ from typing import Iterator
 
 
 def query_enrichment(state: State) -> State:
-    log_start("query_enrichment", "Enrich user query using LLM for better retrieval")
+    log_info(Info(
+        module="query_enrichment",
+        message=execution_time_info(
+            function_name="query_enrichment",
+            description="Enrich user query using LLM for better retrieval",
+            status="START"
+        )
+    ))
     try:
         assert state["messages"][-1].type == "user_input", f"Expected user_input but got {state['messages'][-1].type}"
         query = state["messages"][-1].content["query"]
@@ -92,7 +100,14 @@ def query_enrichment(state: State) -> State:
             full_enriched_query += new_content
         writer({"qe_chunk_end": ""})
 
-        log_end("query_enrichment", "Successfully enriched query using LLM")
+        log_info(Info(
+            module="query_enrichment",
+            message=execution_time_info(
+                function_name="query_enrichment",
+                description="Successfully enriched query using LLM",
+                status="END"
+            )
+        ))
         return {
             "QEContextGetterInput": {
                 "input_string": full_enriched_query
@@ -109,7 +124,14 @@ def query_enrichment(state: State) -> State:
         raise e
 
 async def qe_retriever(state: State) -> State:
-    log_start("qe_retriever", "Execute retrieval for enriched query")
+    log_info(Info(
+        module="qe_retriever",
+        message=execution_time_info(
+            function_name="qe_retriever",
+            description="Execute retrieval for enriched query",
+            status="START"
+        )
+    ))
     
     bucket, directory = state["messages"][-1].content["productSpecialtyKey"]
     
@@ -149,7 +171,14 @@ async def qe_retriever(state: State) -> State:
     }
     
     context_nodes = (await call_retriever(retriever_input)).get("context_nodes")
-    log_end("qe_retriever", "Successfully executed retrieval for enriched query")
+    log_info(Info(
+        module="qe_retriever",
+        message=execution_time_info(
+            function_name="qe_retriever",
+            description="Successfully executed retrieval for enriched query",
+            status="END"
+        )
+    ))
     return {
         "context_nodes": context_nodes
     }

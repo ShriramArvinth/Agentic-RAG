@@ -1,11 +1,19 @@
 from .shared_types import State
-from .utils import log_start, log_end
+from shared_kernel.utils import execution_time_info
+from shared_kernel.error_logger import log_info, Info
 from shared_kernel.fetch_configs import fetch_service_specific_configs
 from src.error_logger import log_error, Severity, Error
 from .common_retriever import call_retriever
 
 def normal_query(state: State) -> State:
-    log_start("normal_query", "Prepare user query for retrieval")
+    log_info(Info(
+        module="normal_query",
+        message=execution_time_info(
+            function_name="normal_query",
+            description="Prepare user query for retrieval",
+            status="START"
+        )
+    ))
     try:
         assert state["messages"][-1].type == "user_input", \
             f"Expected user_input but got {state['messages'][-1].type}"
@@ -16,7 +24,14 @@ def normal_query(state: State) -> State:
                 "input_string": query
             }
         }
-        log_end("normal_query", "Successfully prepared query for retrieval")
+        log_info(Info(
+            module="normal_query",
+            message=execution_time_info(
+                function_name="normal_query",
+                description="Successfully prepared query for retrieval",
+                status="END"
+            )
+        ))
         return result
 
     except Exception as e:
@@ -29,7 +44,14 @@ def normal_query(state: State) -> State:
         raise e
 
 async def normal_query_retriever(state: State) -> State:
-    log_start("normal_query_retriever", "Execute retrieval for normal query")
+    log_info(Info(
+        module="normal_query_retriever",
+        message=execution_time_info(
+            function_name="normal_query_retriever",
+            description="Execute retrieval for normal query",
+            status="START"
+        )
+    ))
     
     bucket, directory = state["messages"][-1].content["productSpecialtyKey"]
     
@@ -69,7 +91,14 @@ async def normal_query_retriever(state: State) -> State:
     }
     
     context_nodes = (await call_retriever(retriever_input)).get("context_nodes")
-    log_end("normal_query_retriever", "Successfully executed retrieval for normal query")
+    log_info(Info(
+        module="normal_query_retriever",
+        message=execution_time_info(
+            function_name="normal_query_retriever",
+            description="Successfully executed retrieval for normal query",
+            status="END"
+        )
+    ))
     return {
         "context_nodes": context_nodes
     }

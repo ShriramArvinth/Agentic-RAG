@@ -9,7 +9,6 @@ from src.query_enrichment_hyde_rag import (
     message_item,
     build_query_enrichment_hyde_rag_graph
 )
-from src.query_enrichment_hyde_rag.utils import log_start, log_end
 
 class querycontent(BaseModel):
     question: str
@@ -37,21 +36,17 @@ class FinalOutputError(Exception):
 def init_graph() -> CompiledStateGraph:
     """Initializes and compiles the LangGraph state graph."""
     # Use the graph builder from the query_enrichment_hyde_rag module
-    log_start("log_info", "Calling log_info for LangGraph state graph initialization")
     log_info(Info(
         module="graph_handler",
         message="Initializing LangGraph state graph"
     ))
-    log_end("log_info", "Finished log_info for LangGraph state graph initialization")
     
     graph = build_query_enrichment_hyde_rag_graph()
     
-    log_start("log_info", "Calling log_info for LangGraph state graph successfully initialized")
     log_info(Info(
         module="graph_handler",
         message="LangGraph state graph successfully initialized"
     ))
-    log_end("log_info", "Finished log_info for LangGraph state graph successfully initialized")
     
     return graph
 

@@ -15,10 +15,11 @@ from shared_kernel.error_logger import (
     log_error,
     log_info
 )
-from .utils import log_start, log_end
+
 from llama_index.core.schema import BaseNode, NodeWithScore
 from ai_search.serialization import serialize_node_custom
 from shared_kernel.model_manager import embedding_manager
+from shared_kernel.utils import execution_time_info
 import asyncio
 
 class WeaviateRetriever:
@@ -96,9 +97,23 @@ class WeaviateRetriever:
             vector_store = WeaviateVectorStore(weaviate_client=self.weaviate_client, index_name=collection_name)
             
             # Get cached embedding model instead of creating new one
-            log_start("ai_search_module", "get the embedding model")
+            log_info(Info(
+                module="ai_search_module",
+                message=execution_time_info(
+                    function_name="get_retriever",
+                    description="get the embedding model",
+                    status="START"
+                )
+            ))
             cached_embedding_model: HuggingFaceEmbedding = await embedding_manager.get_embedding_model(embedding_model, model_dir)
-            log_end("ai_search_module", "Successfully retrieved the embedding model")
+            log_info(Info(
+                module="ai_search_module",
+                message=execution_time_info(
+                    function_name="get_retriever",
+                    description="Successfully retrieved the embedding model",
+                    status="END"
+                )
+            ))
 
             retriever: VectorIndexRetriever = VectorStoreIndex.from_vector_store(
                 vector_store,
