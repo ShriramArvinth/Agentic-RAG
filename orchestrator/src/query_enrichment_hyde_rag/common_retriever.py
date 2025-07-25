@@ -1,11 +1,10 @@
 from pathlib import Path
 from typing_extensions import TypedDict
-from src.error_logger import log_error, Severity, Error
+from shared_kernel.error_logger import log_error, Severity, Error, log_info, Info
 from typing import Dict, Any, List
 from llama_index.core.schema import ImageNode, IndexNode, TextNode, NodeWithScore
 from ai_search.retrieve import AiSearch, QueryRequest, QueryItem  # Import AiSearch, QueryRequest, QueryItem for clarity
 from shared_kernel.utils import execution_time_info
-from shared_kernel.error_logger import log_info, Info
 
 
 class ContextGetterInput(TypedDict):
