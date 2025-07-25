@@ -1,9 +1,8 @@
 from typing import Any
 from fastapi import HTTPException
 from langchain_core.language_models.chat_models import BaseChatModel
-from .error_logger import Error, Severity, log_error
 from langchain.chat_models import init_chat_model
-from shared_kernel.error_logger import log_info, Info
+from shared_kernel.error_logger import log_info, Info, log_error, Error, Severity
 from shared_kernel.utils import execution_time_info
 
 def infer_provider(model_name: str) -> str:

@@ -10,7 +10,7 @@ resolution-markers = [
 
 [[package]]
 name = "ai-answer"
-version = "0.1.16"
+version = "0.1.18"
 source = { virtual = "." }
 dependencies = [
     { name = "anthropic" },
@@ -38,7 +38,7 @@ requires-dist = [
     { name = "langchain-google-vertexai", specifier = ">=2.0.21" },
     { name = "python-dotenv", specifier = ">=1.1.0" },
     { name = "requests", specifier = ">=2.32.3" },
-    { name = "shared-kernel", path = "sources/shared_kernel-0.1.5-py3-none-any.whl" },
+    { name = "shared-kernel", path = "sources/shared_kernel-0.1.6-py3-none-any.whl" },
     { name = "uvicorn", specifier = ">=0.34.2" },
     { name = "weaviate-client", specifier = ">=4.13.2" },
 ]
@@ -1460,14 +1460,14 @@ wheels = [
 
 [[package]]
 name = "shared-kernel"
-version = "0.1.5"
-source = { path = "sources/shared_kernel-0.1.5-py3-none-any.whl" }
+version = "0.1.6"
+source = { path = "sources/shared_kernel-0.1.6-py3-none-any.whl" }
 dependencies = [
     { name = "google-cloud-logging" },
     { name = "google-cloud-storage" },
 ]
 wheels = [
-    { filename = "shared_kernel-0.1.5-py3-none-any.whl", hash = "sha256:d875cd2e3996a0c459e1d973abe13a371aa719ae6eee935d3e29dca59838685a" },
+    { filename = "shared_kernel-0.1.6-py3-none-any.whl", hash = "sha256:dfbaaf5715fed613d55cfc8767a43a4c472f1015bf2a345846d143b858d34b4c" },
 ]
 
 [package.metadata]
