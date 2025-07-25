@@ -1,25 +1,32 @@
-name: Deploy Staging Orchestrator - AI Products Dev
+name: Deploy RAG Agent - AI Products Dev
 
 on:
-  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - "rag_agent/**"
+      - ".github/workflows/deploy-rag-agent-dev.yml"
 
+
+      
 env:
   PROJECT_ID: ai-products-dev-8d57
   REGION: us-central1
   GAR_LOCATION: us-central1-docker.pkg.dev/ai-products-dev-8d57/ai-products
-  WEAVIATE_HOST: "34.55.248.154"
+  WEAVIATE_HOST: "35.202.131.76"
   WEAVIATE_PORT: "8080"
   WEAVIATE_GRPC_PORT: "50051"
-  AI_SEARCH_VERSION: "0.1.8"
-  ANSWER_MODULE_VERSION: "0.1.9"
-  SHARED_KERNEL_MODULE_VERSION: "0.1.0"
+  AI_SEARCH_VERSION: "0.1.16"
+  ANSWER_MODULE_VERSION: "0.1.17"
+  SHARED_KERNEL_MODULE_VERSION: "0.1.6"
 
 jobs:
-  build-deploy-stg:
+  build-deploy-dev:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: orchestrator
+        working-directory: rag_agent
     steps:
       - name: Checkout code
         uses: actions/checkout@v3
@@ -71,6 +78,13 @@ jobs:
             -o sources/shared_kernel-${SHARED_KERNEL_MODULE_VERSION}-py3-none-any.whl \
             https://api.github.com/repos/icliniqSmartDoctor/icliniq-intelli-rag/releases/assets/$(curl -s -H "Authorization: token $GITHUB_TOKEN" https://api.github.com/repos/icliniqSmartDoctor/icliniq-intelli-rag/releases/tags/shared_kernel-v${SHARED_KERNEL_MODULE_VERSION} | jq -r '.assets[] | select(.name=="shared_kernel-'${SHARED_KERNEL_MODULE_VERSION}'-py3-none-any.whl") | .id')
 
+      - name: Fetch product specialty mapping from Secret Manager
+        run: |
+          mkdir -p secrets
+          gcloud secrets versions access latest --secret="PRODUCT_SPECIALITY_MAPPING" --project=${{ env.PROJECT_ID }} > secrets/startup_configs.json
+          echo "Product specialty mapping fetched successfully"
+
+
       - name: Update pyproject.toml with correct versions
         env:
           AI_SEARCH_VERSION: ${{ env.AI_SEARCH_VERSION }}
@@ -81,15 +95,15 @@ jobs:
           sed -i "s/shared_kernel-[0-9]\+\.[0-9]\+\.[0-9]\+-py3-none-any\.whl/shared_kernel-${SHARED_KERNEL_MODULE_VERSION}-py3-none-any.whl/" pyproject.toml
 
       - name: Build image
-        run: docker build . --file Dockerfile --tag ${{ env.GAR_LOCATION }}/orchestrator-staging:${{ steps.vars.outputs.sha }}
+        run: docker build . --file Dockerfile --tag ${{ env.GAR_LOCATION }}/rag-agent:${{ steps.vars.outputs.sha }}
 
       - name: Push image
-        run: docker push ${{ env.GAR_LOCATION }}/orchestrator-staging:${{ steps.vars.outputs.sha }}
+        run: docker push ${{ env.GAR_LOCATION }}/rag-agent:${{ steps.vars.outputs.sha }}
 
-      - name: Deploy to Cloud Run Staging
+      - name: Deploy to Cloud Run Dev
         run: |
-          gcloud run deploy orchestrator-staging \
-              --image ${{ env.GAR_LOCATION }}/orchestrator-staging:${{ steps.vars.outputs.sha }} \
+          gcloud run deploy rag-agent-dev \
+              --image ${{ env.GAR_LOCATION }}/rag_agent:${{ steps.vars.outputs.sha }} \
               --port 8001 \
               --memory 4Gi \
               --region ${{ env.REGION }} \
@@ -97,6 +111,5 @@ jobs:
               --allow-unauthenticated \
               --platform managed \
               --min=1 \
-              --concurrency=80 \
               --set-env-vars WEAVIATE_HOST=${{env.WEAVIATE_HOST}},WEAVIATE_PORT=${{env.WEAVIATE_PORT}},WEAVIATE_GRPC_PORT=${{env.WEAVIATE_GRPC_PORT}} \
               --set-secrets ANTHROPIC_API_KEY=ANTHROPIC_API_KEY:latest,RAG_API_KEY=RAG_API_KEY:latest
