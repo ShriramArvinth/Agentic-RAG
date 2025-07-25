@@ -103,7 +103,7 @@ jobs:
       - name: Deploy to Cloud Run Dev
         run: |
           gcloud run deploy rag-agent-dev \
-              --image ${{ env.GAR_LOCATION }}/rag_agent:${{ steps.vars.outputs.sha }} \
+              --image ${{ env.GAR_LOCATION }}/rag-agent:${{ steps.vars.outputs.sha }} \
               --port 8001 \
               --memory 4Gi \
               --region ${{ env.REGION }} \
