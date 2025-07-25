@@ -52,4 +52,4 @@ prof/
 custom_package_*.sh
 
 # Orchestrator
-/orchestrator/src/custom_tests/
+/rag_agent/src/custom_tests/
