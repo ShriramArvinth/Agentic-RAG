@@ -32,7 +32,7 @@ jobs:
       - name: Get latest image tag
         id: get-latest-image-tag
         run: |
-          IMAGE_TAG=$(gcloud run services describe rag_agent-dev --region=us-central1 --format="json" | jq -r '.spec.template.spec.containers[0].image')
+          IMAGE_TAG=$(gcloud run services describe rag-agent-dev --region=us-central1 --format="json" | jq -r '.spec.template.spec.containers[0].image')
           echo "Latest Image Tag: $IMAGE_TAG"
           echo "::set-output name=image-tag::$IMAGE_TAG"
      
