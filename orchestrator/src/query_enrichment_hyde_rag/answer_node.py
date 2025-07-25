@@ -84,8 +84,13 @@ Here is some relevant context that may help you answer the question.
             # Use the final step prompt template with context from GCP
             user_prompt += final_step_template_with_context
             user_prompt += """
-These context chunks also contain
-slugs at the beginning. While answering, make use of these slugs to embed them in markdown format. Always provide the slugs from the context if it has them
+- When you use any information from a context chunk, **embed the corresponding slug(s) as markdown links** in your answer, at the relevant part of the text.
+    - The slug(s) are always provided at the top of each chunk, one per line, starting with '# ' (e.g., '# article/article-name').
+    - If multiple slugs are present at the top of a chunk, use all relevant slugs as links if you cite information from that chunk.
+    - For example, you might write: [as described here](# article/article-name)
+- Only use information from the provided context, and ignore information not present in the context chunks.
+- Do **not** mention the chunk numbers in your answer.
+
 """
         else:
             # Use the final step prompt template without context from GCP
