@@ -1,7 +1,7 @@
 [project]
-name = "orchestrator"
+name = "rag_agent"
 version = "0.1.0"
-description = "Orchestrator service for coordinating AI search and answer generation workflows in the iCliniq intelligent RAG system."
+description = "Rag agent for coordinating AI search and answer generation workflows in the iCliniq intelligent RAG system."
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
@@ -18,6 +18,11 @@ dependencies = [
     "shared-kernel",
     "ai-search",
     "ai-answer",
+]
+
+[tool.uv]
+override-dependencies = [
+    "torch ; sys_platform != 'darwin'",  # Skip torch on macOS
 ]
 
 [tool.uv.sources]

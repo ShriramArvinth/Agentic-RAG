@@ -2,7 +2,7 @@ import json
 from typing import Iterator
 from .shared_types import State, message_item
 from shared_kernel.utils import execution_time_info
-from shared_kernel.error_logger import log_info, Info, log_error, Severity, Error
+from shared_kernel.error_logger import log_info, Info, log_error, Severity, Error, log_debug, Debug
 from shared_kernel.fetch_configs import fetch_service_specific_configs
 from langchain.prompts import PromptTemplate
 from ai_answer.answer import QuestionRequest, AnswerResponse, answer_question
@@ -10,7 +10,7 @@ from langgraph.config import get_stream_writer
 
 def answer_service(state: State):
     
-    log_info(Info(
+    log_debug(Debug(
         module="answer_service",
         message=execution_time_info(
             function_name="answer_service",
@@ -109,7 +109,7 @@ Here is some relevant context that may help you answer the question.
             stream=True
         )
         resp_gen: Iterator[AnswerResponse] = answer_question(req)
-        log_info(Info(
+        log_debug(Debug(
             module="answer_service",
             message=execution_time_info(
                 function_name="answer_service",
@@ -122,7 +122,7 @@ Here is some relevant context that may help you answer the question.
             writer({"answer_chunk": chunk.get("answer")})
             answer_chunks.append(chunk.get("answer"))
         answer = "".join(answer_chunks)
-        log_info(Info(
+        log_debug(Debug(
             module="answer_service",
             message=execution_time_info(
                 function_name="answer_service",

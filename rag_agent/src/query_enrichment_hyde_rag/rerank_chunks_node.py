@@ -2,7 +2,7 @@ from .shared_types import State, message_item
 from typing import List
 from sentence_transformers import CrossEncoder
 from shared_kernel.utils import execution_time_info
-from shared_kernel.error_logger import log_info, Info
+from shared_kernel.error_logger import log_info, Info, log_debug, Debug
 from pathlib import Path
 from shared_kernel.model_manager import encoder_manager
 
@@ -18,7 +18,7 @@ async def load_cross_encoder_model():
     if _model is None:
         async with _model_lock:
             if _model is None:  # Double-check pattern
-                log_info(Info(
+                log_debug(Debug(
                     module="rerank_chunks_node",
                     message=execution_time_info(
                         function_name="load_cross_encoder_model",
@@ -29,7 +29,7 @@ async def load_cross_encoder_model():
                 model_name = "cross-encoder-ms-marco-MiniLM-L-6-v2"
                 model_dir = str(Path(__file__).parent.parent.parent / 'models')
                 _model = await encoder_manager.get_encoder_model(model_name, model_dir)
-        log_info(Info(
+        log_debug(Debug(
             module="rerank_chunks_node",
             message=execution_time_info(
                 function_name="load_cross_encoder_model",
@@ -63,7 +63,7 @@ async def rerank_chunks_node(state: State):
     await load_cross_encoder_model()
 
     # Rerank the chunks based on relevance to the query
-    log_info(Info(
+    log_debug(Debug(
         module="rerank_chunks_node",
         message=execution_time_info(
             function_name="rerank_chunks",
@@ -72,7 +72,7 @@ async def rerank_chunks_node(state: State):
         )
     ))
     reranked_chunks = rerank_chunks(query, chunks, _model)
-    log_info(Info(
+    log_debug(Debug(
         module="rerank_chunks_node",
         message=execution_time_info(
             function_name="rerank_chunks",

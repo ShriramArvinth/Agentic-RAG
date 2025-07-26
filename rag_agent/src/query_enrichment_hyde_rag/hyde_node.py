@@ -3,7 +3,7 @@ import json
 from langchain.prompts import PromptTemplate
 from .shared_types import State
 from shared_kernel.fetch_configs import fetch_service_specific_configs
-from shared_kernel.error_logger import log_error, Severity, Error, log_info, Info
+from shared_kernel.error_logger import log_error, Severity, Error, log_info, Info, log_debug, Debug
 from .common_retriever import call_retriever
 from ai_answer.answer import QuestionRequest, AnswerResponse, answer_question
 from typing import Iterator
@@ -12,7 +12,7 @@ from shared_kernel.utils import execution_time_info
 
 
 def hypothetical_document_embeddings(state: State) -> State:
-    log_info(Info(
+    log_debug(Debug(
         module="hypothetical_document_embeddings",
         message=execution_time_info(
             function_name="hypothetical_document_embeddings",
@@ -97,7 +97,7 @@ def hypothetical_document_embeddings(state: State) -> State:
             full_hyde_query += new_content
         writer({"hyde_chunk_end": ""})
 
-        log_info(Info(
+        log_debug(Debug(
             module="hypothetical_document_embeddings",
             message=execution_time_info(
                 function_name="hypothetical_document_embeddings",
@@ -122,7 +122,7 @@ def hypothetical_document_embeddings(state: State) -> State:
 
 
 async def hyde_retriever(state: State) -> State:
-    log_info(Info(
+    log_debug(Debug(
         module="hyde_retriever",
         message=execution_time_info(
             function_name="hyde_retriever",
@@ -169,7 +169,7 @@ async def hyde_retriever(state: State) -> State:
     }
     
     context_nodes = (await call_retriever(retriever_input)).get("context_nodes")
-    log_info(Info(
+    log_debug(Debug(
         module="hyde_retriever",
         message=execution_time_info(
             function_name="hyde_retriever",

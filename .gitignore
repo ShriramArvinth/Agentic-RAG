@@ -9,6 +9,7 @@ ENV/
 .envrc
 **/secrets/
 *.env
+uv.lock  # Root-level lock file (individual services have their own)
 
 #  Python byte-code & compiled artefacts
 __pycache__/

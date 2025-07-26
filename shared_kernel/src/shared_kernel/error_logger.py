@@ -35,7 +35,13 @@ class Info:
     module: str
     message: str
 
+@dataclass
+class Debug:
+    module: str
+    message: str
+
 class Severity(Enum):
+    DEBUG = 'DEBUG'
     INFO = 'INFO'
     WARN = 'WARN'
     ERROR = 'ERROR'
@@ -66,6 +72,32 @@ def _log_info_sync(info: Info):
 def log_info(info: Info):
     """Non-blocking info logging function that executes in a background thread."""
     _LOG_EXECUTOR.submit(_log_info_sync, info)
+
+def _log_debug_sync(debug: Debug):
+    """Internal synchronous logging function for debug messages."""
+    logger = logging.getLogger(debug.module)
+    logger.setLevel(logging.DEBUG)
+    
+    log_message = f"module={debug.module} message=\"{debug.message}\""
+
+    try:
+        if is_running_in_gcp():
+            print("Running in GCP")
+            # Google Cloud Logging
+            client = cloud_logging.Client()
+            cloud_logger = client.logger(debug.module)
+            cloud_logger.log_text(log_message, severity='DEBUG')
+        else:
+            print("Running in Non-GCP")
+            # Console Logging
+            logger.debug(log_message)
+    except Exception as e:
+        # Fallback to stderr if logging fails
+        print(f"[ERROR] Failed to log debug: {e}", file=__import__('sys').stderr)
+
+def log_debug(debug: Debug):
+    """Non-blocking debug logging function that executes in a background thread."""
+    _LOG_EXECUTOR.submit(_log_debug_sync, debug)
 
 def _log_error_sync(error: Error, severity: Severity):
     """Internal synchronous logging function for error messages."""

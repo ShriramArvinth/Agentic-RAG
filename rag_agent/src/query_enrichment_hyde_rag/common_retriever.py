@@ -1,6 +1,6 @@
 from pathlib import Path
 from typing_extensions import TypedDict
-from shared_kernel.error_logger import log_error, Severity, Error, log_info, Info
+from shared_kernel.error_logger import log_error, Severity, Error, log_info, Info, log_debug, Debug
 from typing import Dict, Any, List
 from llama_index.core.schema import ImageNode, IndexNode, TextNode, NodeWithScore
 from ai_search.retrieve import AiSearch, QueryRequest, QueryItem  # Import AiSearch, QueryRequest, QueryItem for clarity
@@ -37,7 +37,7 @@ def deserialize_node_custom(serialized_object: Dict[str, Any]) -> NodeWithScore:
 
 
 async def call_retriever(private_input: ContextGetterInput):
-    log_info(Info(
+    log_debug(Debug(
         module="call_retriever",
         message=execution_time_info(
             function_name="call_retriever",
@@ -74,7 +74,7 @@ async def call_retriever(private_input: ContextGetterInput):
                 query_nodes.extend(result.get("nodes", []))
         # Deserialize nodes as before
         context_nodes = [deserialize_node_custom(node) for node in query_nodes]
-        log_info(Info(
+        log_debug(Debug(
             module="call_retriever",
             message=execution_time_info(
                 function_name="call_retriever",

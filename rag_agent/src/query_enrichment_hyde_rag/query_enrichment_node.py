@@ -2,7 +2,7 @@ import json
 from langchain.prompts import PromptTemplate
 from .shared_types import State
 from shared_kernel.utils import execution_time_info
-from shared_kernel.error_logger import log_info, Info, log_error, Severity, Error
+from shared_kernel.error_logger import log_info, Info, log_error, Severity, Error, log_debug, Debug
 from shared_kernel.fetch_configs import fetch_service_specific_configs
 from .common_retriever import call_retriever
 from ai_answer.answer import QuestionRequest, AnswerResponse, answer_question
@@ -11,7 +11,7 @@ from typing import Iterator
 
 
 def query_enrichment(state: State) -> State:
-    log_info(Info(
+    log_debug(Debug(
         module="query_enrichment",
         message=execution_time_info(
             function_name="query_enrichment",
@@ -95,7 +95,7 @@ def query_enrichment(state: State) -> State:
             full_enriched_query += new_content
         writer({"qe_chunk_end": ""})
 
-        log_info(Info(
+        log_debug(Debug(
             module="query_enrichment",
             message=execution_time_info(
                 function_name="query_enrichment",
@@ -119,7 +119,7 @@ def query_enrichment(state: State) -> State:
         raise e
 
 async def qe_retriever(state: State) -> State:
-    log_info(Info(
+    log_debug(Debug(
         module="qe_retriever",
         message=execution_time_info(
             function_name="qe_retriever",
@@ -166,7 +166,7 @@ async def qe_retriever(state: State) -> State:
     }
     
     context_nodes = (await call_retriever(retriever_input)).get("context_nodes")
-    log_info(Info(
+    log_debug(Debug(
         module="qe_retriever",
         message=execution_time_info(
             function_name="qe_retriever",

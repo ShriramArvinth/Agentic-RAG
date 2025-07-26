@@ -13,7 +13,9 @@ from shared_kernel.error_logger import (
     Info,
     Severity,
     log_error,
-    log_info
+    log_info,
+    log_debug,
+    Debug
 )
 
 from llama_index.core.schema import BaseNode, NodeWithScore
@@ -97,7 +99,7 @@ class WeaviateRetriever:
             vector_store = WeaviateVectorStore(weaviate_client=self.weaviate_client, index_name=collection_name)
             
             # Get cached embedding model instead of creating new one
-            log_info(Info(
+            log_debug(Debug(
                 module="ai_search_module",
                 message=execution_time_info(
                     function_name="get_retriever",
@@ -106,7 +108,7 @@ class WeaviateRetriever:
                 )
             ))
             cached_embedding_model: HuggingFaceEmbedding = await embedding_manager.get_embedding_model(embedding_model, model_dir)
-            log_info(Info(
+            log_debug(Debug(
                 module="ai_search_module",
                 message=execution_time_info(
                     function_name="get_retriever",

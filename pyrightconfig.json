@@ -1,0 +1,20 @@
+{
+    "include": [
+        "shared_kernel/src",
+        "ai_search_module/src",
+        "ai_answer_module/src", 
+        "rag_agent/src",
+        "indexer/src"
+    ],
+    "extraPaths": [
+        "./shared_kernel/src",
+        "./ai_search_module/src",
+        "./ai_answer_module/src",
+        "./rag_agent/src", 
+        "./indexer/src"
+    ],
+    "reportMissingImports": false,
+    "reportMissingTypeStubs": false,
+    "pythonVersion": "3.11",
+    "typeCheckingMode": "basic"
+}

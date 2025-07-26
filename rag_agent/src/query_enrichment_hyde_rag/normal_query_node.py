@@ -1,11 +1,11 @@
 from .shared_types import State
 from shared_kernel.utils import execution_time_info
-from shared_kernel.error_logger import log_info, Info, log_error, Severity, Error
+from shared_kernel.error_logger import log_info, Info, log_error, Severity, Error, log_debug, Debug
 from shared_kernel.fetch_configs import fetch_service_specific_configs
 from .common_retriever import call_retriever
 
 def normal_query(state: State) -> State:
-    log_info(Info(
+    log_debug(Debug(
         module="normal_query",
         message=execution_time_info(
             function_name="normal_query",
@@ -23,7 +23,7 @@ def normal_query(state: State) -> State:
                 "input_string": query
             }
         }
-        log_info(Info(
+        log_debug(Debug(
             module="normal_query",
             message=execution_time_info(
                 function_name="normal_query",
@@ -43,7 +43,7 @@ def normal_query(state: State) -> State:
         raise e
 
 async def normal_query_retriever(state: State) -> State:
-    log_info(Info(
+    log_debug(Debug(
         module="normal_query_retriever",
         message=execution_time_info(
             function_name="normal_query_retriever",
@@ -90,7 +90,7 @@ async def normal_query_retriever(state: State) -> State:
     }
     
     context_nodes = (await call_retriever(retriever_input)).get("context_nodes")
-    log_info(Info(
+    log_debug(Debug(
         module="normal_query_retriever",
         message=execution_time_info(
             function_name="normal_query_retriever",
