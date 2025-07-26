@@ -90,10 +90,6 @@ def query_enrichment(state: State) -> State:
                 enriched_query_chunk = parsed_chunk.get("enriched_query", "")
                 new_content = enriched_query_chunk.removeprefix(full_enriched_query)
             except (KeyError, json.JSONDecodeError) as e:
-                print(e)
-                if hasattr(e, 'doc') and hasattr(e, 'lineno') and hasattr(e, 'colno'):
-                    print(e.doc.split('\n')[e.lineno - 1])
-                    print("-" * (e.colno - 1) + "^")
                 raise ValueError(f"Failed to parse enriched query from chunk: {str(e)}")
             writer({"qe_chunk": new_content})
             full_enriched_query += new_content

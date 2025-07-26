@@ -3,7 +3,6 @@ from pathlib import Path
 import json
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'shared_kernel'))
-from src.shared_kernel.singleton_store import singleton_config_json, singleton_file_contents
 from src.shared_kernel.fetch_configs import initialize_configs, fetch_service_specific_configs
 
 # Load the startup_configs.json as a dict and pass to initialize_configs

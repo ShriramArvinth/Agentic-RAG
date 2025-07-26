@@ -53,3 +53,6 @@ custom_package_*.sh
 
 # Orchestrator
 /rag_agent/src/custom_tests/
+
+CODEBASE_ANALYSIS_REPORT.md
+RAG_AGENT_CLEANUP_REPORT.md

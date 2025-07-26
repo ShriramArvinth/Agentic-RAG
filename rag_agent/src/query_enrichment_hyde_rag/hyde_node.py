@@ -91,12 +91,7 @@ def hypothetical_document_embeddings(state: State) -> State:
                 parsed_chunk = json.loads(chunk.get("answer"), strict=False)
                 hyde_query_chunk = parsed_chunk.get("hyde_query", "")
                 new_content = hyde_query_chunk.removeprefix(full_hyde_query) 
-                print(new_content)
             except (KeyError, json.JSONDecodeError) as e:
-                print(e)
-                if hasattr(e, 'doc') and hasattr(e, 'lineno') and hasattr(e, 'colno'):
-                    print(e.doc.split('\n')[e.lineno - 1])
-                    print("-" * (e.colno - 1) + "^")
                 raise ValueError(f"Failed to parse hyde query from chunk: {str(e)}")
             writer({"hyde_chunk": new_content})
             full_hyde_query += new_content

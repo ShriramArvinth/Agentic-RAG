@@ -1,4 +1,3 @@
-import json
 from dotenv import load_dotenv
 from ai_search.retriever_logic import (
     multi_stage_retrieve
@@ -7,8 +6,7 @@ from ai_search.retriever_logic import (
 from ai_search.singleton import get_singleton_retriever
 from pydantic import BaseModel
 from typing import List
-from shared_kernel.fetch_configs import initialize_configs, fetch_service_specific_configs
-from shared_kernel.error_logger import Error, Info, Severity, log_error, log_info
+from shared_kernel.error_logger import Error, Severity, log_error
 
 load_dotenv()
 # initialize_configs()

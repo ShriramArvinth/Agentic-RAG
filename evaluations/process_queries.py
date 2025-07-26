@@ -1,6 +1,5 @@
 import requests
 import pandas as pd
-import json
 
 def get_ai_response(question):
     url = "https://answer-dev-66500298613.us-central1.run.app/answer"

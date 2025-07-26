@@ -90,4 +90,3 @@ if __name__ == "__main__":
     # Example of calling download_folder with a Path object
     datasource_dir = Path(__file__).parent.parent / "datasource"
     download_gcs_folder("indexing-data/tes/wld/", datasource_dir)
-    pass

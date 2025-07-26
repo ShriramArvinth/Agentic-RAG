@@ -1,5 +1,4 @@
 import sys
-from typing import Iterator
 from pathlib import Path
 # Add src directory to path for ai_answer package
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'ai_answer_module'))

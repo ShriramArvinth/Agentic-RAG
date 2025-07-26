@@ -1,11 +1,10 @@
 import weaviate
 from weaviate.client import WeaviateClient
 from weaviate.classes.config import Property, DataType
-from weaviate.classes.config import Configure
 import weaviate.classes as wvc
 from llama_index.vector_stores.weaviate import WeaviateVectorStore
 from llama_index.core.schema import BaseNode
-from typing import List, Dict
+from typing import List
 
 # Function to create a Weaviate client
 def create_weaviate_client(host, port, grpc_port):

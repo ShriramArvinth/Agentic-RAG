@@ -4,7 +4,7 @@ from pydantic import BaseModel
 from .shared_types import State, message_item
 from shared_kernel.fetch_configs import fetch_service_specific_configs
 from shared_kernel.error_logger import log_error, Severity, Error
-from ai_answer.answer import QuestionRequest, AnswerResponse, answer_question
+from ai_answer.answer import QuestionRequest, answer_question
 from langgraph.config import get_stream_writer
 
 

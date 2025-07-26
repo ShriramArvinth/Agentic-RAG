@@ -418,7 +418,7 @@ wheels = [
 
 [[package]]
 name = "shared-kernel"
-version = "0.1.2"
+version = "0.1.6"
 source = { editable = "." }
 dependencies = [
     { name = "google-cloud-logging" },

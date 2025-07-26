@@ -7,7 +7,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))
 import asyncio
 from ai_search.retrieve import AiSearch, QueryRequest, QueryItem
 from ai_search.singleton import get_singleton_retriever
-import json
 
 MODEL_DIR = str(Path(__file__).resolve().parents[1] / 'models')  # update as needed
 

@@ -2,7 +2,7 @@ import os
 import json
 from typing import AsyncIterator
 from langgraph.graph.state import CompiledStateGraph
-from shared_kernel.error_logger import Error, Severity, log_error, Info, log_info
+from shared_kernel.error_logger import Error, Severity, log_error
 from pydantic import BaseModel
 from typing import Optional
 from src.query_enrichment_hyde_rag import (
@@ -30,7 +30,6 @@ class askquery(BaseModel):
 
 class FinalOutputError(Exception):
     """Custom exception for issues with the final output structure or content."""
-    pass
 
 async def get_graph_result(graph_instance: CompiledStateGraph, query: str, productSpecialtyKey: str, followups_enabled: bool, chatTitle_enabled: bool, additionalActions: AdditionalActions) -> AsyncIterator[tuple[str, str]]:
 
