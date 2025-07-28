@@ -11,10 +11,8 @@ from langgraph.config import get_stream_writer
 def answer_supplement(state: State):
     # Find the user input message
     user_input_message = next((msg for msg in state["messages"] if msg.type == "user_input"), None)
-    if not user_input_message:
-        raise ValueError("User input query not found in state.")
 
-    # get the request configs and the ones from gcp
+    # get the request configs and the configs from gcp
     request_configs = user_input_message.content.get("request_configs", {})
     bucket, directory = user_input_message.content["productSpecialtyKey"]
 
@@ -24,12 +22,11 @@ def answer_supplement(state: State):
         directory_name=directory,
         config_names=["followup enabled", "chat title enabled", "additional actions"]
     )
-    askadoctor_enabled = next((item for item in additional_actions if item["name"] == "ask a doctor"), {}).get("value", False)
 
     # resolve conflicts based on precedence
-    followups_enabled = request_configs.get("followups", followups_enabled)
-    chattitle_enabled = request_configs.get("chatTitle", chattitle_enabled)
-    askadoctor_enabled = request_configs.get("additionalActions").get("askadoctor", askadoctor_enabled)
+    followups_enabled = request_configs["followups"] or followups_enabled
+    chattitle_enabled = request_configs["chatTitle"] or chattitle_enabled
+    additional_actions = request_configs["additionalActions"] or additional_actions
 
     tasks = {}
     with ThreadPoolExecutor() as executor:
@@ -37,8 +34,8 @@ def answer_supplement(state: State):
             tasks["followups"] = executor.submit(followup, state)
         if chattitle_enabled:
             tasks["chat_title"] = executor.submit(chat_title, state)
-        if askadoctor_enabled:
-            tasks["askadoctor"] = executor.submit(askaDoctor, state)
+        if additional_actions:
+            tasks["additional_actions"] = executor.submit(additionalActions, state, additional_actions)
 
         writer = get_stream_writer()
         merged = {}
@@ -161,51 +158,83 @@ def chat_title(state: State):
             "chat_title": ""
         }
 
-def askaDoctor(state: State):
-    class AskADoctorFlag(BaseModel):
-        askadoctor: bool
+    
+def additionalActions(state: State, additional_actions: list[dict]):
 
+    answer = state["messages"][-1].content["answer"]
+    user_input_message = next((msg for msg in state["messages"] if msg.type == "user_input"), None)
+    question = user_input_message.content["query"]
+    productSpecialtyKey = user_input_message.content["productSpecialtyKey"]
+
+    from ai_answer.answer import QuestionRequest, answer_question
+    import json
+    from pydantic import BaseModel
+
+    class ActionsResponse(BaseModel):
+        actions: list[str]
+
+    # Collect all enabled actions and their descriptions
+    actions_list = []
+    for action_item in additional_actions:
+        action_name = action_item["name"]
+        action_detailed_description = action_item["value"]
+        actions_list.append({"name": action_name, "description": action_detailed_description})
+
+    if not actions_list:
+        return {"additional_actions": []}
+
+    # Compose a single user prompt with all actions
+    actions_str = "\n".join([
+        f"- {a['name']}: {a['description']}" for a in actions_list
+    ])
+    user_prompt = (
+        f"User question: {question}\n\n"
+        f"Answer: {answer}\n\n"
+        f"Available actions (with descriptions):\n{actions_str}\n\n"
+        f"Based on the above, return a JSON object with a single key 'actions' (list of action names to suggest, empty if none). "
+        f"Do not include any extra text, markdown, or formatting."
+    )
+
+    system_prompt = (
+        "You are an assistant that generates additional actions based on a user's question and the provided answer. "
+        "Given the user's question, the answer, and the list of available actions with their descriptions, determine which actions are relevant and should be suggested to the user. "
+        "Return only a JSON object with a single key 'actions' (list of action names to suggest, empty if none). "
+        "Do not include any extra text, markdown, or formatting."
+    )
+
+    json_schema = {
+        "title": "additional actions schema",
+        "description": "JSON schema for the actions field in the response",
+        "type": "object",
+        "properties": {
+            "actions": {"type": "array", "items": {"type": "string"}}
+        },
+        "required": ["actions"]
+    },
+
+    prompt_dict = {
+        "system": system_prompt,
+        "user": user_prompt
+    }
+
+    req = QuestionRequest(
+        prompt_dict=prompt_dict,
+        productSpecialtyKey="/".join(productSpecialtyKey),
+        model_name="claude-3-5-haiku-20241022",
+        schema=json_schema,
+    )
     try:
-        answer = state["messages"][-1].content["answer"]
-        user_input_message = next((msg for msg in state["messages"] if msg.type == "user_input"), None)
-        question = user_input_message.content["query"]
-        productSpecialtyKey = user_input_message.content["productSpecialtyKey"]
-
-        askadoctor_system_prompt = (
-            "You are a medical expert assistant. Given a user's medical question and the answer provided, decide if the user should be encouraged to consult a real doctor. "
-            "Return only a JSON object with a single key 'askadoctor' (boolean). Set it to true if the question or answer suggests the need for professional medical advice, further evaluation, or if the answer is not sufficient for self-care. "
-            "Set it to false if the answer is clear, safe, and does not require further medical attention. Do not include any extra text, markdown, or formatting."
-        )
-
-        user_prompt = (
-            f"User medical question: {question}\n\n"
-            f"Answer: {answer}\n\n"
-            f"Based on the above, should the user be shown a call-to-action to consult a doctor? "
-            f"Output in JSON format with key: askadoctor (boolean). Do not annotate your answer with ```json or any other formatting."
-        )
-
-        prompt_dict = {
-            "system": askadoctor_system_prompt,
-            "user": user_prompt
-        }
-
-        req = QuestionRequest(
-            prompt_dict=prompt_dict,
-            productSpecialtyKey="/".join(productSpecialtyKey),
-            model_name="claude-3-5-haiku-20241022"
-        )
         resp = answer_question(req)
-        askadoctor_response = AskADoctorFlag(**json.loads(resp["answer"]))
-        return {
-            "askadoctor": askadoctor_response.askadoctor
-        }
+        actions_response = ActionsResponse(**json.loads(resp["answer"]))
+        return {"additional_actions": actions_response.actions}
+
     except Exception as e:
+        from shared_kernel.error_logger import log_error, Severity, Error
         log_error(Error(
             module="query_enrichment_hyde_rag",
-            code=1032,
-            description=f"An error occurred in the ask a doctor service: {str(e)}",
+            code=1042,
+            description=f"An error occurred in the additionalActions service: {str(e)}",
             exception=e
         ), Severity.ERROR)
-        return {
-            "askadoctor": False
-        }
+        return {"additional_actions": []}
+

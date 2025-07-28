@@ -15,8 +15,9 @@ class querycontent(BaseModel):
     answer: Optional[str] = None
     followupQuestions: Optional[list[str]] = None
 
-class AdditionalActions(BaseModel):
-    askadoctor: bool = True
+class actionItem(BaseModel):
+    actionName: str
+    actionDescription: str
 
 class askquery(BaseModel):
     productSpecialtyKey: str
@@ -26,12 +27,12 @@ class askquery(BaseModel):
     enable_dummy_response: Optional[bool] = None
     followups_enabled: Optional[bool] = None
     chatTitle_enabled: Optional[bool] = None
-    additionalActions: AdditionalActions = AdditionalActions()
+    additionalActions: Optional[list[actionItem]] = None
 
 class FinalOutputError(Exception):
     """Custom exception for issues with the final output structure or content."""
 
-async def get_graph_result(graph_instance: CompiledStateGraph, query: str, productSpecialtyKey: str, followups_enabled: bool, chatTitle_enabled: bool, additionalActions: AdditionalActions) -> AsyncIterator[tuple[str, str]]:
+async def get_graph_result(graph_instance: CompiledStateGraph, query: str, productSpecialtyKey: str, followups_enabled: bool, chatTitle_enabled: bool, additionalActions: Optional[list[actionItem]]) -> AsyncIterator[tuple[str, str]]:
 
     try:
         # Load the startup_configs.json file
@@ -50,7 +51,7 @@ async def get_graph_result(graph_instance: CompiledStateGraph, query: str, produ
                         "query": query,
                         "productSpecialtyKey": (bucket_name, directory_name),
                         "request_configs": {
-                            "additionalActions": additionalActions.model_dump(),
+                            "additionalActions": additionalActions,
                             "followups": followups_enabled,
                             "chatTitle": chatTitle_enabled
                         }
@@ -104,8 +105,8 @@ async def get_graph_result(graph_instance: CompiledStateGraph, query: str, produ
                     event = "chat_title"
                     payload = data
                     yield f"event: {event}\ndata: {json.dumps(payload)}\n\n"
-                elif "askadoctor" in data:
-                    event = "askadoctor"
+                elif "additional_actions" in data:
+                    event = "additional_actions"
                     payload = data
                     yield f"event: {event}\ndata: {json.dumps(payload)}\n\n"
           

@@ -23,12 +23,7 @@ logging.basicConfig(
 logger = logging.getLogger("IndexingPipeline")
 
 class IndexingPipeline:
-    def __init__(
-        self,
-        pipeline_config: dict = json.loads(
-            pathlib.Path(__file__).parent.parent.joinpath("configs/pipeline_config.json").read_text()
-        ),
-    ):
+    def __init__(self):
         """
         Initialize the indexing pipeline.
         
@@ -37,6 +32,14 @@ class IndexingPipeline:
             destination_directory: Directory to download files to
             collection_name: Name of the Weaviate collection to create/use
         """
+        try:
+            pipeline_config: dict = json.loads(
+                pathlib.Path(__file__).parent.parent.joinpath("configs/pipeline_config.json").read_text()
+            )
+        except (FileNotFoundError, json.JSONDecodeError) as e:
+            logger.critical(f"Failed to load or parse pipeline_config.json: {e}")
+            raise
+
         self.blob_name = pipeline_config.get("blob_name")
         self.destination_directory = pipeline_config.get("destination_directory")
         self.collection_name = pipeline_config.get("collection_name")
@@ -176,11 +179,7 @@ def main():
     Main function to run the indexing pipeline.
     """
     # Example usage with default parameters
-    pipeline = IndexingPipeline(
-        pipeline_config=json.loads(
-            pathlib.Path(__file__).parent.parent.joinpath("configs/pipeline_config.json").read_text()
-        )
-    )
+    pipeline = IndexingPipeline()
     
     success = pipeline.run()
     if success:
