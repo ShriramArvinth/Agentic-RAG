@@ -1,56 +1,58 @@
-# Model Gateway Module
+# AI Answer Module
 
-This module provides a unified interface for generating answers using various language models, with configuration and prompt management. It is designed to be used as a callable Python function, not as a web server.
+This module serves as the generation component of the RAG system, providing a unified interface for generating coherent answers using various Large Language Models (LLMs). It's designed as a callable Python function that handles model selection and response formatting.
 
-## Features
-- Accepts structured prompts and configuration keys
-- Supports dynamic model selection via config or request
-- Handles both plain and structured (JSON schema) outputs
-- Centralized error logging and config fetching
+## Technical Overview
 
-## Usage
+### Core Components
 
-### Example
+1. **Model Gateway**
+   - Unified interface for multiple LLM providers
+   - Dynamic model selection based on configuration
+   - Standardized error handling and response formatting
+
+2. **Response Processing**
+   - Structured output generation (JSON schema)
+   - Stream handling for real-time responses
+   - Output validation and formatting
+   - Context window optimization
+
+## Implementation Details
+
+### Answer Generation
 ```python
-from ai_answer.answer import QuestionRequest, answer_question
+from ai_answer.answer import ModelGateway
 
-prompt_dict = {
-    "system": "you are an expert on weight loss drugs",
-    "user": "what are weight loss drugs?"
-}
-
-req = QuestionRequest(
-    prompt_dict=prompt_dict,
-    productSpecialtyKey="tes-configs/wld"
+gateway = ModelGateway(
+    model_config={
+        "model": "gpt-4",
+        "temperature": 0.7,
+        "max_tokens": 1000
+    }
 )
 
-resp = answer_question(req)
-print(resp.answer)
+response = await gateway.generate_answer(
+    query="What are the symptoms of diabetes?",
+    context=relevant_chunks,
+    output_schema={"type": "object", "properties": {...}}
+)
 ```
 
-## API
+### Configuration Options
+- Model selection and parameters
+- Prompt templates and few-shot examples
+- Output schemas for structured responses
+- Rate limiting and retry policies
 
-### `QuestionRequest`
-- `prompt_dict`: dict with 'system' and 'user' keys
-- `productSpecialtyKey`: str, e.g. `bucket_name/directory_name`
-- `model_name`: (optional) override model name
-- `json_schema`: (optional) dict for structured output
+### Integration Features
+- Async/await support for non-blocking operations
+- Streaming response capability
+- Error handling and logging
+- Resource cleanup and session management
 
-### `answer_question(request: QuestionRequest) -> AnswerResponse`
-- Returns: `AnswerResponse` with `answer` (str or dict)
-- Raises: `ValueError` on config or prompt errors
-
-## Testing
-
-A sample test/main script is provided in `tests/test_model_gateway.py`:
-```bash
-python tests/test_model_gateway.py
-```
-
-## Requirements
-- Python 3.9+
-- Dependencies listed in `pyproject.toml`
-
-## Notes
-- This module expects configuration and model files to be available as per your environment setup.
-- Error logging is handled via the `error_logger` module.
+## Key Features
+- Structured prompts and configuration keys
+- Dynamic model selection via config or request
+- Both plain text and structured JSON outputs
+- Centralized error logging and configuration
+- Streaming support for real-time responses

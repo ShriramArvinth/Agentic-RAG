@@ -1,66 +1,7 @@
 
-## Project Setup
+# RAG Agent Technical Documentation
 
-### 1. Clone the repository
-
-```bash
-git clone <repo_url>
-cd icliniq-intelli-rag/rag_agent
-```
-
-### 2. Create and configure the `.env` file
-
-Copy the example below into a file named `.env` in the `rag_agent` directory:
-
-```env
-ANTHROPIC_API_KEY=your_anthropic_api_key_here
-RAG_API_KEY=your_rag_api_key_here
-
-WEAVIATE_HOST=your_weaviate_host
-WEAVIATE_PORT=8080
-WEAVIATE_GRPC_PORT=50051
-```
-
-
-### 3. Set up the virtual environment and install dependencies using uv
-
-First, ensure you have [uv](https://github.com/astral-sh/uv) installed:
-
-Create a new virtual environment in the `rag_agent` directory:
-
-```bash
-uv venv .venv
-```
-
-Activate the virtual environment:
-
-```bash
-source .venv/bin/activate
-```
-
-Install the project dependencies:
-
-```bash
-uv pip install .
-```
-
-Next, download the latest `.whl` files for the following packages from the [GitHub Releases](https://github.com/icliniqSmartDoctor/icliniq-intelli-rag/releases) page:
-
-- `ai_search`
-- `ai_answer`
-- `shared_kernel`
-
-Place the downloaded `.whl` files in a directory of your choice (e.g., `./wheels`).
-
-Example (from the `rag_agent` directory):
-
-```bash
-# Download the .whl files from the GitHub releases page and place them in ./wheels
-uv add {ai_search wheel}
-uv add {ai_answer wheel}
-uv add {shared_kernel wheel}
-```
----
+This document details the technical implementation of the RAG Agent module, which orchestrates the entire RAG process using LangGraph.
 
 
 ### Basic RAG
