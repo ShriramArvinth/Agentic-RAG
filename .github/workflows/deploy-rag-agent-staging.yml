@@ -24,8 +24,13 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v3
 
-      - name: secret-scanning
-        uses: trufflesecurity/trufflehog@main
+      - name: TruffleHog Secret Scan
+        run: |
+          docker run --rm \
+            -v "${{ github.workspace }}:/pwd" \
+            ghcr.io/trufflesecurity/trufflehog:latest \
+            git file:///pwd --json
+
 
       - id: 'auth'
         name: 'Authenticate to Google Cloud'
