@@ -83,19 +83,9 @@ class WeaviateRetriever:
         Returns:
             VectorIndexRetriever: Configured retriever with cached embedding model
         """
-        if self.weaviate_client is None:
-            log_error(
-                Error(
-                    module="retrieve_get_retriever",
-                    code=100,
-                    description="Weaviate client not initialized.",
-                    exception=Exception("The weaviate client was not initialized. Please call initialize_client() before using this method.")
-                ),
-                Severity.ERROR
-            )
-            raise
-        
         try:
+            if self.weaviate_client is None:
+                raise Exception("The weaviate client was not initialized. Please call initialize_client() before using this method.")
             vector_store = WeaviateVectorStore(weaviate_client=self.weaviate_client, index_name=collection_name)
             
             # Get cached embedding model instead of creating new one
@@ -131,10 +121,11 @@ class WeaviateRetriever:
             return retriever
 
         except Exception as e:
+            error_code = 100 if "weaviate client was not initialized" in str(e) else 101
             log_error(
                 Error(
                     module="retrieve_error_creating_retriever",
-                    code=101,
+                    code=error_code,
                     description=f"Error creating retriever: {str(e)}",
                     exception=e
                 ),
