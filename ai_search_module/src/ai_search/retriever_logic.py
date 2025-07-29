@@ -88,12 +88,12 @@ class WeaviateRetriever:
                 Error(
                     module="retrieve_get_retriever",
                     code=100,
-                    description="Weaviate client not initialized",
-                    exception=Exception("Weaviate client not initialized")
+                    description="Weaviate client not initialized.",
+                    exception=Exception("The weaviate client was not initialized. Please call initialize_client() before using this method.")
                 ),
                 Severity.ERROR
             )
-            raise Exception("Weaviate client not initialized")
+            raise
         
         try:
             vector_store = WeaviateVectorStore(weaviate_client=self.weaviate_client, index_name=collection_name)
@@ -143,6 +143,20 @@ class WeaviateRetriever:
             raise Exception(f"Error creating retriever: {str(e)}")
 
 
+def find_sentence_end(text: str, start_idx: int, sentence_endings: List[str]) -> str:
+    """Find the next sentence ending in the text starting from start_idx."""
+    for i in range(start_idx, len(text)):
+        if text[i] in sentence_endings and (i == len(text)-1 or text[i+1].isspace()):
+            return text[:i+1]
+    return text
+
+def truncate_content(content: str, remaining: int, sentence_endings: List[str]) -> str:
+    """Truncate content to the nearest sentence ending within remaining characters."""
+    chunk = content[:remaining]
+    if remaining > 0 and content[remaining-1] in sentence_endings:
+        return chunk
+    return find_sentence_end(content, remaining, sentence_endings)
+
 def process_nodes(nodes: List[BaseNode], max_context_words: int) -> List[BaseNode]:
     """
     Truncate or prune `nodes` based on a per-query token max_context_words (tokens ≈ 4 chars).
@@ -155,25 +169,20 @@ def process_nodes(nodes: List[BaseNode], max_context_words: int) -> List[BaseNod
     for node in nodes:
         if total_chars >= char_limit:
             break
+            
         content = node.get_content()
         remaining = char_limit - total_chars
+        
         if len(content) <= remaining:
             processed_nodes.append(node)
             total_chars += len(content)
-        else:
-            chunk = content[:remaining]
-            def find_end(text, idx):
-                for i in range(idx, len(text)):
-                    if text[i] in sentence_endings and (i == len(text)-1 or text[i+1].isspace()):
-                        return text[:i+1]
-                return text
-            if content[remaining-1] in sentence_endings if remaining>0 else False:
-                truncated = chunk
-            else:
-                truncated = find_end(content, remaining)
-            node.set_content(truncated)
-            processed_nodes.append(node)
-            total_chars += len(truncated)
+            continue
+            
+        truncated = truncate_content(content, remaining, sentence_endings)
+        node.set_content(truncated)
+        processed_nodes.append(node)
+        total_chars += len(truncated)
+        
     return processed_nodes
 
 

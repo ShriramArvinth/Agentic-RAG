@@ -102,17 +102,9 @@ def log_debug(debug: Debug):
 def _log_error_sync(error: Error, severity: Severity):
     """Internal synchronous logging function for error messages."""
     logger = logging.getLogger(error.module)
-    if severity == Severity.INFO:
-        logger.setLevel(logging.INFO)
-    elif severity == Severity.WARN:
-        logger.setLevel(logging.WARNING)
-    elif severity == Severity.ERROR:
-        logger.setLevel(logging.ERROR)
-    elif severity == Severity.CRITICAL:
-        logger.setLevel(logging.CRITICAL)
+    logger.setLevel(_get_logging_level(severity))
     
-    stack_trace = ''.join(traceback.format_exception(None, error.exception, error.exception.__traceback__))
-    log_message = f"module={error.module} code={error.code} description=\"{error.description}\" stack_trace=\"{stack_trace}\""
+    log_message = _format_error_message(error)
 
     try:
         if is_running_in_gcp():
@@ -120,26 +112,12 @@ def _log_error_sync(error: Error, severity: Severity):
             # Google Cloud Logging
             client = cloud_logging.Client()
             cloud_logger = client.logger(error.module)
-
-            if severity == Severity.INFO:
-                cloud_logger.log_text(log_message, severity='INFO')
-            elif severity == Severity.WARN:
-                cloud_logger.log_text(log_message, severity='WARNING')
-            elif severity == Severity.ERROR:
-                cloud_logger.log_text(log_message, severity='ERROR')
-            elif severity == Severity.CRITICAL:
-                cloud_logger.log_text(log_message, severity='CRITICAL')
+            _log_to_cloud(cloud_logger, log_message, severity)
         else:
             print("Running in Non-GCP")
             # Console Logging
-            if severity == Severity.INFO:
-                logger.info(log_message)
-            elif severity == Severity.WARN:
-                logger.warning(log_message)
-            elif severity == Severity.ERROR:
-                logger.error(log_message)
-            elif severity == Severity.CRITICAL:
-                logger.critical(log_message)
+            log_func = getattr(logger, severity.value.lower())
+            log_func(log_message)
     except Exception as e:
         # Fallback to stderr if logging fails
         print(f"[ERROR] Failed to log error: {e}", file=__import__('sys').stderr)
@@ -147,6 +125,31 @@ def _log_error_sync(error: Error, severity: Severity):
 def log_error(error: Error, severity: Severity):
     """Non-blocking error logging function that executes in a background thread."""
     _LOG_EXECUTOR.submit(_log_error_sync, error, severity)
+
+def _get_logging_level(severity: Severity):
+    """Convert Severity enum to logging level."""
+    mapping = {
+        Severity.INFO: logging.INFO,
+        Severity.WARN: logging.WARNING,
+        Severity.ERROR: logging.ERROR,
+        Severity.CRITICAL: logging.CRITICAL
+    }
+    return mapping[severity]
+
+def _log_to_cloud(cloud_logger, log_message: str, severity: Severity):
+    """Handle Google Cloud logging with proper severity."""
+    severity_mapping = {
+        Severity.INFO: 'INFO',
+        Severity.WARN: 'WARNING',
+        Severity.ERROR: 'ERROR',
+        Severity.CRITICAL: 'CRITICAL'
+    }
+    cloud_logger.log_text(log_message, severity=severity_mapping[severity])
+
+def _format_error_message(error: Error) -> str:
+    """Format error message with stack trace."""
+    stack_trace = ''.join(traceback.format_exception(None, error.exception, error.exception.__traceback__))
+    return f"module={error.module} code={error.code} description=\"{error.description}\" stack_trace=\"{stack_trace}\""
 
 def is_running_in_gcp():
     return os.getenv('GAE_ENV', '').startswith('standard') or os.getenv('K_SERVICE') is not None

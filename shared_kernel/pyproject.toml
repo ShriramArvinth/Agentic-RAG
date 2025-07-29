@@ -1,6 +1,6 @@
 [project]
 name = "shared-kernel"
-version = "0.1.8"
+version = "0.1.9"
 description = "All the common functions and objects used by the RAG pipeline are here."
 readme = "README.md"
 requires-python = ">=3.11"

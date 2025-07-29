@@ -1,10 +1,9 @@
 import os
 import json
-from typing import AsyncIterator
+from typing import AsyncIterator, Optional, Tuple
 from langgraph.graph.state import CompiledStateGraph
 from shared_kernel.error_logger import Error, Severity, log_error
 from pydantic import BaseModel
-from typing import Optional
 from src.query_enrichment_hyde_rag import (
     message_item
 )
@@ -29,11 +28,32 @@ class askquery(BaseModel):
     chatTitle_enabled: Optional[bool] = None
     additionalActions: Optional[list[actionItem]] = None
 
-class FinalOutputError(Exception):
-    """Custom exception for issues with the final output structure or content."""
+def handle_stream_event(stream_mode: str, data: dict) -> Optional[Tuple[str, dict]]:
+    """Handle different stream events and return the event type and payload."""
+    if stream_mode == "updates":
+        if "rerank_chunks" in data:
+            all_chunks = data["rerank_chunks"].get("messages")[-1].content.get("chunks")
+            return "retrieved_chunks", {"retrieved_chunks": all_chunks}
+    elif stream_mode == "custom":
+        if "hyde_chunk" in data:
+            return "hyde_chunk", {"hyde_chunk": data["hyde_chunk"]}
+        elif "hyde_chunk_end" in data:
+            return "hyde_chunk_end", {"hyde_chunk_end": ""}
+        elif "qe_chunk_end" in data:
+            return "qe_chunk_end", {"qe_chunk_end": ""}
+        elif "qe_chunk" in data:
+            return "qe_chunk", {"qe_chunk": data["qe_chunk"]}
+        elif "answer_chunk" in data:
+            return "answer_chunk", {"answer_chunk": data["answer_chunk"]}
+        elif "followups" in data:
+            return "followups", data
+        elif "chat_title" in data:
+            return "chat_title", data
+        elif "additional_actions" in data:
+            return "additional_actions", data
+    return None
 
 async def get_graph_result(graph_instance: CompiledStateGraph, query: str, productSpecialtyKey: str, followups_enabled: bool, chatTitle_enabled: bool, additionalActions: Optional[list[actionItem]]) -> AsyncIterator[tuple[str, str]]:
-
     try:
         # Load the startup_configs.json file
         config_path = os.path.join(os.path.dirname(__file__), '../secrets/startup_configs.json')
@@ -67,63 +87,14 @@ async def get_graph_result(graph_instance: CompiledStateGraph, query: str, produ
         )
 
         async for stream_mode, data in graph_stream:
-            if stream_mode == "updates":
-                if "rerank_chunks" in data:
-                    all_chunks = data["rerank_chunks"].get("messages")[-1].content.get("chunks")
-                    event = "retrieved_chunks"
-                    payload = {"retrieved_chunks": all_chunks}
-                    yield f"event: {event}\ndata: {json.dumps(payload)}\n\n"
-            elif stream_mode == "custom":
-                if "hyde_chunk" in data:
-                    hyde_chunk = data["hyde_chunk"]
-                    event = "hyde_chunk"
-                    payload = {"hyde_chunk": hyde_chunk}
-                    yield f"event: {event}\ndata: {json.dumps(payload)}\n\n"
-                elif "hyde_chunk_end" in data:
-                    event = "hyde_chunk_end"
-                    payload = {"hyde_chunk_end": ""}
-                    yield f"event: {event}\ndata: {json.dumps(payload)}\n\n"
-                elif "qe_chunk_end" in data:
-                    event = "qe_chunk_end"
-                    payload = {"qe_chunk_end": ""}
-                    yield f"event: {event}\ndata: {json.dumps(payload)}\n\n"
-                elif "qe_chunk" in data:
-                    enriched_chunk = data["qe_chunk"]
-                    event = "qe_chunk"
-                    payload = {"qe_chunk": enriched_chunk}
-                    yield f"event: {event}\ndata: {json.dumps(payload)}\n\n"
-                elif "answer_chunk" in data:
-                    answer_chunk = data["answer_chunk"]
-                    event = "answer_chunk"
-                    payload = {"answer_chunk": answer_chunk}
-                    yield f"event: {event}\ndata: {json.dumps(payload)}\n\n"
-                elif "followups" in data:
-                    event = "followups"
-                    payload = data
-                    yield f"event: {event}\ndata: {json.dumps(payload)}\n\n"
-                elif "chat_title" in data:
-                    event = "chat_title"
-                    payload = data
-                    yield f"event: {event}\ndata: {json.dumps(payload)}\n\n"
-                elif "additional_actions" in data:
-                    event = "additional_actions"
-                    payload = data
-                    yield f"event: {event}\ndata: {json.dumps(payload)}\n\n"
-          
-    except FinalOutputError as foe:
-        log_error(Error(
-            module="graph_handler", # Updated module name
-            code=2001,
-            description=f"Error validating final graph output: {str(foe)}",
-            exception=foe
-        ), Severity.ERROR)
-        event = "error"
-        payload = {'error': f'Graph result validation failed: {str(foe)}'}
-        yield f"event: {event}\ndata: {json.dumps(payload)}\n\n"
+            result = handle_stream_event(stream_mode, data)
+            if result:
+                event, payload = result
+                yield f"event: {event}\ndata: {json.dumps(payload)}\n\n"
 
     except Exception as e:
         log_error(Error(
-            module="graph_handler", # Updated module name
+            module="graph_handler",  # Updated module name
             code=2002,
             description=f"An unhandled exception occurred during graph execution or result processing",
             exception=e

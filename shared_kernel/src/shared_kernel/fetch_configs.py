@@ -24,6 +24,19 @@ def authenticate_gcp() -> Optional[Client]:
     
 
 # force load all configs
+def _extract_bucket_names(startup_configs_json):
+    """
+    Extract unique bucket names from startup configs.
+    :param startup_configs_json: dict loaded from startup_configs.json
+    :return: set of unique bucket names
+    """
+    bucket_names = set()
+    for value in startup_configs_json.values():
+        if isinstance(value, str) and "/" in value:
+            bucket = value.split("/")[0]
+            bucket_names.add(bucket)
+    return bucket_names
+
 def initialize_configs(startup_configs_json):
     """
     Initialize configs using the provided startup_configs dict.
@@ -34,14 +47,9 @@ def initialize_configs(startup_configs_json):
         message="Starting configuration initialization"
     ))
 
-    # value = bucket/subdomain
+    bucket_names = _extract_bucket_names(startup_configs_json)
     all_values = list(startup_configs_json.values())
-    bucket_names = set()
-    for v in all_values:
-        if isinstance(v, str) and "/" in v:
-            bucket = v.split("/")[0]
-            bucket_names.add(bucket)
-
+    
     config_buckets_path = "../config_buckets"
     for bucket in bucket_names:
         dest_dir = os.path.join(config_buckets_path, bucket)
@@ -143,41 +151,49 @@ def fetch_data_files_from_gcs(bucket_name: str, directory_name: str, file_paths_
         )
         raise
 
-def fetch_service_specific_configs(module_name: str, config_names: list[str], bucket_name: str, directory_name: str = "") -> list[str]:
-    dict_key = f"{bucket_name}/{directory_name}"
-    if dict_key in singleton_config_json:
-        configs_json = singleton_config_json[dict_key]
-    else:
-        configs_json = lazy_fetch_configs(bucket_name, directory_name)
-       
-    config_group = next(
+def _get_config_group(configs_json: dict, module_name: str) -> Optional[dict]:
+    """Get the config group for a specific module."""
+    return next(
         (group for group in configs_json["group"] if group["name"] == module_name),
         None
     )
 
+def _process_config_item(cfg: dict, dict_key: str) -> tuple[Optional[str], Optional[str]]:
+    """Process a single config item and return its value and file path if needed."""
+    cfg_type = cfg.get("type")
+    if cfg_type == "inline":
+        return cfg["value"], None
+    elif cfg_type == "file":
+        file_key = f"{dict_key}/{cfg['value']}"
+        if file_key in singleton_file_contents:
+            return singleton_file_contents[file_key], None
+        return None, cfg["value"]
+    else:
+        raise ValueError(f"Unknown config type '{cfg_type}'")
+
+def fetch_service_specific_configs(module_name: str, config_names: list[str], bucket_name: str, directory_name: str = "") -> list[str]:
+    dict_key = f"{bucket_name}/{directory_name}"
+    configs_json = singleton_config_json.get(dict_key) or lazy_fetch_configs(bucket_name, directory_name)
+    
+    config_group = _get_config_group(configs_json, module_name)
+    if config_group is None:
+        raise ValueError(f"Module '{module_name}' not found in configs")
+
     results = []
     file_paths_in_bucket = []
 
-    # first pass: separate inline vs file, preserve order
+    # Process configs and collect file paths
     for name in config_names:
         cfg = next((c for c in config_group["configs"] if c["name"] == name), None)
         if cfg is None:
             raise ValueError(f"Config '{name}' not found in service_specific_configs")
-        cfg_type = cfg.get("type")
-        if cfg_type == "inline":
-            results.append(cfg["value"])
-        elif cfg_type == "file":
-            # Check if file content is already cached in singleton_file_contents
-            file_key = f"{dict_key}/{cfg['value']}"
-            if file_key in singleton_file_contents:
-                results.append(singleton_file_contents[file_key])
-            else:
-                file_paths_in_bucket.append(cfg["value"])
-                results.append(None)
-        else:
-            raise ValueError(f"Unknown config type '{cfg_type}' for '{name}'")
+        
+        value, file_path = _process_config_item(cfg, dict_key)
+        results.append(value)
+        if file_path:
+            file_paths_in_bucket.append(file_path)
 
-    # fetch all file-type configs at once (only those not cached)
+    # Fetch and process file contents if needed
     if file_paths_in_bucket:
         print(f"lazy fetching configs {file_paths_in_bucket}")
         fetched_files = fetch_data_files_from_gcs(
@@ -185,17 +201,15 @@ def fetch_service_specific_configs(module_name: str, config_names: list[str], bu
             directory_name=directory_name,
             file_paths_in_bucket=file_paths_in_bucket
         )
-    else:
-        fetched_files = []
-
-    # second pass: fill in file results in original order and update cache
-    file_idx = 0
-    for i, val in enumerate(results):
-        if val is None:
-            file_name = file_paths_in_bucket[file_idx]
-            file_key = f"{dict_key}/{file_name}"
-            results[i] = fetched_files[file_idx]
-            singleton_file_contents[file_key] = fetched_files[file_idx]
-            file_idx += 1
+        
+        # Update results and cache
+        file_idx = 0
+        for i, val in enumerate(results):
+            if val is None:
+                file_name = file_paths_in_bucket[file_idx]
+                file_key = f"{dict_key}/{file_name}"
+                results[i] = fetched_files[file_idx]
+                singleton_file_contents[file_key] = fetched_files[file_idx]
+                file_idx += 1
 
     return results
