@@ -17,6 +17,7 @@ from shared_kernel.fetch_configs import initialize_configs
 from shared_kernel.error_logger import Error, Severity, log_error, Info, log_info
 
 import json
+import uuid
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -25,9 +26,12 @@ def verify_api_key(x_api_key: str = Header(...)):
     """
     Verify the API key from the x-api-key header against the environment variable.
     """
+    # Create a trace for this function - since it's not from main request flow
+    trace = {"id": str(uuid.uuid4()), "function": "verify_api_key"}
+    
     expected_api_key = os.getenv("RAG_API_KEY")
     if not expected_api_key:
-        log_error(Error(
+        log_error(trace, Error(
             module="serve_graph",
             code=4001,
             description="API_KEY environment variable not set",
@@ -36,7 +40,7 @@ def verify_api_key(x_api_key: str = Header(...)):
         raise HTTPException(status_code=500, detail="Server configuration error")
     
     if x_api_key != expected_api_key:
-        log_error(Error(
+        log_error(trace, Error(
             module="serve_graph",
             code=4002,
             description=f"Invalid API key provided",
@@ -50,20 +54,23 @@ def verify_api_key(x_api_key: str = Header(...)):
 async def lifespan(app: FastAPI):
 
     global startup_configs
+    # Create trace for startup
+    trace = {"id": str(uuid.uuid4()), "function": "lifespan_startup"}
+    
     # Load startup_configs once at startup
     config_path = Path(__file__).parent.parent / "secrets" / "startup_configs.json"
     with open(config_path, "r") as f:
         startup_configs = json.load(f)
 
     # Initialize the application components
-    initialize_configs(startup_configs)
-    build_graphs(startup_configs)
+    initialize_configs(trace, startup_configs)
+    build_graphs(trace, startup_configs)
 
     #create a singleton instance of AiSearch retriever during start
     ai_search_retriever = await get_singleton_retriever()
 
     # Log successful initialization
-    log_info(Info(
+    log_info(trace, Info(
         module="serve_graph",
         message="Orchestrator service initialized successfully"
     ))
@@ -78,9 +85,12 @@ app = FastAPI(lifespan=lifespan)
 
 @app.post("/query")
 async def query_endpoint(request: askquery, auth: bool = Depends(verify_api_key)):
+    # Generate trace ID for this request
+    trace = {"id": str(uuid.uuid4()), "endpoint": "/query", "productSpecialtyKey": request.productSpecialtyKey}
+    
     try:
         # Log the incoming request
-        log_info(Info(
+        log_info(trace, Info(
             module="serve_graph",
             message=f"Processing query request for productSpecialtyKey: {request.productSpecialtyKey}"
         ))
@@ -94,6 +104,7 @@ async def query_endpoint(request: askquery, auth: bool = Depends(verify_api_key)
             raise Exception(f"No graph found for config value '{config_value}' (productSpecialtyKey: {specialty_key})")
 
         result = get_graph_result(
+            trace=trace,
             graph_instance=graph_instance,
             query=request.queries[-1].question,
             productSpecialtyKey=request.productSpecialtyKey,
@@ -107,6 +118,7 @@ async def query_endpoint(request: askquery, auth: bool = Depends(verify_api_key)
         )
     except Exception as e:
         log_error(
+            trace,
             Error(
                 module="serve_graph",
                 code=3001,
@@ -120,8 +132,11 @@ async def query_endpoint(request: askquery, auth: bool = Depends(verify_api_key)
 
 @app.get("/health")
 async def health_check():
+    # Create trace for health check
+    trace = {"id": str(uuid.uuid4()), "endpoint": "/health"}
+    
     # Log health check
-    log_info(Info(
+    log_info(trace, Info(
         module="serve_graph",
         message="Health check endpoint called"
     ))

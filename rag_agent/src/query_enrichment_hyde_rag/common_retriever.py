@@ -1,6 +1,6 @@
 from pathlib import Path
 from typing_extensions import TypedDict
-from shared_kernel.error_logger import log_error, Severity, Error, log_info, Info, log_debug, Debug
+from shared_kernel.error_logger import log_error, Severity, Error, log_info, Info, log_debug, Debug, create_default_trace
 from typing import Dict, Any, List
 from llama_index.core.schema import ImageNode, IndexNode, TextNode, NodeWithScore
 from ai_search.retrieve import AiSearch, QueryRequest, QueryItem  # Import AiSearch, QueryRequest, QueryItem for clarity
@@ -37,7 +37,8 @@ def deserialize_node_custom(serialized_object: Dict[str, Any]) -> NodeWithScore:
 
 
 async def call_retriever(private_input: ContextGetterInput):
-    log_debug(Debug(
+    trace = create_default_trace()
+    log_debug(trace, Debug(
         module="call_retriever",
         message=execution_time_info(
             function_name="call_retriever",
@@ -66,7 +67,7 @@ async def call_retriever(private_input: ContextGetterInput):
             )],
             productSpecialtyKey=product_specialty_key
         )
-        results = await ai_search_instance.retrieve_chunks(request_obj)
+        results = await ai_search_instance.retrieve_chunks(request_obj, trace)
         # Flatten the 2d list - it will contain associated with only one query type
         query_nodes: List[dict] = []
         if results and isinstance(results, list):
@@ -74,7 +75,7 @@ async def call_retriever(private_input: ContextGetterInput):
                 query_nodes.extend(result.get("nodes", []))
         # Deserialize nodes as before
         context_nodes = [deserialize_node_custom(node) for node in query_nodes]
-        log_debug(Debug(
+        log_debug(trace, Debug(
             module="call_retriever",
             message=execution_time_info(
                 function_name="call_retriever",
@@ -86,7 +87,7 @@ async def call_retriever(private_input: ContextGetterInput):
             "context_nodes": context_nodes,
         }
     except Exception as e:
-        log_error(Error(
+        log_error(trace, Error(
             module="query_enrichment_hyde_rag",
             code=1006,
             description=f"An error occurred in the retriever service: {str(e)}",

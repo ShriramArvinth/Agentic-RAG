@@ -2,16 +2,17 @@ import os
 import json
 from typing import Optional
 from google.cloud.storage import Client
-from .error_logger import Error, Severity, log_error, Info, log_info
+from .error_logger import Error, Severity, log_error, Info, log_info, create_default_trace
 from .singleton_store import singleton_config_json, singleton_file_contents
 
-def authenticate_gcp() -> Optional[Client]:
+def authenticate_gcp(trace: dict) -> Optional[Client]:
     try:
         storage_client = Client()
         return storage_client
         
     except Exception as e:
         log_error(
+            trace,
             Error(
                 module="fetch_configs",
                 code=1002,
@@ -37,12 +38,13 @@ def _extract_bucket_names(startup_configs_json):
             bucket_names.add(bucket)
     return bucket_names
 
-def initialize_configs(startup_configs_json):
+def initialize_configs(trace: dict, startup_configs_json):
     """
     Initialize configs using the provided startup_configs dict.
+    :param trace: Trace dictionary for logging
     :param startup_configs_json: dict loaded from startup_configs.json
     """
-    log_info(Info(
+    log_info(trace, Info(
         module="fetch_configs",
         message="Starting configuration initialization"
     ))
@@ -96,11 +98,12 @@ def download_bucket(bucket_name, destination_directory="", workers=8, max_result
             print(f"Downloaded {name} to {os.path.join(destination_directory, name)}.")
 
 
-def lazy_fetch_configs(bucket_name: str, directory_name: str) -> str:
+def lazy_fetch_configs(trace: dict, bucket_name: str, directory_name: str) -> str:
     print(f"lazy fetching configs for {bucket_name}/{directory_name}")
     dict_key = f"{bucket_name}/{directory_name}"
 
     config_contents_list = fetch_data_files_from_gcs(
+        trace=trace,
         bucket_name=bucket_name,
         directory_name=directory_name,
         file_paths_in_bucket=["configs.json"]
@@ -110,9 +113,9 @@ def lazy_fetch_configs(bucket_name: str, directory_name: str) -> str:
 
     return singleton_config_json[dict_key]
 
-def fetch_data_files_from_gcs(bucket_name: str, directory_name: str, file_paths_in_bucket: list[str]) -> list[str]:
+def fetch_data_files_from_gcs(trace: dict, bucket_name: str, directory_name: str, file_paths_in_bucket: list[str]) -> list[str]:
     try:
-        client = authenticate_gcp()
+        client = authenticate_gcp(trace)
         if client is None:
             raise Exception("GCP authentication failed")
 
@@ -141,6 +144,7 @@ def fetch_data_files_from_gcs(bucket_name: str, directory_name: str, file_paths_
     except Exception as e:
         log_description = f"Error fetching one or more files from directory '{directory_name}' in bucket '{bucket_name}': {e}"
         log_error(
+            trace,
             Error(
                 module="fetch_configs",
                 code=3003,
@@ -171,9 +175,9 @@ def _process_config_item(cfg: dict, dict_key: str) -> tuple[Optional[str], Optio
     else:
         raise ValueError(f"Unknown config type '{cfg_type}'")
 
-def fetch_service_specific_configs(module_name: str, config_names: list[str], bucket_name: str, directory_name: str = "") -> list[str]:
+def fetch_service_specific_configs(trace: dict, module_name: str, config_names: list[str], bucket_name: str, directory_name: str = "") -> list[str]:
     dict_key = f"{bucket_name}/{directory_name}"
-    configs_json = singleton_config_json.get(dict_key) or lazy_fetch_configs(bucket_name, directory_name)
+    configs_json = singleton_config_json.get(dict_key) or lazy_fetch_configs(trace, bucket_name, directory_name)
     
     config_group = _get_config_group(configs_json, module_name)
     if config_group is None:
@@ -197,6 +201,7 @@ def fetch_service_specific_configs(module_name: str, config_names: list[str], bu
     if file_paths_in_bucket:
         print(f"lazy fetching configs {file_paths_in_bucket}")
         fetched_files = fetch_data_files_from_gcs(
+            trace=trace,
             bucket_name=bucket_name,
             directory_name=directory_name,
             file_paths_in_bucket=file_paths_in_bucket

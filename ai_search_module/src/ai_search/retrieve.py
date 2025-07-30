@@ -6,7 +6,7 @@ from ai_search.retriever_logic import (
 from ai_search.singleton import get_singleton_retriever
 from pydantic import BaseModel
 from typing import List
-from shared_kernel.error_logger import Error, Severity, log_error
+from shared_kernel.error_logger import Error, Severity, log_error, create_default_trace
 
 load_dotenv()
 # initialize_configs()
@@ -31,8 +31,10 @@ class AiSearch:
         """
         self.model_dir = model_dir
 
-    async def retrieve_chunks(self, request: QueryRequest) -> list[dict]:
+    async def retrieve_chunks(self, request: QueryRequest, trace=None) -> list[dict]:
         try:
+            if trace is None:
+                trace = create_default_trace()
             # parse product_specialty_key if any package specific config is needed
             key_parts = request.productSpecialtyKey.split('/', 1)
             if len(key_parts) < 2:
@@ -43,13 +45,15 @@ class AiSearch:
             weaviate_retriever = await get_singleton_retriever()
 
             # retrieve with each query having its own retriever
-            results_data = await multi_stage_retrieve(request.queries, weaviate_retriever, self.model_dir)
+            results_data = await multi_stage_retrieve(request.queries, weaviate_retriever, self.model_dir, trace)
             output = [{"query": q, "nodes": nodes} for q, nodes in results_data]
 
             return output
 
         except Exception as e:
-            log_error(
+            if trace is None:
+                trace = create_default_trace()
+            log_error(trace,
                 Error(
                     module="ai_search.retrieve_chunks",
                     code=102,

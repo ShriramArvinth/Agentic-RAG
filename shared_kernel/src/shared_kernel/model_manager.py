@@ -3,7 +3,7 @@ from pathlib import Path
 from typing import Dict
 from sentence_transformers import CrossEncoder
 from llama_index.embeddings.huggingface import HuggingFaceEmbedding
-from .error_logger import Info, Error, Severity, log_info, log_error
+from .error_logger import Info, Error, Severity, log_info, log_error, create_default_trace
 
 class EmbeddingManager:
     """
@@ -24,7 +24,8 @@ class EmbeddingManager:
             self.model_cache: Dict[str, HuggingFaceEmbedding] = {}
             self.model_lock = asyncio.Lock()
             self._initialized = True
-            log_info(Info(
+            trace = create_default_trace()
+            log_info(trace, Info(
                 module="embedding_manager",
                 message="EmbeddingManager singleton initialized"
             ))
@@ -44,7 +45,8 @@ class EmbeddingManager:
         
         # Fast path: model already cached
         if cache_key in self.model_cache:
-            log_info(Info(
+            trace = create_default_trace()
+            log_info(trace, Info(
                 module="embedding_manager",
                 message=f"Cache hit for embedding model: {model_name}"
             ))
@@ -56,7 +58,8 @@ class EmbeddingManager:
             if cache_key in self.model_cache:
                 return self.model_cache[cache_key]
             
-            log_info(Info(
+            trace = create_default_trace()
+            log_info(trace, Info(
                 module="embedding_manager",
                 message=f"Loading embedding model: {model_name} from {model_dir}"
             ))
@@ -67,7 +70,7 @@ class EmbeddingManager:
                 
                 self.model_cache[cache_key] = embedding_model
                 
-                log_info(Info(
+                log_info(trace, Info(
                     module="embedding_manager",
                     message=f"Cached embedding model: {model_name}. Cache size: {len(self.model_cache)}"
                 ))
@@ -75,7 +78,7 @@ class EmbeddingManager:
                 return embedding_model
                 
             except Exception as e:
-                log_error(Error(
+                log_error(trace, Error(
                     module="embedding_manager",
                     code=103,
                     description=f"Failed to load embedding model {model_name}: {str(e)}",
@@ -94,7 +97,8 @@ class EmbeddingManager:
         """Clear all cached models (for testing or memory management)."""
         async with self.model_lock:
             self.model_cache.clear()
-            log_info(Info(
+            trace = create_default_trace()
+            log_info(trace, Info(
                 module="embedding_manager",
                 message="Embedding model cache cleared"
             ))
@@ -106,7 +110,8 @@ class EmbeddingManager:
         Args:
             models_to_warm: List of (model_name, model_dir) tuples to pre-load
         """
-        log_info(Info(
+        trace = create_default_trace()
+        log_info(trace, Info(
             module="embedding_manager",
             message=f"Warming embedding cache with {len(models_to_warm)} models"
         ))
@@ -115,14 +120,14 @@ class EmbeddingManager:
             try:
                 await self.get_embedding_model(model_name, model_dir)
             except Exception as e:
-                log_error(Error(
+                log_error(trace, Error(
                     module="embedding_manager",
                     code=104,
                     description=f"Failed to warm cache for model {model_name}: {str(e)}",
                     exception=e
                 ), Severity.WARNING)
         
-        log_info(Info(
+        log_info(trace, Info(
             module="embedding_manager",
             message=f"Cache warming completed. {len(self.model_cache)} models cached."
         ))
@@ -145,7 +150,8 @@ class EncoderManager:
             self.model_cache: Dict[str, CrossEncoder] = {}
             self.model_lock = asyncio.Lock()
             self._initialized = True
-            log_info(Info(
+            trace = create_default_trace()
+            log_info(trace, Info(
                 module="encoder_manager",
                 message="EncoderManager singleton initialized"
             ))
@@ -161,7 +167,8 @@ class EncoderManager:
         """
         cache_key = f"{model_name}:{model_dir}"
         if cache_key in self.model_cache:
-            log_info(Info(
+            trace = create_default_trace()
+            log_info(trace, Info(
                 module="encoder_manager",
                 message=f"Cache hit for encoder model: {model_name}"
             ))
@@ -169,7 +176,8 @@ class EncoderManager:
         async with self.model_lock:
             if cache_key in self.model_cache:
                 return self.model_cache[cache_key]
-            log_info(Info(
+            trace = create_default_trace()
+            log_info(trace, Info(
                 module="encoder_manager",
                 message=f"Loading encoder model: {model_name} from {model_dir}"
             ))
@@ -177,13 +185,13 @@ class EncoderManager:
                 model_path = Path(model_dir) / model_name
                 encoder_model = CrossEncoder(str(model_path))
                 self.model_cache[cache_key] = encoder_model
-                log_info(Info(
+                log_info(trace, Info(
                     module="encoder_manager",
                     message=f"Cached encoder model: {model_name}. Cache size: {len(self.model_cache)}"
                 ))
                 return encoder_model
             except Exception as e:
-                log_error(Error(
+                log_error(trace, Error(
                     module="encoder_manager",
                     code=203,
                     description=f"Failed to load encoder model {model_name}: {str(e)}",
@@ -202,7 +210,8 @@ class EncoderManager:
         """Clear all cached models (for testing or memory management)."""
         async with self.model_lock:
             self.model_cache.clear()
-            log_info(Info(
+            trace = create_default_trace()
+            log_info(trace, Info(
                 module="encoder_manager",
                 message="Encoder model cache cleared"
             ))
@@ -213,7 +222,8 @@ class EncoderManager:
         Args:
             models_to_warm: List of (model_name, model_dir) tuples to pre-load
         """
-        log_info(Info(
+        trace = create_default_trace()
+        log_info(trace, Info(
             module="encoder_manager",
             message=f"Warming encoder cache with {len(models_to_warm)} models"
         ))
@@ -221,13 +231,13 @@ class EncoderManager:
             try:
                 await self.get_encoder_model(model_name, model_dir)
             except Exception as e:
-                log_error(Error(
+                log_error(trace, Error(
                     module="encoder_manager",
                     code=204,
                     description=f"Failed to warm cache for model {model_name}: {str(e)}",
                     exception=e
                 ), Severity.WARNING)
-        log_info(Info(
+        log_info(trace, Info(
             module="encoder_manager",
             message=f"Cache warming completed. {len(self.model_cache)} models cached."
         ))

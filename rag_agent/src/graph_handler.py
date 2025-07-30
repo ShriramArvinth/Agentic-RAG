@@ -56,7 +56,7 @@ def handle_stream_event(stream_mode: str, data: dict) -> Optional[Tuple[str, dic
             return "additional_actions", data
     return None
 
-async def get_graph_result(graph_instance: CompiledStateGraph, query: str, productSpecialtyKey: str, followups_enabled: bool, chatTitle_enabled: bool, additionalActions: Optional[list[actionItem]]) -> AsyncIterator[tuple[str, str]]:
+async def get_graph_result(trace: dict, graph_instance: CompiledStateGraph, query: str, productSpecialtyKey: str, followups_enabled: bool, chatTitle_enabled: bool, additionalActions: Optional[list[actionItem]]) -> AsyncIterator[tuple[str, str]]:
     try:
         # Load the startup_configs.json file
         config_path = os.path.join(os.path.dirname(__file__), '../secrets/startup_configs.json')
@@ -81,6 +81,7 @@ async def get_graph_result(graph_instance: CompiledStateGraph, query: str, produ
                     }
                 )
             ],
+            "trace": trace  # Pass trace to graph state
         }
 
         # Use the passed graph_instance
@@ -96,7 +97,7 @@ async def get_graph_result(graph_instance: CompiledStateGraph, query: str, produ
                 yield f"event: {event}\ndata: {json.dumps(payload)}\n\n"
 
     except Exception as e:
-        log_error(Error(
+        log_error(trace, Error(
             module="graph_handler",  # Updated module name
             code=2002,
             description=f"An unhandled exception occurred during graph execution or result processing",

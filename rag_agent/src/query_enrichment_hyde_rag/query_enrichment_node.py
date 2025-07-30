@@ -11,7 +11,9 @@ from typing import Iterator
 
 
 def query_enrichment(state: State) -> State:
-    log_debug(Debug(
+    trace = state.get("trace", {"id": "unknown", "function": "query_enrichment"})
+    
+    log_debug(trace, Debug(
         module="query_enrichment",
         message=execution_time_info(
             function_name="query_enrichment",
@@ -25,6 +27,7 @@ def query_enrichment(state: State) -> State:
         bucket, directory = state["messages"][-1].content["productSpecialtyKey"]
 
         medical_kb_base_info, query_enrichment_model, query_enrichment_prompt_template_str, condition_name = fetch_service_specific_configs(
+            trace=trace,
             module_name="orchestrator",
             bucket_name=bucket,
             directory_name=directory,
@@ -95,7 +98,7 @@ def query_enrichment(state: State) -> State:
             full_enriched_query += new_content
         writer({"qe_chunk_end": ""})
 
-        log_debug(Debug(
+        log_debug(trace, Debug(
             module="query_enrichment",
             message=execution_time_info(
                 function_name="query_enrichment",
@@ -110,7 +113,7 @@ def query_enrichment(state: State) -> State:
         }
 
     except Exception as e:
-        log_error(Error(
+        log_error(trace, Error(
             module="query_enrichment_hyde_rag",
             code=1002,
             description=f"An error occurred during query enrichment: {str(e)}",
@@ -119,7 +122,8 @@ def query_enrichment(state: State) -> State:
         raise e
 
 async def qe_retriever(state: State) -> State:
-    log_debug(Debug(
+    trace = state.get("trace", {"id": "unknown", "function": "qe_retriever"})
+    log_debug(trace, Debug(
         module="qe_retriever",
         message=execution_time_info(
             function_name="qe_retriever",
@@ -166,7 +170,7 @@ async def qe_retriever(state: State) -> State:
     }
     
     context_nodes = (await call_retriever(retriever_input)).get("context_nodes")
-    log_debug(Debug(
+    log_debug(trace, Debug(
         module="qe_retriever",
         message=execution_time_info(
             function_name="qe_retriever",

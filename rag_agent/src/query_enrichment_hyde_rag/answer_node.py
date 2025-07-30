@@ -10,7 +10,9 @@ from langgraph.config import get_stream_writer
 
 def answer_service(state: State):
     
-    log_debug(Debug(
+    trace = state.get("trace", {"id": "unknown", "function": "answer_service"})
+    
+    log_debug(trace, Debug(
         module="answer_service",
         message=execution_time_info(
             function_name="answer_service",
@@ -38,6 +40,7 @@ def answer_service(state: State):
         bucket, directory = productSpecialtyKey
         
         final_step_system_prompt, final_step_template_with_context, final_step_template_without_context, condition_name, final_answer_model = fetch_service_specific_configs(
+            trace=trace,
             module_name="orchestrator",
             bucket_name=bucket,
             directory_name=directory,
@@ -109,7 +112,7 @@ Here is some relevant context that may help you answer the question.
             stream=True
         )
         resp_gen: Iterator[AnswerResponse] = answer_question(req)
-        log_debug(Debug(
+        log_debug(trace, Debug(
             module="answer_service",
             message=execution_time_info(
                 function_name="answer_service",
@@ -122,7 +125,7 @@ Here is some relevant context that may help you answer the question.
             writer({"answer_chunk": chunk.get("answer")})
             answer_chunks.append(chunk.get("answer"))
         answer = "".join(answer_chunks)
-        log_debug(Debug(
+        log_debug(trace, Debug(
             module="answer_service",
             message=execution_time_info(
                 function_name="answer_service",
@@ -141,7 +144,7 @@ Here is some relevant context that may help you answer the question.
     
     
     except Exception as e:
-        log_error(Error(
+        log_error(trace, Error(
             module="query_enrichment_hyde_rag",
             code=1009,
             description=f"An error occurred in the answer service: {str(e)}",

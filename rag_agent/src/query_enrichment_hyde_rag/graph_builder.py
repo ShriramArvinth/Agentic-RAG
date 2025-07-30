@@ -10,10 +10,11 @@ from .answer_node import answer_service
 from .answer_extra_node import answer_supplement 
 from shared_kernel.fetch_configs import fetch_service_specific_configs
 from shared_kernel.singleton_store import singleton_subdomain_graphs
-from shared_kernel.error_logger import log_error, log_info, Error, Info, Severity
+from shared_kernel.error_logger import log_error, log_info, Error, Info, Severity, create_default_trace
 
-def enabled_node_transformations(bucket_name, directory_name):
+def enabled_node_transformations(trace: dict, bucket_name, directory_name):
     hyde_enabled, qe_enabled = fetch_service_specific_configs(
+        trace=trace,
         module_name="orchestrator",
         bucket_name=bucket_name,
         directory_name=directory_name,
@@ -26,9 +27,10 @@ def enabled_node_transformations(bucket_name, directory_name):
         enabled_nodes.append("query_enrichment")
     return enabled_nodes
 
-def build_graphs(startup_configs):
+def build_graphs(trace: dict, startup_configs):
     """
     Build graphs for each config in the provided startup_configs dict.
+    :param trace: Trace dictionary for logging
     :param startup_configs: dict mapping config keys to 'bucket_name/directory_name' strings
     """
     for key, value in startup_configs.items():
@@ -37,6 +39,7 @@ def build_graphs(startup_configs):
             bucket_name, directory_name = value.split("/", 1)
         except Exception as e:
             log_error(
+                trace,
                 Error(
                     module="orchestrator",
                     code=1001,
@@ -47,7 +50,7 @@ def build_graphs(startup_configs):
             )
             continue
 
-        enabled = enabled_node_transformations(bucket_name, directory_name)
+        enabled = enabled_node_transformations(trace, bucket_name, directory_name)
 
         graph_builder = StateGraph(State)
         graph_builder.add_node("normal_query", normal_query)
@@ -86,6 +89,7 @@ def build_graphs(startup_configs):
         compiled_graph_obj = graph_builder.compile()
         singleton_subdomain_graphs[value] = compiled_graph_obj
         log_info(
+            trace,
             Info(
                 module="orchestrator",
                 message=f"Query enrichment HYDE RAG graph compiled and stored for config: {value}"
@@ -93,6 +97,7 @@ def build_graphs(startup_configs):
         )
 
     log_info(
+        trace,
         Info(
             module="orchestrator",
             message="All graphs compiled and stored in singleton_subdomain_graphs."

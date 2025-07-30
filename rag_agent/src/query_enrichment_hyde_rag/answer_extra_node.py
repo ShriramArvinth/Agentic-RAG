@@ -3,12 +3,13 @@ from concurrent.futures import ThreadPoolExecutor
 from pydantic import BaseModel 
 from .shared_types import State, message_item
 from shared_kernel.fetch_configs import fetch_service_specific_configs
-from shared_kernel.error_logger import log_error, Severity, Error
+from shared_kernel.error_logger import log_error, Severity, Error, create_default_trace
 from ai_answer.answer import QuestionRequest, answer_question
 from langgraph.config import get_stream_writer
 
 
 def answer_supplement(state: State):
+    trace = state.get("trace", {"id": "unknown", "function": "answer_supplement"})
     # Find the user input message
     user_input_message = next((msg for msg in state["messages"] if msg.type == "user_input"), None)
 
@@ -17,6 +18,7 @@ def answer_supplement(state: State):
     bucket, directory = user_input_message.content["productSpecialtyKey"]
 
     followups_enabled, chattitle_enabled, additional_actions = fetch_service_specific_configs(
+        trace=trace,
         module_name="orchestrator",
         bucket_name=bucket,
         directory_name=directory,
@@ -58,6 +60,7 @@ def followup(state: State):
     """
     Generate followup questions based on the user's original query and the generated answer.
     """
+    trace = state.get("trace", {"id": "unknown", "function": "followup"})
     class followupmodel(BaseModel):
         questions: list[str]
 
@@ -69,6 +72,7 @@ def followup(state: State):
         bucket, directory = productSpecialtyKey
 
         [followup_system_prompt] = fetch_service_specific_configs(
+            trace=trace,
             module_name="orchestrator",
             bucket_name=bucket,
             directory_name=directory,
@@ -99,7 +103,7 @@ def followup(state: State):
             "followups": followup_response.questions
         }
     except Exception as e:
-        log_error(Error(
+        log_error(trace, Error(
             module="query_enrichment_hyde_rag",
             code=1012,
             description=f"An error occurred in the followup service: {str(e)}",
@@ -110,7 +114,7 @@ def followup(state: State):
         }
 
 def chat_title(state: State):
-
+    trace = state.get("trace", {"id": "unknown", "function": "chat_title"})
     class chattitle(BaseModel):
         chat_title: str
     try:
@@ -148,7 +152,7 @@ def chat_title(state: State):
             "chat_title": chat_title_response.chat_title
         }
     except Exception as e:
-        log_error(Error(
+        log_error(trace, Error(
             module="query_enrichment_hyde_rag",
             code=1022,
             description=f"An error occurred in the chat title service: {str(e)}",
@@ -160,7 +164,7 @@ def chat_title(state: State):
 
     
 def additionalActions(state: State, additional_actions: list[dict]):
-
+    trace = state.get("trace", {"id": "unknown", "function": "additionalActions"})
     answer = state["messages"][-1].content["answer"]
     user_input_message = next((msg for msg in state["messages"] if msg.type == "user_input"), None)
     question = user_input_message.content["query"]
@@ -230,7 +234,7 @@ def additionalActions(state: State, additional_actions: list[dict]):
 
     except Exception as e:
         from shared_kernel.error_logger import log_error, Severity, Error
-        log_error(Error(
+        log_error(trace, Error(
             module="query_enrichment_hyde_rag",
             code=1042,
             description=f"An error occurred in the additionalActions service: {str(e)}",

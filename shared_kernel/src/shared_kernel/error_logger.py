@@ -4,6 +4,7 @@ from enum import Enum
 import traceback
 from google.cloud import logging as cloud_logging
 import os
+import uuid
 from concurrent.futures import ThreadPoolExecutor
 
 logging.basicConfig(level=logging.WARNING)
@@ -22,6 +23,13 @@ def shutdown_logger(wait=True, timeout=30):
     global _LOG_EXECUTOR
     if _LOG_EXECUTOR:
         _LOG_EXECUTOR.shutdown(wait=wait, timeout=timeout)
+
+def create_default_trace(function_name: str = "unknown") -> dict:
+    """
+    Create a default trace dictionary for cases where trace is not provided.
+    This is a temporary helper during the transition period.
+    """
+    return {"id": str(uuid.uuid4()), "function": function_name}
 
 @dataclass
 class Error:
@@ -47,12 +55,21 @@ class Severity(Enum):
     ERROR = 'ERROR'
     CRITICAL = 'CRITICAL'
 
-def _log_info_sync(info: Info):
+def _log_info_sync(trace: dict, info: Info):
     """Internal synchronous logging function for info messages."""
     logger = logging.getLogger(info.module)
     logger.setLevel(logging.INFO)
     
-    log_message = f"module={info.module} message=\"{info.message}\""
+    # Format trace information
+    trace_parts = []
+    if 'id' not in trace:
+        raise ValueError("Trace dictionary must contain mandatory 'id' key")
+    
+    for key, value in trace.items():
+        trace_parts.append(f"trace_{key}={value}")
+    
+    trace_str = " ".join(trace_parts)
+    log_message = f"{trace_str} module={info.module} message=\"{info.message}\""
 
     try:
         if is_running_in_gcp():
@@ -69,16 +86,25 @@ def _log_info_sync(info: Info):
         # Fallback to stderr if logging fails
         print(f"[ERROR] Failed to log info: {e}", file=__import__('sys').stderr)
 
-def log_info(info: Info):
+def log_info(trace: dict, info: Info):
     """Non-blocking info logging function that executes in a background thread."""
-    _LOG_EXECUTOR.submit(_log_info_sync, info)
+    _LOG_EXECUTOR.submit(_log_info_sync, trace, info)
 
-def _log_debug_sync(debug: Debug):
+def _log_debug_sync(trace: dict, debug: Debug):
     """Internal synchronous logging function for debug messages."""
     logger = logging.getLogger(debug.module)
     logger.setLevel(logging.DEBUG)
     
-    log_message = f"module={debug.module} message=\"{debug.message}\""
+    # Format trace information
+    trace_parts = []
+    if 'id' not in trace:
+        raise ValueError("Trace dictionary must contain mandatory 'id' key")
+    
+    for key, value in trace.items():
+        trace_parts.append(f"trace_{key}={value}")
+    
+    trace_str = " ".join(trace_parts)
+    log_message = f"{trace_str} module={debug.module} message=\"{debug.message}\""
 
     try:
         if is_running_in_gcp():
@@ -95,16 +121,16 @@ def _log_debug_sync(debug: Debug):
         # Fallback to stderr if logging fails
         print(f"[ERROR] Failed to log debug: {e}", file=__import__('sys').stderr)
 
-def log_debug(debug: Debug):
+def log_debug(trace: dict, debug: Debug):
     """Non-blocking debug logging function that executes in a background thread."""
-    _LOG_EXECUTOR.submit(_log_debug_sync, debug)
+    _LOG_EXECUTOR.submit(_log_debug_sync, trace, debug)
 
-def _log_error_sync(error: Error, severity: Severity):
+def _log_error_sync(trace: dict, error: Error, severity: Severity):
     """Internal synchronous logging function for error messages."""
     logger = logging.getLogger(error.module)
     logger.setLevel(_get_logging_level(severity))
     
-    log_message = _format_error_message(error)
+    log_message = _format_error_message(trace, error)
 
     try:
         if is_running_in_gcp():
@@ -122,9 +148,9 @@ def _log_error_sync(error: Error, severity: Severity):
         # Fallback to stderr if logging fails
         print(f"[ERROR] Failed to log error: {e}", file=__import__('sys').stderr)
 
-def log_error(error: Error, severity: Severity):
+def log_error(trace: dict, error: Error, severity: Severity):
     """Non-blocking error logging function that executes in a background thread."""
-    _LOG_EXECUTOR.submit(_log_error_sync, error, severity)
+    _LOG_EXECUTOR.submit(_log_error_sync, trace, error, severity)
 
 def _get_logging_level(severity: Severity):
     """Convert Severity enum to logging level."""
@@ -146,10 +172,20 @@ def _log_to_cloud(cloud_logger, log_message: str, severity: Severity):
     }
     cloud_logger.log_text(log_message, severity=severity_mapping[severity])
 
-def _format_error_message(error: Error) -> str:
+def _format_error_message(trace: dict, error: Error) -> str:
     """Format error message with stack trace."""
+    # Format trace information
+    trace_parts = []
+    if 'id' not in trace:
+        raise ValueError("Trace dictionary must contain mandatory 'id' key")
+    
+    for key, value in trace.items():
+        trace_parts.append(f"trace_{key}={value}")
+    
+    trace_str = " ".join(trace_parts)
+    
     stack_trace = ''.join(traceback.format_exception(None, error.exception, error.exception.__traceback__))
-    return f"module={error.module} code={error.code} description=\"{error.description}\" stack_trace=\"{stack_trace}\""
+    return f"{trace_str} module={error.module} code={error.code} description=\"{error.description}\" stack_trace=\"{stack_trace}\""
 
 def is_running_in_gcp():
     return os.getenv('GAE_ENV', '').startswith('standard') or os.getenv('K_SERVICE') is not None

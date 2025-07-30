@@ -25,3 +25,4 @@ class State(TypedDict):
     QEContextGetterInput: dict
     HYDEContextGetterInput: dict
     context_nodes: Annotated[List[dict], add]
+    trace: dict  # Add trace for logging

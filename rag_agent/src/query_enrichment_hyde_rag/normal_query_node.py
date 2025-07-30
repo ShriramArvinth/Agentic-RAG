@@ -5,7 +5,9 @@ from shared_kernel.fetch_configs import fetch_service_specific_configs
 from .common_retriever import call_retriever
 
 def normal_query(state: State) -> State:
-    log_debug(Debug(
+    trace = state.get("trace", {"id": "unknown", "function": "normal_query"})
+    
+    log_debug(trace, Debug(
         module="normal_query",
         message=execution_time_info(
             function_name="normal_query",
@@ -23,7 +25,7 @@ def normal_query(state: State) -> State:
                 "input_string": query
             }
         }
-        log_debug(Debug(
+        log_debug(trace, Debug(
             module="normal_query",
             message=execution_time_info(
                 function_name="normal_query",
@@ -34,7 +36,7 @@ def normal_query(state: State) -> State:
         return result
 
     except Exception as e:
-        log_error(Error(
+        log_error(trace, Error(
             module="query_enrichment_hyde_rag",
             code=1007,
             description=f"An error occurred during query retrieval: {str(e)}",
@@ -43,7 +45,9 @@ def normal_query(state: State) -> State:
         raise e
 
 async def normal_query_retriever(state: State) -> State:
-    log_debug(Debug(
+    trace = state.get("trace", {"id": "unknown", "function": "normal_query_retriever"})
+    
+    log_debug(trace, Debug(
         module="normal_query_retriever",
         message=execution_time_info(
             function_name="normal_query_retriever",
@@ -55,6 +59,7 @@ async def normal_query_retriever(state: State) -> State:
     bucket, directory = state["messages"][-1].content["productSpecialtyKey"]
     
     user_query_retriever_params = fetch_service_specific_configs(
+        trace=trace,
         module_name="orchestrator",
         bucket_name=bucket,
         directory_name=directory,
@@ -90,7 +95,7 @@ async def normal_query_retriever(state: State) -> State:
     }
     
     context_nodes = (await call_retriever(retriever_input)).get("context_nodes")
-    log_debug(Debug(
+    log_debug(trace, Debug(
         module="normal_query_retriever",
         message=execution_time_info(
             function_name="normal_query_retriever",

@@ -14,7 +14,9 @@ from src.graph_handler import test_log
 
 
 def hypothetical_document_embeddings(state: State) -> State:
-    log_debug(Debug(
+    trace = state.get("trace", {"id": "unknown", "function": "hypothetical_document_embeddings"})
+    
+    log_debug(trace, Debug(
         module="hypothetical_document_embeddings",
         message=execution_time_info(
             function_name="hypothetical_document_embeddings",
@@ -28,6 +30,7 @@ def hypothetical_document_embeddings(state: State) -> State:
         bucket, directory = state["messages"][-1].content["productSpecialtyKey"]
         
         medical_kb_base_info, hyde_model, hyde_query_prompt_template, condition_name = fetch_service_specific_configs(
+            trace=trace,
             module_name="orchestrator",
             bucket_name=bucket,
             directory_name=directory,
@@ -99,7 +102,7 @@ def hypothetical_document_embeddings(state: State) -> State:
             full_hyde_query += new_content
         writer({"hyde_chunk_end": ""})
 
-        log_debug(Debug(
+        log_debug(trace, Debug(
             module="hypothetical_document_embeddings",
             message=execution_time_info(
                 function_name="hypothetical_document_embeddings",
@@ -114,7 +117,7 @@ def hypothetical_document_embeddings(state: State) -> State:
         }
 
     except Exception as e:
-        log_error(Error(
+        log_error(trace, Error(
             module="query_enrichment_hyde_rag",
             code=1001,
             description=f"An error occurred during hypothetical document embeddings: {str(e)}",
@@ -124,7 +127,9 @@ def hypothetical_document_embeddings(state: State) -> State:
 
 
 async def hyde_retriever(state: State, request: test_log) -> State:
-    log_debug(Debug(
+    trace = state.get("trace", {"id": "unknown", "function": "hyde_retriever"})
+    
+    log_debug(trace, Debug(
         module="hyde_retriever",
         message=execution_time_info(
             function_name="hyde_retriever",
@@ -136,6 +141,7 @@ async def hyde_retriever(state: State, request: test_log) -> State:
     bucket, directory = state["messages"][-1].content["productSpecialtyKey"]
     
     hyde_retriever_params = fetch_service_specific_configs(
+        trace=trace,
         module_name="orchestrator",
         bucket_name=bucket,
         directory_name=directory,
@@ -171,7 +177,7 @@ async def hyde_retriever(state: State, request: test_log) -> State:
     }
     
     context_nodes = (await call_retriever(retriever_input)).get("context_nodes")
-    log_debug(Debug(
+    log_debug(trace, Debug(
         module="hyde_retriever",
         message=execution_time_info(
             function_name="hyde_retriever",

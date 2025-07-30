@@ -15,7 +15,8 @@ from shared_kernel.error_logger import (
     log_error,
     log_info,
     log_debug,
-    Debug
+    Debug,
+    create_default_trace
 )
 
 from llama_index.core.schema import BaseNode, NodeWithScore
@@ -51,25 +52,29 @@ class WeaviateRetriever:
 
         return client
     
-    async def initialize_client(self):
+    async def initialize_client(self, trace=None):
         """Initialize and connect the Weaviate client."""
+        if trace is None:
+            trace = create_default_trace()
         self.weaviate_client = self.create_weaviate_client()
         await self.weaviate_client.connect()
-        log_info(Info(
+        log_info(trace, Info(
             module="retriever_logic",
             message="Weaviate client initialized and connected successfully"
         ))
     
-    async def close_client(self):
+    async def close_client(self, trace=None):
         """Close the Weaviate client connection."""
+        if trace is None:
+            trace = create_default_trace()
         if self.weaviate_client:
             await self.weaviate_client.close()
-            log_info(Info(
+            log_info(trace, Info(
                 module="retriever_logic",
                 message="Weaviate client connection closed successfully"
             ))
     
-    async def get_retriever(self, top_k: int, embedding_model: str, collection_name: str, model_dir: str) -> VectorIndexRetriever:
+    async def get_retriever(self, top_k: int, embedding_model: str, collection_name: str, model_dir: str, trace=None) -> VectorIndexRetriever:
         """
         Create and return a VectorIndexRetriever configured with the specified parameters.
         Uses cached embedding models for performance optimization.
@@ -84,12 +89,14 @@ class WeaviateRetriever:
             VectorIndexRetriever: Configured retriever with cached embedding model
         """
         try:
+            if trace is None:
+                trace = create_default_trace()
             if self.weaviate_client is None:
                 raise Exception("The weaviate client was not initialized. Please call initialize_client() before using this method.")
             vector_store = WeaviateVectorStore(weaviate_client=self.weaviate_client, index_name=collection_name)
             
             # Get cached embedding model instead of creating new one
-            log_debug(Debug(
+            log_debug(trace, Debug(
                 module="ai_search_module",
                 message=execution_time_info(
                     function_name="get_retriever",
@@ -98,7 +105,7 @@ class WeaviateRetriever:
                 )
             ))
             cached_embedding_model: HuggingFaceEmbedding = await embedding_manager.get_embedding_model(embedding_model, model_dir)
-            log_debug(Debug(
+            log_debug(trace, Debug(
                 module="ai_search_module",
                 message=execution_time_info(
                     function_name="get_retriever",
@@ -113,7 +120,7 @@ class WeaviateRetriever:
             ).as_retriever()
             retriever.similarity_top_k = top_k
             
-            log_info(Info(
+            log_info(trace, Info(
                 module="retrieve_get_retriever",
                 message=f"Retriever created with cached embedding model: {embedding_model}"
             ))
@@ -121,8 +128,10 @@ class WeaviateRetriever:
             return retriever
 
         except Exception as e:
+            if trace is None:
+                trace = create_default_trace()
             error_code = 100 if "weaviate client was not initialized" in str(e) else 101
-            log_error(
+            log_error(trace,
                 Error(
                     module="retrieve_error_creating_retriever",
                     code=error_code,
@@ -181,11 +190,15 @@ async def multi_stage_retrieve(
     query_items: List,  # list of items with .query, .max_context_words, .top_k, .collection_name, .embedding_model
     weaviate_retriever,  # WeaviateRetriever instance
     model_dir: str,
+    trace=None
 ) -> List[tuple[str, List[dict]]]:
     """
     For each query item, create its own retriever and run retrieval → processing → serialization as one unit, in parallel.
     Returns a list of (query, serialized_nodes) tuples.
     """
+    if trace is None:
+        trace = create_default_trace()
+    
     async def handle_item(qi) -> tuple[str, List[dict]]:
         try:
             # Create retriever specific to this query item
@@ -193,7 +206,8 @@ async def multi_stage_retrieve(
                 top_k=qi.top_k,
                 embedding_model=qi.embedding_model,
                 collection_name=qi.collection_name,
-                model_dir=model_dir
+                model_dir=model_dir,
+                trace=trace
             )
             
             # retrieval
@@ -214,7 +228,7 @@ async def multi_stage_retrieve(
             return qi.query, serialized
 
         except Exception as e:
-            log_error(
+            log_error(trace,
                 Error(
                     module="multi_stage_retrieve_handle_item",
                     code=102,
@@ -234,7 +248,7 @@ async def multi_stage_retrieve(
         return results
 
     except Exception as e:
-        log_error(
+        log_error(trace,
             Error(
                 module="multi_stage_retrieve",
                 code=103,
