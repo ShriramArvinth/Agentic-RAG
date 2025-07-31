@@ -95,7 +95,8 @@ def followup(state: State):
         req = QuestionRequest(
             prompt_dict=prompt_dict,
             productSpecialtyKey="/".join(productSpecialtyKey),
-            model_name="claude-3-5-haiku-20241022"
+            model_name="claude-3-5-haiku-20241022",
+            trace=trace
         )
         resp = answer_question(req)
         followup_response = followupmodel(**json.loads(resp["answer"]))
@@ -144,7 +145,8 @@ def chat_title(state: State):
         req = QuestionRequest(
             prompt_dict=prompt_dict,
             productSpecialtyKey="/".join(productSpecialtyKey),
-            model_name="claude-3-5-haiku-20241022"
+            model_name="claude-3-5-haiku-20241022",
+            trace=trace
         )
         resp = answer_question(req)
         chat_title_response = chattitle(**json.loads(resp["answer"]))
@@ -225,7 +227,8 @@ def additionalActions(state: State, additional_actions: list[dict]):
         prompt_dict=prompt_dict,
         productSpecialtyKey="/".join(productSpecialtyKey),
         model_name="claude-3-5-haiku-20241022",
-        schema=json_schema,
+        json_schema=json_schema,
+        trace=trace
     )
     try:
         resp = answer_question(req)

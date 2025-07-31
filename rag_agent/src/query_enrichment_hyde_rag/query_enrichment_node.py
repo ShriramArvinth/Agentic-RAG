@@ -80,7 +80,8 @@ def query_enrichment(state: State) -> State:
                 },
                 "required": ["enriched_query"]
             },
-            "stream": True
+            "stream": True,
+            "trace": trace
         }
 
         writer = get_stream_writer()
@@ -135,6 +136,7 @@ async def qe_retriever(state: State) -> State:
     bucket, directory = state["messages"][-1].content["productSpecialtyKey"]
     
     qe_retriever_params = fetch_service_specific_configs(
+        trace=trace,
         module_name="orchestrator",
         bucket_name=bucket,
         directory_name=directory,
