@@ -16,6 +16,7 @@ dependencies = [
     "llama-index>=0.12.30",
     "llama-index-core>=0.12.30",
     "torch>=2.7.1",
+    "torch>=2.7.1",
     "shared-kernel",
     "ai-search",
     "ai-answer",

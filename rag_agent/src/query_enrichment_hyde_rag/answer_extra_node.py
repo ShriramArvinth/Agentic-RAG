@@ -207,7 +207,7 @@ def additionalActions(state: State, additional_actions: list[dict]):
     )
 
     json_schema = {
-        "title": "additional actions schema",
+        "title": "additional_actions_schema",
         "description": "JSON schema for the actions field in the response",
         "type": "object",
         "properties": {
