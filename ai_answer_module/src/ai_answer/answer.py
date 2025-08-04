@@ -4,7 +4,7 @@ from typing import Dict, Optional, Union
 import json
 from typing import Iterator
 from .models import get_langchain_chat_model
-from shared_kernel.error_logger import Info, Error, Severity, log_error, log_info
+from shared_kernel.error_logger import Info, Error, Severity, log_error, log_info, create_default_trace
 from shared_kernel.utils import execution_time_info
 
 # un-comment if testing this package separately
@@ -23,12 +23,15 @@ class QuestionRequest(TypedDict, total=False):
 class AnswerResponse(TypedDict):
     answer: Annotated[Union[str, Dict], "The answer, as a string or dictionary"]
 
-def answer_question(request: QuestionRequest) -> Union[Dict[str, str], Iterator[Dict[str, str]]]:
+
+def answer_question(request: QuestionRequest, trace=None) -> Union[Dict[str, str], Iterator[Dict[str, str]]]:
+    if trace is None:
+        trace = create_default_trace()
     try:
         key_parts = request["productSpecialtyKey"].split('/', 1)
         if len(key_parts) < 2:
             err_msg = f"Invalid productSpecialtyKey format: '{request['productSpecialtyKey']}'. Expected 'bucket_name/directory_name'."
-            log_error(Error(module="langchain_answer", code=201, description=err_msg, exception=ValueError(err_msg)), Severity.WARNING)
+            log_error(trace, Error(module="langchain_answer", code=201, description=err_msg, exception=ValueError(err_msg)), Severity.WARNING)
             raise ValueError(err_msg)
         bucket_name, directory_name = key_parts
 
@@ -39,7 +42,7 @@ def answer_question(request: QuestionRequest) -> Union[Dict[str, str], Iterator[
 
         if not user_prompt_content:
             err_msg = "User prompt ('user') missing in prompt_dict or is empty."
-            log_error(Error(module="langchain_answer", code=206, description=err_msg), Severity.WARNING)
+            log_error(trace, Error(module="langchain_answer", code=206, description=err_msg), Severity.WARNING)
             raise ValueError(err_msg)
 
         chat_model = get_langchain_chat_model(model_to_use, request.get("model_configs"))
@@ -53,7 +56,7 @@ def answer_question(request: QuestionRequest) -> Union[Dict[str, str], Iterator[
         messages.append(HumanMessage(content=user_prompt_content))
 
         def _stream_response():
-            log_info(Info(
+            log_info(trace, Info(
                 module="langchain_answer",
                 message=execution_time_info(
                     function_name="_stream_response",
@@ -65,7 +68,7 @@ def answer_question(request: QuestionRequest) -> Union[Dict[str, str], Iterator[
             for chunk in response:
                 if request.get("json_schema"):
                     answer = json.dumps(chunk)
-                    log_info(Info(
+                    log_info(trace, Info(
                         module="langchain_answer",
                         message=execution_time_info(
                             function_name="_stream_response",
@@ -75,7 +78,7 @@ def answer_question(request: QuestionRequest) -> Union[Dict[str, str], Iterator[
                     ))
                 else:
                     answer = chunk.content
-                    log_info(Info(
+                    log_info(trace, Info(
                         module="langchain_answer",
                         message=execution_time_info(
                             function_name="_stream_response",
@@ -88,7 +91,7 @@ def answer_question(request: QuestionRequest) -> Union[Dict[str, str], Iterator[
         if request.get("stream"):
             return _stream_response()
         else:
-            log_info(Info(
+            log_info(trace, Info(
                 module="langchain_answer",
                 message=execution_time_info(
                     function_name="answer_question",
@@ -97,7 +100,7 @@ def answer_question(request: QuestionRequest) -> Union[Dict[str, str], Iterator[
                 )
             ))
             response = chat_model.invoke(messages)
-            log_info(Info(
+            log_info(trace, Info(
                 module="langchain_answer",
                 message=execution_time_info(
                     function_name="answer_question",
@@ -112,5 +115,5 @@ def answer_question(request: QuestionRequest) -> Union[Dict[str, str], Iterator[
             return AnswerResponse(answer=answer)
     except Exception as e:
         err_msg = f"Error generating answer with Langchain: {str(e)}"
-        log_error(Error(module="langchain_answer", code=200, description=err_msg, exception=e), Severity.CRITICAL)
+        log_error(trace, Error(module="langchain_answer", code=200, description=err_msg, exception=e), Severity.CRITICAL)
         raise

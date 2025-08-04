@@ -97,7 +97,7 @@ def followup(state: State):
             productSpecialtyKey="/".join(productSpecialtyKey),
             model_name="claude-3-5-haiku-20241022"
         )
-        resp = answer_question(req)
+        resp = answer_question(req, trace)
         followup_response = followupmodel(**json.loads(resp["answer"]))
         return {
             "followups": followup_response.questions
@@ -146,7 +146,7 @@ def chat_title(state: State):
             productSpecialtyKey="/".join(productSpecialtyKey),
             model_name="claude-3-5-haiku-20241022"
         )
-        resp = answer_question(req)
+        resp = answer_question(req, trace)
         chat_title_response = chattitle(**json.loads(resp["answer"]))
         return {
             "chat_title": chat_title_response.chat_title
@@ -228,7 +228,7 @@ def additionalActions(state: State, additional_actions: list[dict]):
         schema=json_schema,
     )
     try:
-        resp = answer_question(req)
+        resp = answer_question(req, trace)
         actions_response = ActionsResponse(**json.loads(resp["answer"]))
         return {"additional_actions": actions_response.actions}
 

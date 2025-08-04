@@ -9,8 +9,6 @@ from ai_answer.answer import QuestionRequest, AnswerResponse, answer_question
 from typing import Iterator
 from langgraph.config import get_stream_writer
 from shared_kernel.utils import execution_time_info
-from src.graph_handler import test_log
-
 
 
 def hypothetical_document_embeddings(state: State) -> State:
@@ -88,7 +86,7 @@ def hypothetical_document_embeddings(state: State) -> State:
 
         writer = get_stream_writer()
         req = QuestionRequest(**request_data)
-        resp: Iterator[AnswerResponse] = answer_question(req)
+        resp: Iterator[AnswerResponse] = answer_question(req, trace)
 
         full_hyde_query = ""
         for chunk in resp:
@@ -126,14 +124,14 @@ def hypothetical_document_embeddings(state: State) -> State:
         raise e
 
 
-async def hyde_retriever(state: State, request: test_log) -> State:
+async def hyde_retriever(state: State) -> State:
     trace = state.get("trace", {"id": "unknown", "function": "hyde_retriever"})
     
     log_debug(trace, Debug(
         module="hyde_retriever",
         message=execution_time_info(
             function_name="hyde_retriever",
-            description=f"RequestID: {request.request_id} Execute retrieval for HYDE query",
+            description="Execute retrieval for HYDE query",
             status="START"
         )
     ))
@@ -181,7 +179,7 @@ async def hyde_retriever(state: State, request: test_log) -> State:
         module="hyde_retriever",
         message=execution_time_info(
             function_name="hyde_retriever",
-            description=f"RequestID: {request.request_id} Successfully executed retrieval for HYDE query",
+            description="Successfully executed retrieval for HYDE query",
             status="END"
         )
     ))

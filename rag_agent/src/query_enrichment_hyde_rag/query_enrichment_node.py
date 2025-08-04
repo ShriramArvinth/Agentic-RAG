@@ -85,7 +85,7 @@ def query_enrichment(state: State) -> State:
 
         writer = get_stream_writer()
         req = QuestionRequest(**request_data)
-        resp: Iterator[AnswerResponse] = answer_question(req)
+        resp: Iterator[AnswerResponse] = answer_question(req, trace)
         full_enriched_query = ""
         for chunk in resp:
             try:
@@ -135,6 +135,7 @@ async def qe_retriever(state: State) -> State:
     bucket, directory = state["messages"][-1].content["productSpecialtyKey"]
     
     qe_retriever_params = fetch_service_specific_configs(
+        trace=trace,
         module_name="orchestrator",
         bucket_name=bucket,
         directory_name=directory,

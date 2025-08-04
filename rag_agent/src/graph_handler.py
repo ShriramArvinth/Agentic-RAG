@@ -18,9 +18,6 @@ class actionItem(BaseModel):
     actionName: str
     actionDescription: str
 
-class test_log(BaseModel):
-    request_id: str
-
 class askquery(BaseModel):
     productSpecialtyKey: str
     queries: list[querycontent]

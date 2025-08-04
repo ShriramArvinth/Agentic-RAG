@@ -16,8 +16,8 @@ dependencies = [
     "llama-index>=0.12.30",
     "llama-index-core>=0.12.30",
     "shared-kernel",
-    "ai-answer",
     "ai-search",
+    "ai-answer",
 ]
 
 [tool.uv]
@@ -27,8 +27,8 @@ override-dependencies = [
 
 [tool.uv.sources]
 shared-kernel = { path = "sources/shared_kernel-0.1.10-py3-none-any.whl" }
-ai-answer = { path = "sources/ai_answer-0.1.23-py3-none-any.whl" }
 ai-search = { path = "sources/ai_search-0.1.23-py3-none-any.whl" }
+ai-answer = { path = "sources/ai_answer-0.1.23-py3-none-any.whl" }
 
 [dependency-groups]
 dev = [

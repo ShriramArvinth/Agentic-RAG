@@ -111,7 +111,7 @@ Here is some relevant context that may help you answer the question.
             model_name=model_name,
             stream=True
         )
-        resp_gen: Iterator[AnswerResponse] = answer_question(req)
+        resp_gen: Iterator[AnswerResponse] = answer_question(req, trace)
         log_debug(trace, Debug(
             module="answer_service",
             message=execution_time_info(
