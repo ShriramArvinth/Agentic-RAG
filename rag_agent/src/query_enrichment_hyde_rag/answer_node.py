@@ -109,9 +109,10 @@ Here is some relevant context that may help you answer the question.
             productSpecialtyKey="/".join(productSpecialtyKey),
             model_configs=model_configs,
             model_name=model_name,
-            stream=True
+            stream=True,
+            trace=trace
         )
-        resp_gen: Iterator[AnswerResponse] = answer_question(req, trace)
+        resp_gen: Iterator[AnswerResponse] = answer_question(req)
         log_debug(trace, Debug(
             module="answer_service",
             message=execution_time_info(

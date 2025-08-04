@@ -5,7 +5,7 @@ from langchain.chat_models import init_chat_model
 from shared_kernel.error_logger import log_info, Info, log_error, Error, Severity, create_default_trace
 from shared_kernel.utils import execution_time_info
 
-def infer_provider(model_name: str, trace=None) -> str:
+def infer_provider(trace: dict, model_name: str) -> str:
     """Infers the provider from the model name."""
     if trace is None:
         trace = create_default_trace()
@@ -26,12 +26,13 @@ def infer_provider(model_name: str, trace=None) -> str:
             detail=err_msg
         )
 
-def get_langchain_chat_model(model_name: str, model_configs: dict[str, Any], trace=None) -> BaseChatModel:
+def get_langchain_chat_model(trace: dict, model_name: str, model_configs: dict[str, Any]) -> BaseChatModel:
     """Create a configurable chat model that can be dynamically configured with the specified model."""
     if trace is None:
         trace = create_default_trace()
     try:
-        provider = infer_provider(model_name, trace)
+        provider = infer_provider(trace, model_name)
+        
         log_info(trace, Info(
             module="answer_module_init_chat_model",
             message=execution_time_info(
@@ -48,6 +49,7 @@ def get_langchain_chat_model(model_name: str, model_configs: dict[str, Any], tra
             model_provider = provider,
             **configs
         )
+        
         log_info(trace, Info(
             module="answer_module_init_chat_model",
             message=execution_time_info(
@@ -62,7 +64,7 @@ def get_langchain_chat_model(model_name: str, model_configs: dict[str, Any], tra
         raise
     except Exception as e:
         err_msg = f"Error initializing configurable chat model {model_name}: {str(e)}"
-        log_error(trace, Error(module="langchain_models", code=309, description=err_msg), Severity.ERROR)
+        log_error(trace, Error(module="langchain_models", code=309, description=err_msg, exception=e), Severity.ERROR)
         raise HTTPException(status_code=500, detail=err_msg)
 
 

@@ -18,15 +18,16 @@ class QuestionRequest(TypedDict, total=False):
     model_configs: Annotated[Optional[Dict[str, Union[int, float]]], "Optional model configurations like temperature, max_tokens, etc."]
     json_schema: Annotated[Optional[Dict], "Optional JSON schema for structured output"]
     stream: Annotated[Optional[bool], "Whether to stream the response or not"]
+    trace: Annotated[Optional[Dict], "Optional trace dictionary for logging"]
 
 
 class AnswerResponse(TypedDict):
     answer: Annotated[Union[str, Dict], "The answer, as a string or dictionary"]
 
-
-def answer_question(request: QuestionRequest, trace=None) -> Union[Dict[str, str], Iterator[Dict[str, str]]]:
-    if trace is None:
-        trace = create_default_trace()
+def answer_question(request: QuestionRequest) -> Union[Dict[str, str], Iterator[Dict[str, str]]]:
+    # Get or create trace for logging
+    trace = request.get("trace") or create_default_trace("answer_question")
+    
     try:
         key_parts = request["productSpecialtyKey"].split('/', 1)
         if len(key_parts) < 2:
@@ -45,7 +46,7 @@ def answer_question(request: QuestionRequest, trace=None) -> Union[Dict[str, str
             log_error(trace, Error(module="langchain_answer", code=206, description=err_msg), Severity.WARNING)
             raise ValueError(err_msg)
 
-        chat_model = get_langchain_chat_model(model_to_use, request.get("model_configs"))
+        chat_model = get_langchain_chat_model(trace, model_to_use, request.get("model_configs"))
 
         if request.get("json_schema"):
             chat_model = chat_model.with_structured_output(request["json_schema"])

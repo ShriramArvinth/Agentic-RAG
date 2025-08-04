@@ -141,4 +141,11 @@ def install_whl_into_module(module, whl_path):
         print(f"❌ Failed to install {whl_name.split('-')[0]} in {module}. Reason: {e}")
 
 if __name__ == "__main__":
+    print("🚀 Starting first automation run...")
     full_automation()
+    
+    print("\n" + "="*50)
+    print("🔄 Starting second automation run...")
+    full_automation()
+    
+    print("\n🎯 Both automation runs completed successfully!")

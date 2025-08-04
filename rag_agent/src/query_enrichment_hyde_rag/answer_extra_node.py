@@ -95,9 +95,10 @@ def followup(state: State):
         req = QuestionRequest(
             prompt_dict=prompt_dict,
             productSpecialtyKey="/".join(productSpecialtyKey),
-            model_name="claude-3-5-haiku-20241022"
+            model_name="claude-3-5-haiku-20241022",
+            trace=trace
         )
-        resp = answer_question(req, trace)
+        resp = answer_question(req)
         followup_response = followupmodel(**json.loads(resp["answer"]))
         return {
             "followups": followup_response.questions
@@ -144,9 +145,10 @@ def chat_title(state: State):
         req = QuestionRequest(
             prompt_dict=prompt_dict,
             productSpecialtyKey="/".join(productSpecialtyKey),
-            model_name="claude-3-5-haiku-20241022"
+            model_name="claude-3-5-haiku-20241022",
+            trace=trace
         )
-        resp = answer_question(req, trace)
+        resp = answer_question(req)
         chat_title_response = chattitle(**json.loads(resp["answer"]))
         return {
             "chat_title": chat_title_response.chat_title
@@ -195,8 +197,6 @@ def additionalActions(state: State, additional_actions: list[dict]):
         f"User question: {question}\n\n"
         f"Answer: {answer}\n\n"
         f"Available actions (with descriptions):\n{actions_str}\n\n"
-        f"Based on the above, return a JSON object with a single key 'actions' (list of action names to suggest, empty if none). "
-        f"Do not include any extra text, markdown, or formatting."
     )
 
     system_prompt = (
@@ -214,7 +214,7 @@ def additionalActions(state: State, additional_actions: list[dict]):
             "actions": {"type": "array", "items": {"type": "string"}}
         },
         "required": ["actions"]
-    },
+    }
 
     prompt_dict = {
         "system": system_prompt,
@@ -225,10 +225,11 @@ def additionalActions(state: State, additional_actions: list[dict]):
         prompt_dict=prompt_dict,
         productSpecialtyKey="/".join(productSpecialtyKey),
         model_name="claude-3-5-haiku-20241022",
-        schema=json_schema,
+        json_schema=json_schema,
+        trace=trace
     )
     try:
-        resp = answer_question(req, trace)
+        resp = answer_question(req)
         actions_response = ActionsResponse(**json.loads(resp["answer"]))
         return {"additional_actions": actions_response.actions}
 

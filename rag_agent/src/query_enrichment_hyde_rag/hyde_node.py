@@ -81,12 +81,13 @@ def hypothetical_document_embeddings(state: State) -> State:
                 },
                 "required": ["hyde_query"]
             },
-            "stream": True
+            "stream": True,
+            "trace": trace
         }
 
         writer = get_stream_writer()
         req = QuestionRequest(**request_data)
-        resp: Iterator[AnswerResponse] = answer_question(req, trace)
+        resp: Iterator[AnswerResponse] = answer_question(req)
 
         full_hyde_query = ""
         for chunk in resp:

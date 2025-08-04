@@ -80,12 +80,13 @@ def query_enrichment(state: State) -> State:
                 },
                 "required": ["enriched_query"]
             },
-            "stream": True
+            "stream": True,
+            "trace": trace
         }
 
         writer = get_stream_writer()
         req = QuestionRequest(**request_data)
-        resp: Iterator[AnswerResponse] = answer_question(req, trace)
+        resp: Iterator[AnswerResponse] = answer_question(req)
         full_enriched_query = ""
         for chunk in resp:
             try:
