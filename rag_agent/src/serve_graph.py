@@ -12,9 +12,11 @@ from fastapi.responses import JSONResponse
 from contextlib import asynccontextmanager
 from ai_search.singleton import get_singleton_retriever
 from fastapi.responses import StreamingResponse
-from src.graph_handler import get_graph_result, askquery
+from src.graph_handler import get_graph_result, askquery, TestRetrieverRequest
 from shared_kernel.fetch_configs import initialize_configs
 from shared_kernel.error_logger import Error, Severity, log_error, Info, log_info
+from pydantic import BaseModel
+from ai_search.retrieve import AiSearch, QueryRequest, QueryItem
 
 import json
 import uuid
@@ -129,6 +131,70 @@ async def query_endpoint(request: askquery, auth: bool = Depends(verify_api_key)
         )
         return JSONResponse(status_code=500, content={"error": "Internal server error"})
 
+
+@app.post("/test_retriever")
+async def test_retriever_endpoint(request: TestRetrieverRequest):
+    # Generate trace ID for this request
+    trace = {"id": str(uuid.uuid4()), "endpoint": "/test_retriever"}
+    
+    try:
+        # Log the incoming request
+        log_info(trace, Info(
+            module="serve_graph",
+            message=f"Processing test retriever request for query: {request.query[:50]}... in collection: {request.collection_name}"
+        ))
+
+        # Create AiSearch instance
+        model_dir = str(Path(__file__).parent.parent / 'models')
+        ai_search_instance = AiSearch(model_dir=model_dir)
+        
+        # Create QueryRequest with simple parameters for testing
+        query_item = QueryItem(
+            query=request.query,
+            max_context_words=500,  # Fixed reasonable value for testing
+            top_k=5,               # Fixed reasonable value for testing
+            collection_name=request.collection_name,
+            embedding_model="pubmedbert-base-embeddings"  # Default embedding model
+        )
+        
+        query_request = QueryRequest(
+            queries=[query_item],
+            productSpecialtyKey="tes/test"  # Simple test product specialty key
+        )
+        
+        # Execute the retrieval
+        results = await ai_search_instance.retrieve_chunks(query_request, trace)
+        
+        # Log success
+        log_info(trace, Info(
+            module="serve_graph",
+            message=f"Test retriever completed successfully. Found {len(results)} result groups."
+        ))
+        
+        # Return simple success response with basic info
+        response_data = {
+            "status": "success",
+            "query": request.query,
+            "collection_name": request.collection_name,
+            "results_count": len(results),
+            "first_result_nodes": len(results[0]["nodes"]) if results and results[0] else 0,
+            "trace_id": trace["id"]
+        }
+        
+        return JSONResponse(content=response_data)
+        
+    except Exception as e:
+        log_error(
+            trace,
+            Error(
+                module="serve_graph",
+                code=3002,
+                description=f"Exception in /test_retriever endpoint: {str(e)}",
+                exception=e
+            ),
+            Severity.ERROR
+        )
+        return JSONResponse(status_code=500, content={"error": "Internal server error", "trace_id": trace["id"]})
 
 @app.get("/health")
 async def health_check():

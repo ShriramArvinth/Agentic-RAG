@@ -18,6 +18,10 @@ class actionItem(BaseModel):
     actionName: str
     actionDescription: str
 
+class TestRetrieverRequest(BaseModel):
+    query: str
+    collection_name: str
+
 class askquery(BaseModel):
     productSpecialtyKey: str
     queries: list[querycontent]
