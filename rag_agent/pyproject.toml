@@ -28,9 +28,9 @@ override-dependencies = [
 ]
 
 [tool.uv.sources]
-shared-kernel = { path = "sources/shared_kernel-0.1.11-py3-none-any.whl" }
-ai-search = { path = "sources/ai_search-0.1.24-py3-none-any.whl" }
-ai-answer = { path = "sources/ai_answer-0.1.24-py3-none-any.whl" }
+shared-kernel = { path = "sources/shared_kernel-0.1.12-py3-none-any.whl" }
+ai-search = { path = "sources/ai_search-0.1.25-py3-none-any.whl" }
+ai-answer = { path = "sources/ai_answer-0.1.25-py3-none-any.whl" }
 
 [dependency-groups]
 dev = [
