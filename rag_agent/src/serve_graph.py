@@ -12,11 +12,27 @@ from fastapi.responses import JSONResponse
 from contextlib import asynccontextmanager
 from ai_search.singleton import get_singleton_retriever
 from fastapi.responses import StreamingResponse
-from src.graph_handler import get_graph_result, askquery, TestRetrieverRequest
+from src.graph_handler import get_graph_result, askquery, test_retriever
 from shared_kernel.fetch_configs import initialize_configs
 from shared_kernel.error_logger import Error, Severity, log_error, Info, log_info
-from pydantic import BaseModel
-from ai_search.retrieve import AiSearch, QueryRequest, QueryItem
+from datetime import datetime
+import asyncio
+import logging
+from pathlib import Path
+import time
+from typing import Any
+from llama_index.vector_stores.weaviate import WeaviateVectorStore
+import weaviate
+from weaviate.classes.init import AdditionalConfig, Timeout
+from llama_index.core import VectorStoreIndex
+from llama_index.embeddings.huggingface import HuggingFaceEmbedding
+from llama_index.core.indices.vector_store.retrievers import (
+    VectorIndexRetriever,
+)
+import logging
+
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger(__name__)
 
 import json
 import uuid
@@ -132,70 +148,6 @@ async def query_endpoint(request: askquery, auth: bool = Depends(verify_api_key)
         return JSONResponse(status_code=500, content={"error": "Internal server error"})
 
 
-@app.post("/test_retriever")
-async def test_retriever_endpoint(request: TestRetrieverRequest):
-    # Generate trace ID for this request
-    trace = {"id": str(uuid.uuid4()), "endpoint": "/test_retriever"}
-    
-    try:
-        # Log the incoming request
-        log_info(trace, Info(
-            module="serve_graph",
-            message=f"Processing test retriever request for query: {request.query[:50]}... in collection: {request.collection_name}"
-        ))
-
-        # Create AiSearch instance
-        model_dir = str(Path(__file__).parent.parent / 'models')
-        ai_search_instance = AiSearch(model_dir=model_dir)
-        
-        # Create QueryRequest with simple parameters for testing
-        query_item = QueryItem(
-            query=request.query,
-            max_context_words=500,  # Fixed reasonable value for testing
-            top_k=5,               # Fixed reasonable value for testing
-            collection_name=request.collection_name,
-            embedding_model="pubmedbert-base-embeddings"  # Default embedding model
-        )
-        
-        query_request = QueryRequest(
-            queries=[query_item],
-            productSpecialtyKey="tes/test"  # Simple test product specialty key
-        )
-        
-        # Execute the retrieval
-        results = await ai_search_instance.retrieve_chunks(query_request, trace)
-        
-        # Log success
-        log_info(trace, Info(
-            module="serve_graph",
-            message=f"Test retriever completed successfully. Found {len(results)} result groups."
-        ))
-        
-        # Return simple success response with basic info
-        response_data = {
-            "status": "success",
-            "query": request.query,
-            "collection_name": request.collection_name,
-            "results_count": len(results),
-            "first_result_nodes": len(results[0]["nodes"]) if results and results[0] else 0,
-            "trace_id": trace["id"]
-        }
-        
-        return JSONResponse(content=response_data)
-        
-    except Exception as e:
-        log_error(
-            trace,
-            Error(
-                module="serve_graph",
-                code=3002,
-                description=f"Exception in /test_retriever endpoint: {str(e)}",
-                exception=e
-            ),
-            Severity.ERROR
-        )
-        return JSONResponse(status_code=500, content={"error": "Internal server error", "trace_id": trace["id"]})
-
 @app.get("/health")
 async def health_check():
     # Create trace for health check
@@ -207,6 +159,82 @@ async def health_check():
         message="Health check endpoint called"
     ))
     return {"status": "healthy", "service": "orchestrator"}
+
+
+
+@app.post("/test_retriever")
+async def test_retriever_timedifference(request: test_retriever):
+    def create_weaviate_client1():
+        logger.info("Starting to create Weaviate client")
+        host = os.getenv("WEAVIATE_HOST")
+        port = int(os.getenv("WEAVIATE_PORT"))
+        grpc_port = int(os.getenv("WEAVIATE_GRPC_PORT"))
+        client = weaviate.use_async_with_custom(
+            http_host=host,
+            http_port=port,
+            http_secure=False,
+            grpc_host=host,
+            grpc_port=grpc_port,
+            grpc_secure=False,
+        )
+        logger.info("Completed creating Weaviate client")
+        return client
+
+    def get_retriever(embedding_model: str, collection_name: str, model_dir: str) -> VectorIndexRetriever:
+        logger.info("Starting to get retriever")
+        vector_store = WeaviateVectorStore(weaviate_client=weaviate_client, index_name=collection_name)
+        model_path = Path(model_dir) / embedding_model
+        retriever: VectorIndexRetriever = VectorStoreIndex.from_vector_store(
+            vector_store,
+            embed_model=HuggingFaceEmbedding(str(model_path))
+        ).as_retriever()
+        retriever.similarity_top_k = 5
+        return retriever
+
+    weaviate_client = create_weaviate_client1()
+    await weaviate_client.connect()
+
+    try:
+        retriever = get_retriever(
+            embedding_model="pubmedbert-base-embeddings",
+            collection_name=request.collection_name,
+            model_dir="../models"
+        )
+
+        async def send_weaviate_request():
+            start_time = time.time()
+            await retriever.aretrieve(request.query)
+            end_time = time.time()
+            return end_time - start_time
+
+        async def run_n_requests_within_one_second(n):
+            tasks = []
+            wall_start = time.time()
+            interval = 1.0 / n
+            for i in range(n):
+                # Now, first query at 0.0s, second at 0.1s, ..., last at (n-1)*interval
+                async def delayed_task(delay):
+                    await asyncio.sleep(delay)
+                    return await send_weaviate_request()
+                tasks.append(asyncio.create_task(delayed_task(i * interval)))
+            elapsed_times = await asyncio.gather(*tasks)
+            total_time = sum(elapsed_times)
+            wall_end = time.time()
+            wall_time = wall_end - wall_start
+            return elapsed_times, total_time, wall_time
+
+        n = request.number_of_queries  # Use user-specified number of queries to send within one second
+        elapsed_times, total_time, wall_time = await run_n_requests_within_one_second(n)
+
+        # Build the output with timing intervals based on the number of queries
+        result = {f"{round(i* (1.0/n), 2)}s": elapsed_times[i] for i in range(n)}
+        result["total_time"] = total_time
+        result["wall_time"] = wall_time
+        print(result)
+        return result
+
+    finally:
+        await weaviate_client.close()
 
 
 if __name__ == "__main__":

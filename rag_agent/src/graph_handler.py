@@ -18,7 +18,8 @@ class actionItem(BaseModel):
     actionName: str
     actionDescription: str
 
-class TestRetrieverRequest(BaseModel):
+class test_retriever(BaseModel):
+    number_of_queries: int
     query: str
     collection_name: str
 
