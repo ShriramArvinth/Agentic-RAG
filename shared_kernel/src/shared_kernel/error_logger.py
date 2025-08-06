@@ -7,7 +7,7 @@ import os
 import uuid
 from concurrent.futures import ThreadPoolExecutor
 
-logging.basicConfig(level=logging.WARNING)
+logging.basicConfig(level=logging.INFO)
 
 # Thread pool for non-blocking logging operations
 _LOG_EXECUTOR = ThreadPoolExecutor(max_workers=2, thread_name_prefix="log-worker")
@@ -58,7 +58,6 @@ class Severity(Enum):
 def _log_info_sync(trace: dict, info: Info):
     """Internal synchronous logging function for info messages."""
     logger = logging.getLogger(info.module)
-    logger.setLevel(logging.INFO)
     
     # Format trace information
     trace_parts = []
@@ -73,13 +72,12 @@ def _log_info_sync(trace: dict, info: Info):
 
     try:
         if is_running_in_gcp():
-            print("Running in GCP")
-            # Google Cloud Logging
-            client = cloud_logging.Client()
-            cloud_logger = client.logger(info.module)
-            cloud_logger.log_text(log_message, severity='INFO')
+            # Google Cloud Logging - respect local logging level
+            if logger.isEnabledFor(logging.INFO):
+                client = cloud_logging.Client()
+                cloud_logger = client.logger(info.module)
+                cloud_logger.log_text(log_message, severity='INFO')
         else:
-            print("Running in Non-GCP")
             # Console Logging
             logger.info(log_message)
     except Exception as e:
@@ -93,7 +91,6 @@ def log_info(trace: dict, info: Info):
 def _log_debug_sync(trace: dict, debug: Debug):
     """Internal synchronous logging function for debug messages."""
     logger = logging.getLogger(debug.module)
-    logger.setLevel(logging.DEBUG)
     
     # Format trace information
     trace_parts = []
@@ -108,13 +105,12 @@ def _log_debug_sync(trace: dict, debug: Debug):
 
     try:
         if is_running_in_gcp():
-            print("Running in GCP")
-            # Google Cloud Logging
-            client = cloud_logging.Client()
-            cloud_logger = client.logger(debug.module)
-            cloud_logger.log_text(log_message, severity='DEBUG')
+            # Google Cloud Logging - respect local logging level
+            if logger.isEnabledFor(logging.DEBUG):
+                client = cloud_logging.Client()
+                cloud_logger = client.logger(debug.module)
+                cloud_logger.log_text(log_message, severity='DEBUG')
         else:
-            print("Running in Non-GCP")
             # Console Logging
             logger.debug(log_message)
     except Exception as e:
@@ -128,19 +124,18 @@ def log_debug(trace: dict, debug: Debug):
 def _log_error_sync(trace: dict, error: Error, severity: Severity):
     """Internal synchronous logging function for error messages."""
     logger = logging.getLogger(error.module)
-    logger.setLevel(_get_logging_level(severity))
     
     log_message = _format_error_message(trace, error)
 
     try:
         if is_running_in_gcp():
-            print("Running in GCP")
-            # Google Cloud Logging
-            client = cloud_logging.Client()
-            cloud_logger = client.logger(error.module)
-            _log_to_cloud(cloud_logger, log_message, severity)
+            # Google Cloud Logging - respect local logging level
+            severity_level = _get_logging_level(severity)
+            if logger.isEnabledFor(severity_level):
+                client = cloud_logging.Client()
+                cloud_logger = client.logger(error.module)
+                _log_to_cloud(cloud_logger, log_message, severity)
         else:
-            print("Running in Non-GCP")
             # Console Logging
             log_func = getattr(logger, severity.value.lower())
             log_func(log_message)
@@ -155,6 +150,7 @@ def log_error(trace: dict, error: Error, severity: Severity):
 def _get_logging_level(severity: Severity):
     """Convert Severity enum to logging level."""
     mapping = {
+        Severity.DEBUG: logging.DEBUG,
         Severity.INFO: logging.INFO,
         Severity.WARN: logging.WARNING,
         Severity.ERROR: logging.ERROR,
@@ -165,6 +161,7 @@ def _get_logging_level(severity: Severity):
 def _log_to_cloud(cloud_logger, log_message: str, severity: Severity):
     """Handle Google Cloud logging with proper severity."""
     severity_mapping = {
+        Severity.DEBUG: 'DEBUG',
         Severity.INFO: 'INFO',
         Severity.WARN: 'WARNING',
         Severity.ERROR: 'ERROR',

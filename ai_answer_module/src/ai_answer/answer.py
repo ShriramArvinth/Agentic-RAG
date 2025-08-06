@@ -4,7 +4,7 @@ from typing import Dict, Optional, Union
 import json
 from typing import Iterator
 from .models import get_langchain_chat_model
-from shared_kernel.error_logger import Info, Error, Severity, log_error, log_info, create_default_trace
+from shared_kernel.error_logger import Info, Error, Severity, Debug, log_error, log_info, log_debug, create_default_trace
 from shared_kernel.utils import execution_time_info
 
 # un-comment if testing this package separately
@@ -57,7 +57,7 @@ def answer_question(request: QuestionRequest) -> Union[Dict[str, str], Iterator[
         messages.append(HumanMessage(content=user_prompt_content))
 
         def _stream_response():
-            log_info(trace, Info(
+            log_debug(trace, Debug(
                 module="langchain_answer",
                 message=execution_time_info(
                     function_name="_stream_response",
@@ -69,7 +69,7 @@ def answer_question(request: QuestionRequest) -> Union[Dict[str, str], Iterator[
             for chunk in response:
                 if request.get("json_schema"):
                     answer = json.dumps(chunk)
-                    log_info(trace, Info(
+                    log_debug(trace, Debug(
                         module="langchain_answer",
                         message=execution_time_info(
                             function_name="_stream_response",
@@ -79,7 +79,7 @@ def answer_question(request: QuestionRequest) -> Union[Dict[str, str], Iterator[
                     ))
                 else:
                     answer = chunk.content
-                    log_info(trace, Info(
+                    log_debug(trace, Debug(
                         module="langchain_answer",
                         message=execution_time_info(
                             function_name="_stream_response",
@@ -92,7 +92,7 @@ def answer_question(request: QuestionRequest) -> Union[Dict[str, str], Iterator[
         if request.get("stream"):
             return _stream_response()
         else:
-            log_info(trace, Info(
+            log_debug(trace, Debug(
                 module="langchain_answer",
                 message=execution_time_info(
                     function_name="answer_question",
@@ -101,7 +101,7 @@ def answer_question(request: QuestionRequest) -> Union[Dict[str, str], Iterator[
                 )
             ))
             response = chat_model.invoke(messages)
-            log_info(trace, Info(
+            log_debug(trace, Debug(
                 module="langchain_answer",
                 message=execution_time_info(
                     function_name="answer_question",

@@ -2,7 +2,7 @@ from typing import Any
 from fastapi import HTTPException
 from langchain_core.language_models.chat_models import BaseChatModel
 from langchain.chat_models import init_chat_model
-from shared_kernel.error_logger import log_info, Info, log_error, Error, Severity, create_default_trace
+from shared_kernel.error_logger import log_info, Info, log_debug, Debug, log_error, Error, Severity, create_default_trace
 from shared_kernel.utils import execution_time_info
 
 def infer_provider(trace: dict, model_name: str) -> str:
@@ -33,7 +33,7 @@ def get_langchain_chat_model(trace: dict, model_name: str, model_configs: dict[s
     try:
         provider = infer_provider(trace, model_name)
         
-        log_info(trace, Info(
+        log_debug(trace, Debug(
             module="answer_module_init_chat_model",
             message=execution_time_info(
                 function_name="get_langchain_chat_model",
@@ -50,7 +50,7 @@ def get_langchain_chat_model(trace: dict, model_name: str, model_configs: dict[s
             **configs
         )
         
-        log_info(trace, Info(
+        log_debug(trace, Debug(
             module="answer_module_init_chat_model",
             message=execution_time_info(
                 function_name="get_langchain_chat_model",
