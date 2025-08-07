@@ -122,18 +122,21 @@ Here is some relevant context that may help you answer the question.
             )
         ))
         answer_chunks = []
+        first_chunk = True
         for chunk in resp_gen:
             writer({"answer_chunk": chunk.get("answer")})
             answer_chunks.append(chunk.get("answer"))
+            if first_chunk:
+                log_debug(trace, Debug(
+                    module="answer_service",
+                    message=execution_time_info(
+                        function_name="answer_service",
+                        description="Successfully generated first answer chunk using LLM",
+                        status="END"
+                    )
+                ))
+                first_chunk = False
         answer = "".join(answer_chunks)
-        log_debug(trace, Debug(
-            module="answer_service",
-            message=execution_time_info(
-                function_name="answer_service",
-                description="Successfully generated answer using LLM",
-                status="END"
-            )
-        ))
         return {
             "messages": [
                 message_item(

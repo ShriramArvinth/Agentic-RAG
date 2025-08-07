@@ -27,4 +27,4 @@ build-backend = "setuptools.build_meta"
 where = ["src"]
 
 [tool.uv.sources]
-shared-kernel = { path = "sources/shared_kernel-0.1.13-py3-none-any.whl" }
+shared-kernel = { path = "sources/shared_kernel-0.1.14-py3-none-any.whl" }

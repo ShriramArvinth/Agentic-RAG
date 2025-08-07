@@ -66,19 +66,13 @@ def answer_question(request: QuestionRequest) -> Union[Dict[str, str], Iterator[
                 )
             ))
             response = chat_model.stream(messages)
+            first_chunk = True
             for chunk in response:
                 if request.get("json_schema"):
                     answer = json.dumps(chunk)
-                    log_debug(trace, Debug(
-                        module="langchain_answer",
-                        message=execution_time_info(
-                            function_name="_stream_response",
-                            description="Streaming first chunk",
-                            status="END"
-                        )
-                    ))
                 else:
                     answer = chunk.content
+                if first_chunk:
                     log_debug(trace, Debug(
                         module="langchain_answer",
                         message=execution_time_info(
@@ -87,6 +81,7 @@ def answer_question(request: QuestionRequest) -> Union[Dict[str, str], Iterator[
                             status="END"
                         )
                     ))
+                    first_chunk = False
                 yield AnswerResponse(answer=answer)
 
         if request.get("stream"):
@@ -105,7 +100,7 @@ def answer_question(request: QuestionRequest) -> Union[Dict[str, str], Iterator[
                 module="langchain_answer",
                 message=execution_time_info(
                     function_name="answer_question",
-                    description="Generating Normal answer with Langchain ended",
+                    description="Generated Normal answer with Langchain ended",
                     status="END"
                 )
             ))
