@@ -91,15 +91,12 @@ def log_info(trace: dict, info: Info):
 def _log_debug_sync(trace: dict, debug: Debug):
     """Internal synchronous logging function for debug messages."""
     logger = logging.getLogger(debug.module)
-    
     # Format trace information
     trace_parts = []
     if 'id' not in trace:
         raise ValueError("Trace dictionary must contain mandatory 'id' key")
-    
     for key, value in trace.items():
         trace_parts.append(f"trace_{key}={value}")
-    
     trace_str = " ".join(trace_parts)
     log_message = f"{trace_str} module={debug.module} message=\"{debug.message}\""
 
@@ -111,8 +108,12 @@ def _log_debug_sync(trace: dict, debug: Debug):
                 cloud_logger = client.logger(debug.module)
                 cloud_logger.log_text(log_message, severity='DEBUG')
         else:
-            # Console Logging
-            logger.debug(log_message)
+            # Check LOG_LEVEL env variable
+            log_level_env = os.getenv("LOG_LEVEL", "INFO").upper()
+            if log_level_env == "DEBUG":
+                logger.setLevel(logging.DEBUG)
+                logger.debug(log_message)
+            # If not debug, do not log debug messages to console
     except Exception as e:
         # Fallback to stderr if logging fails
         print(f"[ERROR] Failed to log debug: {e}", file=__import__('sys').stderr)

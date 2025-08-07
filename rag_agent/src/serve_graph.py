@@ -1,7 +1,8 @@
 import sys
 from pathlib import Path
 sys.path[0] = str(Path(__file__).parent.parent)
-# Path setup complete
+from dotenv import load_dotenv
+load_dotenv()
 
 import uvicorn
 import os
@@ -29,22 +30,13 @@ from llama_index.embeddings.huggingface import HuggingFaceEmbedding
 from llama_index.core.indices.vector_store.retrievers import (
     VectorIndexRetriever,
 )
-import logging
-
-logging.basicConfig(level=logging.INFO)
-logger = logging.getLogger(__name__)
-
 import json
 import uuid
-from dotenv import load_dotenv
-
-load_dotenv()
 
 def verify_api_key(x_api_key: str = Header(...)):
     """
     Verify the API key from the x-api-key header against the environment variable.
     """
-    # Create a trace for this function - since it's not from main request flow
     trace = {"id": str(uuid.uuid4()), "function": "verify_api_key"}
     
     expected_api_key = os.getenv("RAG_API_KEY")
@@ -72,7 +64,6 @@ def verify_api_key(x_api_key: str = Header(...)):
 async def lifespan(app: FastAPI):
 
     global startup_configs
-    # Create trace for startup
     trace = {"id": str(uuid.uuid4()), "function": "lifespan_startup"}
     
     # Load startup_configs once at startup
@@ -164,6 +155,10 @@ async def health_check():
 
 @app.post("/test_retriever")
 async def test_retriever_timedifference(request: test_retriever):
+
+    logging.basicConfig(level=os.getenv("LOG_LEVEL", "INFO").upper())
+    logger = logging.getLogger(__name__)
+
     def create_weaviate_client1():
         logger.info("Starting to create Weaviate client")
         host = os.getenv("WEAVIATE_HOST")

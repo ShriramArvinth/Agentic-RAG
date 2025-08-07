@@ -50,7 +50,7 @@ prof/
 **/config_buckets/
 
 #  Helper / build scripts you don’t want in Git history
-custom_package_*.sh
+custom_*.sh
 
 # Orchestrator
 /rag_agent/src/custom_tests/
