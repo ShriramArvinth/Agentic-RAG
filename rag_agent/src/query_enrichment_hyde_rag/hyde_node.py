@@ -1,4 +1,3 @@
-
 import json
 from langchain.prompts import PromptTemplate
 from .shared_types import State
@@ -11,9 +10,10 @@ from langgraph.config import get_stream_writer
 from shared_kernel.utils import execution_time_info
 
 
-def hypothetical_document_embeddings(state: State) -> State:
-    trace = state.get("trace", {"id": "unknown", "function": "hypothetical_document_embeddings"})
-    
+async def hypothetical_document_embeddings(state: State) -> State:
+    # trace = state.get("trace", {"id": "unknown", "function": "hypothetical_document_embeddings"})
+    trace = {"id": "unknown", "function": "hypothetical_document_embeddings"}
+
     log_debug(trace, Debug(
         module="hypothetical_document_embeddings",
         message=execution_time_info(
@@ -105,14 +105,28 @@ def hypothetical_document_embeddings(state: State) -> State:
             module="hypothetical_document_embeddings",
             message=execution_time_info(
                 function_name="hypothetical_document_embeddings",
-                description="Successfully generated hypothetical document using HYDE",
+                description="Successfully generated hypothetical document using HYDE technique",
                 status="END"
             )
         ))
+        
+        # Build retriever context with only required fields for retrieval
+        retriever_context = {
+            "messages": [state["messages"][-1]],  # Only the last message with productSpecialtyKey
+            "HYDEContextGetterInput": {
+                "input_string": full_hyde_query
+            },
+            "trace": state.get("trace", {"id": "unknown", "function": "hypothetical_document_embeddings"})
+        }
+        
+        # Get context nodes using private retriever function
+        context_nodes = await _hyde_retriever(retriever_context)
+
         return {
             "HYDEContextGetterInput": {
                 "input_string": full_hyde_query
-            }
+            },
+            "context_nodes": context_nodes
         }
 
     except Exception as e:
@@ -125,13 +139,13 @@ def hypothetical_document_embeddings(state: State) -> State:
         raise e
 
 
-async def hyde_retriever(state: State) -> State:
-    trace = state.get("trace", {"id": "unknown", "function": "hyde_retriever"})
+async def _hyde_retriever(state: State):
+    trace = state.get("trace", {"id": "unknown", "function": "_hyde_retriever"})
     
     log_debug(trace, Debug(
         module="hyde_retriever",
         message=execution_time_info(
-            function_name="hyde_retriever",
+            function_name="_hyde_retriever",
             description="Execute retrieval for HYDE query",
             status="START"
         )
@@ -179,11 +193,9 @@ async def hyde_retriever(state: State) -> State:
     log_debug(trace, Debug(
         module="hyde_retriever",
         message=execution_time_info(
-            function_name="hyde_retriever",
+            function_name="_hyde_retriever",
             description="Successfully executed retrieval for HYDE query",
             status="END"
         )
     ))
-    return {
-        "context_nodes": context_nodes
-    }
+    return context_nodes

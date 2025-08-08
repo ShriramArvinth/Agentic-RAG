@@ -4,8 +4,9 @@ from shared_kernel.error_logger import log_info, Info, log_error, Severity, Erro
 from shared_kernel.fetch_configs import fetch_service_specific_configs
 from .common_retriever import call_retriever
 
-def normal_query(state: State) -> State:
-    trace = state.get("trace", {"id": "unknown", "function": "normal_query"})
+async def normal_query(state: State) -> State:
+    # trace = state.get("trace", {"id": "unknown", "function": "normal_query"})
+    trace = {"id": "unknown", "function": "normal_query"}
     
     log_debug(trace, Debug(
         module="normal_query",
@@ -20,19 +21,33 @@ def normal_query(state: State) -> State:
             f"Expected user_input but got {state['messages'][-1].type}"
         query = state["messages"][-1].content["query"]
 
-        result = {
-            "NQContextGetterInput": {
-                "input_string": query
-            }
-        }
         log_debug(trace, Debug(
             module="normal_query",
             message=execution_time_info(
                 function_name="normal_query",
-                description="Successfully prepared query for retrieval",
+                description="Successfully prepared user query for retrieval",
                 status="END"
             )
         ))
+        
+        # Build retriever context with only required fields for retrieval
+        retriever_context = {
+            "messages": [state["messages"][-1]],  # Only the last message with productSpecialtyKey
+            "NQContextGetterInput": {
+                "input_string": query
+            },
+            "trace": state.get("trace", {"id": "unknown", "function": "normal_query"})
+        }
+        
+        # Get context nodes using private retriever function
+        context_nodes = await _normal_query_retriever(retriever_context)
+        
+        result = {
+            "NQContextGetterInput": {
+                "input_string": query
+            },
+            "context_nodes": context_nodes
+        }
         return result
 
     except Exception as e:
@@ -44,13 +59,13 @@ def normal_query(state: State) -> State:
         ), Severity.ERROR)
         raise e
 
-async def normal_query_retriever(state: State) -> State:
-    trace = state.get("trace", {"id": "unknown", "function": "normal_query_retriever"})
+async def _normal_query_retriever(state: State):
+    trace = state.get("trace", {"id": "unknown", "function": "_normal_query_retriever"})
     
     log_debug(trace, Debug(
         module="normal_query_retriever",
         message=execution_time_info(
-            function_name="normal_query_retriever",
+            function_name="_normal_query_retriever",
             description="Execute retrieval for normal query",
             status="START"
         )
@@ -98,11 +113,9 @@ async def normal_query_retriever(state: State) -> State:
     log_debug(trace, Debug(
         module="normal_query_retriever",
         message=execution_time_info(
-            function_name="normal_query_retriever",
+            function_name="_normal_query_retriever",
             description="Successfully executed retrieval for normal query",
             status="END"
         )
     ))
-    return {
-        "context_nodes": context_nodes
-    }
+    return context_nodes

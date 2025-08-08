@@ -11,7 +11,8 @@ from typing import Iterator
 
 
 def query_enrichment(state: State) -> State:
-    trace = state.get("trace", {"id": "unknown", "function": "query_enrichment"})
+    # trace = state.get("trace", {"id": "unknown", "function": "query_enrichment"})
+    trace = {"id": "unknown", "function": "query_enrichment"}
     
     log_debug(trace, Debug(
         module="query_enrichment",
