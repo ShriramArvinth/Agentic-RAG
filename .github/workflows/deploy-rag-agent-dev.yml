@@ -12,7 +12,8 @@ env:
   PROJECT_ID: ai-products-dev-8d57
   REGION: us-central1
   GAR_LOCATION: us-central1-docker.pkg.dev/ai-products-dev-8d57/ai-products
-  WEAVIATE_HOST: "35.202.131.76"
+  ##VM Internal IP for Weaviate in Dev environment
+  WEAVIATE_HOST: "10.104.0.15"
   WEAVIATE_PORT: "8080"
   WEAVIATE_GRPC_PORT: "50051"
   AI_SEARCH_VERSION: "0.1.27"
@@ -111,4 +112,6 @@ jobs:
               --platform managed \
               --min=1 \
               --set-env-vars WEAVIATE_HOST=${{env.WEAVIATE_HOST}},WEAVIATE_PORT=${{env.WEAVIATE_PORT}},WEAVIATE_GRPC_PORT=${{env.WEAVIATE_GRPC_PORT}},LOG_LEVEL=${{env.LOG_LEVEL}} \
-              --set-secrets ANTHROPIC_API_KEY=ANTHROPIC_API_KEY:latest,RAG_API_KEY=RAG_API_KEY:latest
+              --set-secrets ANTHROPIC_API_KEY=ANTHROPIC_API_KEY:latest,RAG_API_KEY=RAG_API_KEY:latest \
+              --vpc-connector vpc-access-connector \
+              --vpc-egress=all-traffic \
