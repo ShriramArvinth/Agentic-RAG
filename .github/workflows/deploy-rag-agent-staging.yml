@@ -7,7 +7,7 @@ env:
   PROJECT_ID: ai-products-dev-8d57
   REGION: us-central1
   GAR_LOCATION: us-central1-docker.pkg.dev/ai-products-dev-8d57/ai-products
-  ##VM Internal IP for Weaviate in Staging environment
+  ##VM Internal IP for Staging Weaviate in DEV environment
   WEAVIATE_HOST: "10.104.0.25"
   WEAVIATE_PORT: "8080"
   WEAVIATE_GRPC_PORT: "50051"
