@@ -107,5 +107,6 @@ jobs:
               --concurrency=80 \
               --set-env-vars WEAVIATE_HOST=${{env.WEAVIATE_HOST}},WEAVIATE_PORT=${{env.WEAVIATE_PORT}},WEAVIATE_GRPC_PORT=${{env.WEAVIATE_GRPC_PORT}},LOG_LEVEL=${{env.LOG_LEVEL}} \
               --set-secrets ANTHROPIC_API_KEY=ANTHROPIC_API_KEY:latest,RAG_API_KEY=RAG_API_KEY:latest \
+              --ingress=internal-and-cloud-load-balancing \
               --vpc-connector vpc-access-connector \
               --vpc-egress=private-ranges-only \
