@@ -4,13 +4,7 @@ from pathlib import Path
 
 def download_gcs_bucket(bucket_name):
     """Downloads all blobs from a bucket to a local directory."""
-    try:
-        service_account_file = Path(__file__).parent.parent / "secrets" / "buckets_service_account.json"
-        creds = service_account.Credentials.from_service_account_file(filename=service_account_file)
-        storage_client = Client(credentials=creds)
-    except Exception as e:
-        print(f"Failed to create storage client: {e}")
-        return
+    storage_client = Client()
 
     destination_directory = Path(__file__).parent.parent.parent / "gcp_download"
     destination_directory.mkdir(parents=True, exist_ok=True)
@@ -50,9 +44,7 @@ def download_gcs_folder(gcs_path, destination_directory, workers=8):
         print(f"Error: Invalid GCS path '{gcs_path}'. It must be in the format 'bucket_name/folder_prefix'.")
         return
 
-    service_account_file = Path(__file__).parent.parent / "secrets" / "buckets_service_account.json"
-    creds = service_account.Credentials.from_service_account_file(filename=service_account_file)
-    storage_client = Client(credentials=creds)
+    storage_client = Client()
 
     # Ensure destination is a Path object and exists
     destination_directory = Path(destination_directory)
@@ -61,7 +53,7 @@ def download_gcs_folder(gcs_path, destination_directory, workers=8):
     bucket = storage_client.bucket(bucket_name)
 
     blob_names = [blob.name for blob in bucket.list_blobs(prefix=folder_name)]
-    print(blob_names)
+    print(f"blob_names: {blob_names}")
 
     if not blob_names:
         print(f"No objects found with the prefix '{folder_name}' in bucket '{bucket_name}'.")
@@ -69,7 +61,8 @@ def download_gcs_folder(gcs_path, destination_directory, workers=8):
 
     print(f"Downloading {len(blob_names)} objects from '{folder_name}' in '{bucket_name}' to '{destination_directory}'...")
     
-    relative_blob_paths = [blob.name[len(folder_name):] for blob in bucket.list_blobs(prefix=folder_name)]
+    relative_blob_paths = [blob.name[len(folder_name):] for blob in bucket.list_blobs(prefix=folder_name) if blob.name[len(folder_name):]]
+    print(f"Relative blob paths: {relative_blob_paths}")
     results = transfer_manager.download_many_to_path(
         bucket=bucket,
         blob_names=relative_blob_paths,
