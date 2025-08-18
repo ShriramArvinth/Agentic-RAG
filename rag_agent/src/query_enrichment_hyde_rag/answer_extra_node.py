@@ -1,5 +1,5 @@
 import json
-from concurrent.futures import ThreadPoolExecutor
+import asyncio
 from pydantic import BaseModel 
 from .shared_types import State, message_item
 from shared_kernel.fetch_configs import fetch_service_specific_configs
@@ -8,7 +8,7 @@ from ai_answer.answer import QuestionRequest, answer_question
 from langgraph.config import get_stream_writer
 
 
-def answer_supplement(state: State):
+async def answer_supplement(state: State):
     trace = state.get("trace", {"id": "unknown", "function": "answer_supplement"})
     # Find the user input message
     user_input_message = next((msg for msg in state["messages"] if msg.type == "user_input"), None)
@@ -30,22 +30,32 @@ def answer_supplement(state: State):
     chattitle_enabled = request_configs["chatTitle"] or chattitle_enabled
     additional_actions = request_configs["additionalActions"] or additional_actions
 
-    tasks = {}
-    with ThreadPoolExecutor() as executor:
-        if followups_enabled:
-            tasks["followups"] = executor.submit(followup, state)
-        if chattitle_enabled:
-            tasks["chat_title"] = executor.submit(chat_title, state)
-        if additional_actions:
-            tasks["additional_actions"] = executor.submit(additionalActions, state, additional_actions)
+    # Collect async tasks
+    async_tasks = []
+    task_names = []
+    
+    if followups_enabled:
+        async_tasks.append(followup(state))
+        task_names.append("followups")
+    if chattitle_enabled:
+        async_tasks.append(chat_title(state))
+        task_names.append("chat_title")
+    if additional_actions:
+        async_tasks.append(additionalActions(state, additional_actions))
+        task_names.append("additional_actions")
 
+    # Run all async tasks concurrently
+    if async_tasks:
+        results = await asyncio.gather(*async_tasks)
+        
         writer = get_stream_writer()
         merged = {}
-        for name, future in tasks.items():
-            result = future.result()
+        for name, result in zip(task_names, results):
             merged.update(result)
             # Write only the relevant part to the stream as soon as it's ready
             writer({name: result.get(name)})
+    else:
+        merged = {}
 
     return {
         "messages": [
@@ -56,7 +66,7 @@ def answer_supplement(state: State):
         ]
     }
 
-def followup(state: State):
+async def followup(state: State):
     """
     Generate followup questions based on the user's original query and the generated answer.
     """
@@ -98,7 +108,7 @@ def followup(state: State):
             model_name="claude-3-5-haiku-20241022",
             trace=trace
         )
-        resp = answer_question(req)
+        resp = await answer_question(req)
         followup_response = followupmodel(**json.loads(resp["answer"]))
         return {
             "followups": followup_response.questions
@@ -114,7 +124,7 @@ def followup(state: State):
             "followups": []
         }
 
-def chat_title(state: State):
+async def chat_title(state: State):
     trace = state.get("trace", {"id": "unknown", "function": "chat_title"})
     class chattitle(BaseModel):
         chat_title: str
@@ -148,7 +158,7 @@ def chat_title(state: State):
             model_name="claude-3-5-haiku-20241022",
             trace=trace
         )
-        resp = answer_question(req)
+        resp = await answer_question(req)
         chat_title_response = chattitle(**json.loads(resp["answer"]))
         return {
             "chat_title": chat_title_response.chat_title
@@ -165,7 +175,7 @@ def chat_title(state: State):
         }
 
     
-def additionalActions(state: State, additional_actions: list[dict]):
+async def additionalActions(state: State, additional_actions: list[dict]):
     trace = state.get("trace", {"id": "unknown", "function": "additionalActions"})
     answer = state["messages"][-1].content["answer"]
     user_input_message = next((msg for msg in state["messages"] if msg.type == "user_input"), None)
@@ -229,7 +239,7 @@ def additionalActions(state: State, additional_actions: list[dict]):
         trace=trace
     )
     try:
-        resp = answer_question(req)
+        resp = await answer_question(req)
         actions_response = ActionsResponse(**json.loads(resp["answer"]))
         return {"additional_actions": actions_response.actions}
 

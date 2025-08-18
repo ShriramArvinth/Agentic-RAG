@@ -1,9 +1,9 @@
 from langgraph.graph import StateGraph, START, END
 
 from .shared_types import State
-from .normal_query_node import normal_query, normal_query_retriever
-from .query_enrichment_node import query_enrichment, qe_retriever
-from .hyde_node import hypothetical_document_embeddings, hyde_retriever
+from .normal_query_node import normal_query
+from .query_enrichment_node import query_enrichment
+from .hyde_node import hypothetical_document_embeddings
 from .combiner_node import combiner
 from .rerank_chunks_node import rerank_chunks_node
 from .answer_node import answer_service
@@ -54,14 +54,11 @@ def build_graphs(trace: dict, startup_configs):
 
         graph_builder = StateGraph(State)
         graph_builder.add_node("normal_query", normal_query)
-        graph_builder.add_node("normal_query_retriever", normal_query_retriever)
 
         if "hypothetical_document_embeddings" in enabled:
             graph_builder.add_node("hypothetical_document_embeddings", hypothetical_document_embeddings)
-            graph_builder.add_node("hyde_retriever", hyde_retriever)
         if "query_enrichment" in enabled:
             graph_builder.add_node("query_enrichment", query_enrichment)
-            graph_builder.add_node("qe_retriever", qe_retriever)
 
         graph_builder.add_node("combiner", combiner)
         graph_builder.add_node("rerank_chunks", rerank_chunks_node)
@@ -69,17 +66,14 @@ def build_graphs(trace: dict, startup_configs):
         graph_builder.add_node("answer_extra", answer_supplement)
 
         graph_builder.add_edge(START, "normal_query")
-        graph_builder.add_edge("normal_query", "normal_query_retriever")
-        graph_builder.add_edge("normal_query_retriever", "combiner")
+        graph_builder.add_edge("normal_query", "combiner")
 
         if "hypothetical_document_embeddings" in enabled:
             graph_builder.add_edge(START, "hypothetical_document_embeddings")
-            graph_builder.add_edge("hypothetical_document_embeddings", "hyde_retriever")
-            graph_builder.add_edge("hyde_retriever", "combiner")
+            graph_builder.add_edge("hypothetical_document_embeddings", "combiner")
         if "query_enrichment" in enabled:
             graph_builder.add_edge(START, "query_enrichment")
-            graph_builder.add_edge("query_enrichment", "qe_retriever")
-            graph_builder.add_edge("qe_retriever", "combiner")
+            graph_builder.add_edge("query_enrichment", "combiner")
 
         graph_builder.add_edge("combiner", "rerank_chunks")
         graph_builder.add_edge("rerank_chunks", "answer_service")

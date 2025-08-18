@@ -1,11 +1,11 @@
 from typing_extensions import Annotated, TypedDict
 from langchain_core.messages import HumanMessage, SystemMessage
-from typing import Dict, Optional, Union
+from typing import Dict, Optional, Union, AsyncGenerator
 import json
-from typing import Iterator
 from .models import get_langchain_chat_model
 from shared_kernel.error_logger import Info, Error, Severity, Debug, log_error, log_info, log_debug, create_default_trace
 from shared_kernel.utils import execution_time_info
+from shared_kernel.fetch_configs import initialize_configs
 
 # un-comment if testing this package separately
 # load_dotenv()
@@ -24,7 +24,7 @@ class QuestionRequest(TypedDict, total=False):
 class AnswerResponse(TypedDict):
     answer: Annotated[Union[str, Dict], "The answer, as a string or dictionary"]
 
-def answer_question(request: QuestionRequest) -> Union[Dict[str, str], Iterator[Dict[str, str]]]:
+async def answer_question(request: QuestionRequest) -> Union[AnswerResponse, AsyncGenerator[AnswerResponse, None]]:
     # Get or create trace for logging
     trace = request.get("trace") or create_default_trace("answer_question")
     
@@ -43,7 +43,7 @@ def answer_question(request: QuestionRequest) -> Union[Dict[str, str], Iterator[
 
         if not user_prompt_content:
             err_msg = "User prompt ('user') missing in prompt_dict or is empty."
-            log_error(trace, Error(module="langchain_answer", code=206, description=err_msg), Severity.WARNING)
+            log_error(trace, Error(module="langchain_answer", code=206, description=err_msg, exception=ValueError(err_msg)), Severity.WARNING)
             raise ValueError(err_msg)
 
         chat_model = get_langchain_chat_model(trace, model_to_use, request.get("model_configs"))
@@ -56,7 +56,7 @@ def answer_question(request: QuestionRequest) -> Union[Dict[str, str], Iterator[
         messages.append(SystemMessage(content=system_prompt_content))
         messages.append(HumanMessage(content=user_prompt_content))
 
-        def _stream_response():
+        async def _stream_response() -> AsyncGenerator[AnswerResponse, None]:
             log_debug(trace, Debug(
                 module="langchain_answer",
                 message=execution_time_info(
@@ -65,9 +65,9 @@ def answer_question(request: QuestionRequest) -> Union[Dict[str, str], Iterator[
                     status="START"
                 )
             ))
-            response = chat_model.stream(messages)
+            response = chat_model.astream(messages)
             first_chunk = True
-            for chunk in response:
+            async for chunk in response:
                 if request.get("json_schema"):
                     answer = json.dumps(chunk)
                 else:
@@ -95,7 +95,7 @@ def answer_question(request: QuestionRequest) -> Union[Dict[str, str], Iterator[
                     status="START"
                 )
             ))
-            response = chat_model.invoke(messages)
+            response = await chat_model.ainvoke(messages)
             log_debug(trace, Debug(
                 module="langchain_answer",
                 message=execution_time_info(

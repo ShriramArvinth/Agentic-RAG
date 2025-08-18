@@ -7,10 +7,10 @@ from shared_kernel.fetch_configs import fetch_service_specific_configs
 from .common_retriever import call_retriever
 from ai_answer.answer import QuestionRequest, AnswerResponse, answer_question
 from langgraph.config import get_stream_writer
-from typing import Iterator
+from typing import AsyncGenerator
 
 
-def query_enrichment(state: State) -> State:
+async def query_enrichment(state: State) -> State:
     trace = state.get("trace", {"id": "unknown", "function": "query_enrichment"})
     
     log_debug(trace, Debug(
@@ -86,9 +86,9 @@ def query_enrichment(state: State) -> State:
 
         writer = get_stream_writer()
         req = QuestionRequest(**request_data)
-        resp: Iterator[AnswerResponse] = answer_question(req)
+        resp = await answer_question(req)
         full_enriched_query = ""
-        for chunk in resp:
+        async for chunk in resp:
             try:
                 parsed_chunk = json.loads(chunk.get("answer"), strict=False)
                 enriched_query_chunk = parsed_chunk.get("enriched_query", "")
@@ -107,10 +107,24 @@ def query_enrichment(state: State) -> State:
                 status="END"
             )
         ))
+        
+        # Build retriever context with only required fields for retrieval
+        retriever_context = {
+            "messages": [state["messages"][-1]],  # Only the last message with productSpecialtyKey
+            "QEContextGetterInput": {
+                "input_string": full_enriched_query
+            },
+            "trace": state.get("trace", {"id": "unknown", "function": "query_enrichment"})
+        }
+        
+        # Get context nodes using private retriever function
+        context_nodes = await _qe_retriever(retriever_context)
+
         return {
             "QEContextGetterInput": {
                 "input_string": full_enriched_query
-            }
+            },
+            "context_nodes": context_nodes
         }
 
     except Exception as e:
@@ -122,12 +136,12 @@ def query_enrichment(state: State) -> State:
         ), Severity.ERROR)
         raise e
 
-async def qe_retriever(state: State) -> State:
-    trace = state.get("trace", {"id": "unknown", "function": "qe_retriever"})
+async def _qe_retriever(state: State):
+    trace = state.get("trace", {"id": "unknown", "function": "_qe_retriever"})
     log_debug(trace, Debug(
         module="qe_retriever",
         message=execution_time_info(
-            function_name="qe_retriever",
+            function_name="_qe_retriever",
             description="Execute retrieval for enriched query",
             status="START"
         )
@@ -175,11 +189,9 @@ async def qe_retriever(state: State) -> State:
     log_debug(trace, Debug(
         module="qe_retriever",
         message=execution_time_info(
-            function_name="qe_retriever",
+            function_name="_qe_retriever",
             description="Successfully executed retrieval for enriched query",
             status="END"
         )
     ))
-    return {
-        "context_nodes": context_nodes
-    }
+    return context_nodes
