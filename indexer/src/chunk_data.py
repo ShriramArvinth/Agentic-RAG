@@ -11,7 +11,7 @@ def create_nodes(expected_section_count: int, knowledge_type: str):
     # Each text file in the directory would correspond to one Specialty
 
     datasource = "../datasource/knowledge.txt"
-    with open(datasource, "r") as file:
+    with open(datasource, "r", encoding="utf-8") as file:
         knowledge = file.read()
 
     main_chunks = []

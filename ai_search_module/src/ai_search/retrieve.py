@@ -7,6 +7,7 @@ from ai_search.singleton import get_singleton_retriever
 from pydantic import BaseModel
 from typing import List
 from shared_kernel.error_logger import Error, Severity, log_error, create_default_trace
+from shared_kernel.fetch_configs import initialize_configs
 
 # load_dotenv()
 # initialize_configs()

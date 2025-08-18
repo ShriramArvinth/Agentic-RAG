@@ -8,6 +8,7 @@ import shutil
 import json
 import logging
 import pathlib
+import traceback
 
 
 # Import from other modules
@@ -32,13 +33,11 @@ class IndexingPipeline:
             destination_directory: Directory to download files to
             collection_name: Name of the Weaviate collection to create/use
         """
-        try:
-            pipeline_config: dict = json.loads(
-                pathlib.Path(__file__).parent.parent.joinpath("configs/pipeline_config.json").read_text()
-            )
-        except (FileNotFoundError, json.JSONDecodeError) as e:
-            logger.critical(f"Failed to load or parse pipeline_config.json: {e}")
-            raise
+
+        pipeline_config: dict = json.loads(
+            pathlib.Path(__file__).parent.parent.joinpath("configs/pipeline_config.json").read_text()
+        )
+
 
         self.blob_name = pipeline_config.get("blob_name")
         self.destination_directory = pipeline_config.get("destination_directory")
@@ -60,15 +59,14 @@ class IndexingPipeline:
         """
         bucket_name, folder_name = self.blob_name.split('/', 1)
         logger.info(f"Downloading documents from {bucket_name}/{folder_name} to {self.destination_directory}")
-        try:
-            download_gcs_folder(
-                self.blob_name,
-                self.destination_directory
-            )
-            return True
-        except Exception as e:
-            logger.error(f"Error fetching documents: {str(e)}")
-            return False
+
+        download_gcs_folder(
+            self.blob_name,
+            self.destination_directory
+        )
+        return True
+  
+    print("Documents fetched successfully.")
 
     def process_documents(self):
         """
@@ -78,16 +76,14 @@ class IndexingPipeline:
             List of nodes created from the documents
         """
         logger.info("Processing documents and creating nodes")
-        try:
-            nodes = create_nodes(
-                expected_section_count=self.expected_section_count,
-                knowledge_type=self.knowledge_type,
-            )
-            logger.info(f"Created {len(nodes)} nodes from documents")
-            return nodes
-        except Exception as e:
-            logger.error(f"Error processing documents: {str(e)}")
-            return None
+
+        nodes = create_nodes(
+            expected_section_count=self.expected_section_count,
+            knowledge_type=self.knowledge_type,
+        )
+        logger.info(f"Created {len(nodes)} nodes from documents")
+        return nodes
+
 
     def upload_to_weaviate(self, nodes):
         """
@@ -104,40 +100,36 @@ class IndexingPipeline:
             return None
         
         logger.info(f"Uploading {len(nodes)} nodes to Weaviate collection '{self.collection_name}'")
-        try:
-            client = create_weaviate_client(
-                host=self.instance_config.get("host"),
-                port=self.instance_config.get("port"),
-                grpc_port=self.instance_config.get("grpc_port")
-            )
-            
-            # Create collection if it doesn't exist
-            create_llamaindex_weaviate_collection(client, self.collection_name)
-            
-            # Upload nodes
-            ids = upload_data_to_weaviate(client, nodes, self.collection_name)
-            
-            # Close client connection
-            client.close()
-            
-            logger.info(f"Successfully uploaded {len(ids)} nodes to Weaviate")
-            return ids
-        except Exception as e:
-            logger.error(f"Error uploading to Weaviate: {str(e)}")
-            return None
+
+        client = create_weaviate_client(
+            host=self.instance_config.get("host"),
+            port=self.instance_config.get("port"),
+            grpc_port=self.instance_config.get("grpc_port")
+        )
+        
+        # Create collection if it doesn't exist
+        create_llamaindex_weaviate_collection(client, self.collection_name)
+        
+        # Upload nodes
+        ids = upload_data_to_weaviate(client, nodes, self.collection_name)
+        
+        # Close client connection
+        client.close()
+        
+        logger.info(f"Successfully uploaded {len(ids)} nodes to Weaviate")
+        return ids
+
 
     def cleanup(self):
         """
         Clean up the destination directory by removing it entirely.
         """
         logger.info(f"Cleaning up by removing directory: {self.destination_directory}")
-        try:
-            shutil.rmtree(self.destination_directory)
-            logger.info(f"Successfully removed directory: {self.destination_directory}")
-            return True
-        except Exception as e:
-            logger.error(f"Error during cleanup: {str(e)}")
-            return False
+
+        shutil.rmtree(self.destination_directory)
+        logger.info(f"Successfully removed directory: {self.destination_directory}")
+        return True
+
 
 
     def run(self):
