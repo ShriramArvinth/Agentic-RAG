@@ -18,8 +18,8 @@ dependencies = [
     "torch>=2.7.1",
     "torch>=2.7.1",
     "shared-kernel",
-    "ai-search",
     "ai-answer",
+    "ai-search",
 ]
 
 [tool.uv]
@@ -29,8 +29,8 @@ override-dependencies = [
 
 [tool.uv.sources]
 shared-kernel = { path = "sources/shared_kernel-0.1.14-py3-none-any.whl" }
-ai-search = { path = "sources/ai_search-0.1.27-py3-none-any.whl" }
 ai-answer = { path = "sources/ai_answer-0.1.28-py3-none-any.whl" }
+ai-search = { path = "sources/ai_search-0.1.27-py3-none-any.whl" }
 
 [dependency-groups]
 dev = [

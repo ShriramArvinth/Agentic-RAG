@@ -5,7 +5,7 @@ from shared_kernel.fetch_configs import fetch_service_specific_configs
 from shared_kernel.error_logger import log_error, Severity, Error, log_info, Info, log_debug, Debug
 from .common_retriever import call_retriever
 from ai_answer.answer import QuestionRequest, AnswerResponse, answer_question
-from typing import Iterator
+from typing import AsyncGenerator
 from langgraph.config import get_stream_writer
 from shared_kernel.utils import execution_time_info
 
@@ -87,10 +87,10 @@ async def hypothetical_document_embeddings(state: State) -> State:
 
         writer = get_stream_writer()
         req = QuestionRequest(**request_data)
-        resp: Iterator[AnswerResponse] = answer_question(req)
+        resp = await answer_question(req)
 
         full_hyde_query = ""
-        for chunk in resp:
+        async for chunk in resp:
             try:
                 parsed_chunk = json.loads(chunk.get("answer"), strict=False)
                 hyde_query_chunk = parsed_chunk.get("hyde_query", "")

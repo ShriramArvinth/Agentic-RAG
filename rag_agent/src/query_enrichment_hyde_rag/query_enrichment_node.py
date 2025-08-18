@@ -7,7 +7,7 @@ from shared_kernel.fetch_configs import fetch_service_specific_configs
 from .common_retriever import call_retriever
 from ai_answer.answer import QuestionRequest, AnswerResponse, answer_question
 from langgraph.config import get_stream_writer
-from typing import Iterator
+from typing import AsyncGenerator
 
 
 async def query_enrichment(state: State) -> State:
@@ -86,9 +86,9 @@ async def query_enrichment(state: State) -> State:
 
         writer = get_stream_writer()
         req = QuestionRequest(**request_data)
-        resp: Iterator[AnswerResponse] = answer_question(req)
+        resp = await answer_question(req)
         full_enriched_query = ""
-        for chunk in resp:
+        async for chunk in resp:
             try:
                 parsed_chunk = json.loads(chunk.get("answer"), strict=False)
                 enriched_query_chunk = parsed_chunk.get("enriched_query", "")

@@ -1,10 +1,11 @@
 import sys
 from pathlib import Path
+import asyncio
 # Add src directory to path for ai_answer package
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'ai_answer_module'))
 from src.ai_answer.answer import QuestionRequest, AnswerResponse, answer_question
 
-def main():
+async def main():
     # prompt_dict = {
     #     "system": "you are an expert on weight loss drugs",
     #     "user": "what are uses of weight loss drugs? and what are its side effects? and include any additional information you have on weight loss drugs."
@@ -44,6 +45,8 @@ def main():
         "top_p": 0.9,
         "top_k": 50
     }
+    
+    # Test non-streaming response
     req = QuestionRequest(
         prompt_dict=prompt_dict,
         productSpecialtyKey="tes-configs/wld",
@@ -52,11 +55,26 @@ def main():
         model_name="gemini-2.5-pro",
         stream=False
     )
-    # resp: Iterator[AnswerResponse] = answer_question(req)
-    # for _ in resp:
-    #     print(_.get("answer"))
-    resp: AnswerResponse = answer_question(req)
-    print(resp.get("answer"))
+    
+    print("Testing non-streaming response...")
+    resp: AnswerResponse = await answer_question(req)
+    print("Non-streaming response:", resp.get("answer"))
+    
+    # Test streaming response
+    print("\nTesting streaming response...")
+    req_stream = QuestionRequest(
+        prompt_dict=prompt_dict,
+        productSpecialtyKey="tes-configs/wld",
+        model_configs=model_configs,
+        model_name="gemini-2.5-pro",
+        stream=True
+    )
+    
+    stream_response = await answer_question(req_stream)
+    print("Streaming response:")
+    async for chunk in stream_response:
+        print("Chunk:", chunk.get("answer"), end="", flush=True)
+    print()  # New line after streaming
 
 if __name__ == "__main__":
-    main()
+    asyncio.run(main())

@@ -1,5 +1,5 @@
 import json
-from typing import Iterator
+from typing import AsyncGenerator
 from .shared_types import State, message_item
 from shared_kernel.utils import execution_time_info
 from shared_kernel.error_logger import log_info, Info, log_error, Severity, Error, log_debug, Debug
@@ -8,7 +8,7 @@ from langchain.prompts import PromptTemplate
 from ai_answer.answer import QuestionRequest, AnswerResponse, answer_question
 from langgraph.config import get_stream_writer
 
-def answer_service(state: State):
+async def answer_service(state: State):
     
     trace = state.get("trace", {"id": "unknown", "function": "answer_service"})
     
@@ -112,7 +112,7 @@ Here is some relevant context that may help you answer the question.
             stream=True,
             trace=trace
         )
-        resp_gen: Iterator[AnswerResponse] = answer_question(req)
+        resp_gen = await answer_question(req)
         log_debug(trace, Debug(
             module="answer_service",
             message=execution_time_info(
@@ -123,7 +123,7 @@ Here is some relevant context that may help you answer the question.
         ))
         answer_chunks = []
         first_chunk = True
-        for chunk in resp_gen:
+        async for chunk in resp_gen:
             writer({"answer_chunk": chunk.get("answer")})
             answer_chunks.append(chunk.get("answer"))
             if first_chunk:
