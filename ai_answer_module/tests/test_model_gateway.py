@@ -41,9 +41,8 @@ async def main():
     }
     model_configs = {
         "temperature": 0.5,
-        "max_tokens": 1000,
-        "top_p": 0.9,
-        "top_k": 50
+        "max_tokens": 1000
+        # Removed top_p and top_k as they may not be compatible with OpenAI API format
     }
     
     # Test non-streaming response
@@ -52,7 +51,7 @@ async def main():
         productSpecialtyKey="tes-configs/wld",
         # json_schema=json_schema,
         model_configs=model_configs,
-        model_name="gemini-2.5-pro",
+        model_name="gemini-pro",
         stream=False
     )
     
@@ -66,7 +65,7 @@ async def main():
         prompt_dict=prompt_dict,
         productSpecialtyKey="tes-configs/wld",
         model_configs=model_configs,
-        model_name="gemini-2.5-pro",
+        model_name="gemini-pro",
         stream=True
     )
     

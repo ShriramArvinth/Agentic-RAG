@@ -31,22 +31,25 @@ def get_langchain_chat_model(trace: dict, model_name: str, model_configs: dict[s
     if trace is None:
         trace = create_default_trace()
     try:
-        provider = infer_provider(trace, model_name)
-        
         log_debug(trace, Debug(
             module="answer_module_init_chat_model",
             message=execution_time_info(
                 function_name="get_langchain_chat_model",
-                description=f"Initializing configurable chat model with {model_name}",
+                description=f"Initializing configurable chat model with {model_name} via LiteLLM proxy",
                 status="START"
             )
         ))
         # Handle None configs
         configs = model_configs if model_configs is not None else {}
-        # Create a configurable model that can be changed at runtime
+        
+        # Use OpenAI provider with LiteLLM proxy base_url (LiteLLM exposes OpenAI-compatible API)
+        # Note: We always use "openai" provider because LiteLLM proxy expects OpenAI format
+        # The actual model routing (Gemini/Claude/etc.) is handled by LiteLLM proxy based on model_name
         llm = init_chat_model(
             model = model_name,
-            model_provider = provider,
+            model_provider = "openai",
+            base_url="https://lite-llm-dev-66500298613.us-central1.run.app/",
+            api_key="sk-VQ8psORhcNk1bylzOUokGS8YnT3oz8o1",
             **configs
         )
         
@@ -54,16 +57,13 @@ def get_langchain_chat_model(trace: dict, model_name: str, model_configs: dict[s
             module="answer_module_init_chat_model",
             message=execution_time_info(
                 function_name="get_langchain_chat_model",
-                description=f"Successfully initialized configurable chat model with {model_name}",
+                description=f"Successfully initialized configurable chat model with {model_name} via LiteLLM proxy",
                 status="END"
             )
         ))
         return llm
-    except HTTPException:
-        # Re-raise HTTPExceptions from infer_provider
-        raise
     except Exception as e:
-        err_msg = f"Error initializing configurable chat model {model_name}: {str(e)}"
+        err_msg = f"Error initializing configurable chat model {model_name} via LiteLLM proxy: {str(e)}"
         log_error(trace, Error(module="langchain_models", code=309, description=err_msg, exception=e), Severity.ERROR)
         raise HTTPException(status_code=500, detail=err_msg)
 
