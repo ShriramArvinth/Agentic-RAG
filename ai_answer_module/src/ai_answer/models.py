@@ -1,9 +1,13 @@
+import os
 from typing import Any
 from fastapi import HTTPException
 from langchain_core.language_models.chat_models import BaseChatModel
 from langchain.chat_models import init_chat_model
 from shared_kernel.error_logger import log_info, Info, log_debug, Debug, log_error, Error, Severity, create_default_trace
 from shared_kernel.utils import execution_time_info
+from dotenv import load_dotenv
+
+load_dotenv()
 
 def infer_provider(trace: dict, model_name: str) -> str:
     """Infers the provider from the model name."""
@@ -42,14 +46,16 @@ def get_langchain_chat_model(trace: dict, model_name: str, model_configs: dict[s
         # Handle None configs
         configs = model_configs if model_configs is not None else {}
         
+        BASE_URL = os.getenv("LITELLM_BASE_URL")
+        API_KEY = os.getenv("LITELLM_MASTER_KEY")
         # Use OpenAI provider with LiteLLM proxy base_url (LiteLLM exposes OpenAI-compatible API)
         # Note: We always use "openai" provider because LiteLLM proxy expects OpenAI format
         # The actual model routing (Gemini/Claude/etc.) is handled by LiteLLM proxy based on model_name
         llm = init_chat_model(
             model = model_name,
             model_provider = "openai",
-            base_url="https://lite-llm-dev-66500298613.us-central1.run.app/",
-            api_key="sk-VQ8psORhcNk1bylzOUokGS8YnT3oz8o1",
+            base_url=BASE_URL,
+            api_key=API_KEY,
             **configs
         )
         

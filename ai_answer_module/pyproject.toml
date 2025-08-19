@@ -1,6 +1,6 @@
 [project]
 name = "ai_answer"
-version = "0.1.30"
+version = "0.1.31"
 description = "provider agnostic package to access machine learning models."
 readme = "README.md"
 requires-python = ">=3.11"
@@ -11,6 +11,7 @@ dependencies = [
     "google-cloud-logging>=3.12.1",
     "langchain-google-vertexai>=2.0.21",
     "langchain-anthropic>=0.1.0",
+    "langchain-openai>=0.1.0",
     "python-dotenv>=1.1.0",
     "requests>=2.32.3",
     "uvicorn>=0.34.2",
