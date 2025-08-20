@@ -53,6 +53,7 @@ prof/
 custom_*.sh
 
 # Orchestrator
+/push_scripts/
 /rag_agent/src/custom_tests/
 
 CODEBASE_ANALYSIS_REPORT.md
