@@ -14,10 +14,26 @@ env:
   LOG_LEVEL: DEBUG
 
 jobs:
+  check_authorization:
+    runs-on: ubuntu-latest
+    outputs:
+      is_authorized: ${{ steps.check_team_membership.outputs.isTeamMember }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v3
+      - name: Check if user is in the authorized team
+        id: check_team_membership
+        uses: tspascoal/get-user-teams-membership@v2
+        with:
+          username: ${{ github.actor }}
+          team: 'Prod Tech Leads'
+          GITHUB_TOKEN: ${{ secrets.PROD_DEPLOY_KEY }}
   pull-modify-and-publish-rag-agent-image:
+    needs: check_authorization
+    if: needs.check_authorization.outputs.is_authorized == 'true'
     runs-on: ubuntu-latest
     steps:
-      # Authenticate ai products dev account to get latest tag and pull image from uat artifact registry
+      # Authenticate ai products dev account to get latest staging tag and pull image from staging artifact registry
       - name: Authenticate with Google Cloud (AI Products)
         uses: google-github-actions/auth@v1
         with:
@@ -29,7 +45,7 @@ jobs:
       - name: Get latest image tag
         id: get-latest-image-tag
         run: |
-          IMAGE_TAG=$(gcloud run services describe rag-agent-dev --region=us-central1 --format="json" | jq -r '.spec.template.spec.containers[0].image')
+          IMAGE_TAG=$(gcloud run services describe rag-agent-staging --region=us-central1 --format="json" | jq -r '.spec.template.spec.containers[0].image')
           echo "Latest Image Tag: $IMAGE_TAG"
           echo "::set-output name=image-tag::$IMAGE_TAG"
      
