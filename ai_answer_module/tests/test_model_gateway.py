@@ -41,8 +41,9 @@ async def main():
     }
     model_configs = {
         "temperature": 0.5,
-        "max_tokens": 1000
-        # Removed top_p and top_k as they may not be compatible with OpenAI API format
+        "max_tokens": 1000,
+        "top_k": 40  # Re-enabled since we now use actual provider instead of hardcoded "openai"
+        # top_p can also be added for providers that support it
     }
     
     # Test non-streaming response

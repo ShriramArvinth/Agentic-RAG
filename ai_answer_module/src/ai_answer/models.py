@@ -22,8 +22,10 @@ def infer_provider(trace: dict, model_name: str) -> str:
         return "google_vertexai"
     elif "claude" in model_name_lower:
         return "anthropic"
+    elif "gpt" in model_name_lower or "o1" in model_name_lower or "openai" in model_name_lower:
+        return "openai"
     else:
-        err_msg = f"Could not infer provider for model: {model_name}. Supported models contain 'gemini' or 'claude'."
+        err_msg = f"Could not infer provider for model: {model_name}. Supported models contain 'gemini', 'claude', or 'gpt'/'openai'."
         log_error(trace, Error(module="langchain_models", code=301, description=err_msg), Severity.WARNING)
         raise HTTPException(
             status_code=400,
@@ -34,12 +36,16 @@ def get_langchain_chat_model(trace: dict, model_name: str, model_configs: dict[s
     """Create a configurable chat model that can be dynamically configured with the specified model."""
     if trace is None:
         trace = create_default_trace()
+    
+    # Infer the actual provider to enable provider-specific parameters like top_k
+    provider = infer_provider(trace, model_name)
+    
     try:
         log_debug(trace, Debug(
             module="answer_module_init_chat_model",
             message=execution_time_info(
                 function_name="get_langchain_chat_model",
-                description=f"Initializing configurable chat model with {model_name} via LiteLLM proxy",
+                description=f"Initializing configurable chat model with {model_name} using provider {provider}",
                 status="START"
             )
         ))
@@ -48,12 +54,12 @@ def get_langchain_chat_model(trace: dict, model_name: str, model_configs: dict[s
         
         BASE_URL = os.getenv("LITELLM_BASE_URL")
         API_KEY = os.getenv("LITELLM_MASTER_KEY")
-        # Use OpenAI provider with LiteLLM proxy base_url (LiteLLM exposes OpenAI-compatible API)
-        # Note: We always use "openai" provider because LiteLLM proxy expects OpenAI format
-        # The actual model routing (Gemini/Claude/etc.) is handled by LiteLLM proxy based on model_name
+        
+        # Use the inferred provider with LiteLLM proxy
+        # This allows provider-specific parameters while still using LiteLLM for routing
         llm = init_chat_model(
             model = model_name,
-            model_provider = "openai",
+            model_provider = provider,
             base_url=BASE_URL,
             api_key=API_KEY,
             **configs
@@ -63,13 +69,15 @@ def get_langchain_chat_model(trace: dict, model_name: str, model_configs: dict[s
             module="answer_module_init_chat_model",
             message=execution_time_info(
                 function_name="get_langchain_chat_model",
-                description=f"Successfully initialized configurable chat model with {model_name} via LiteLLM proxy",
+                description=f"Successfully initialized configurable chat model with {model_name} using provider {provider}",
                 status="END"
             )
         ))
         return llm
     except Exception as e:
-        err_msg = f"Error initializing configurable chat model {model_name} via LiteLLM proxy: {str(e)}"
+        # Use provider if it was successfully inferred, otherwise use a fallback
+        provider_name = provider if 'provider' in locals() else infer_provider(trace, model_name) if model_name else 'unknown'
+        err_msg = f"Error initializing configurable chat model {model_name} with provider {provider_name}: {str(e)}"
         log_error(trace, Error(module="langchain_models", code=309, description=err_msg, exception=e), Severity.ERROR)
         raise HTTPException(status_code=500, detail=err_msg)
 
