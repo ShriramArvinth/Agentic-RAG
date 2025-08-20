@@ -6,8 +6,7 @@ on:
       - main
     paths:
       - "rag_agent/**"
-      - ".github/workflows/deploy-rag-agent-dev.yml"
-      
+      - ".github/workflows/deploy-rag-agent-dev.yml"  
 env:
   PROJECT_ID: ai-products-dev-8d57
   REGION: us-central1
