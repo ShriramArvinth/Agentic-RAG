@@ -5,7 +5,6 @@ from shared_kernel.fetch_configs import fetch_service_specific_configs
 from shared_kernel.error_logger import log_error, Severity, Error, log_info, Info, log_debug, Debug
 from .common_retriever import call_retriever
 from ai_answer.answer import QuestionRequest, AnswerResponse, answer_question
-from typing import AsyncGenerator
 from langgraph.config import get_stream_writer
 from shared_kernel.utils import execution_time_info
 
