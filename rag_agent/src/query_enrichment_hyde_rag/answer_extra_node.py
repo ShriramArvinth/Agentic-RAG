@@ -10,7 +10,7 @@ from langgraph.config import get_stream_writer
 
 async def answer_supplement(state: State):
     trace = state.get("trace", {"id": "unknown", "function": "answer_supplement"})
-    # Find the user input message
+
     user_input_message = next((msg for msg in state["messages"] if msg.type == "user_input"), None)
 
     # get the request configs and the configs from gcp
