@@ -15,6 +15,7 @@ env:
   ANSWER_MODULE_VERSION: "0.1.33"
   SHARED_KERNEL_MODULE_VERSION: "0.1.14"
   LOG_LEVEL: INFO
+  LITELLM_BASE_URL: https://lite-llm-dev-rueln7hmya-uc.a.run.app
 
 jobs:
   build-deploy-stg:
