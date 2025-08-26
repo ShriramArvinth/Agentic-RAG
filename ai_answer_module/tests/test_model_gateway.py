@@ -12,7 +12,7 @@ async def main():
     # }
     prompt_dict = {
         "system": "You are a helpful assistant",
-        "user": "what is the capital of France?"
+        "user": "What is the meaning of a name?"
     }
     json_schema = {
         "title": "schema_for_answering",
@@ -42,8 +42,6 @@ async def main():
     model_configs = {
         "temperature": 0.5,
         "max_tokens": 1000,
-        "top_k": 40  # Re-enabled since we now use actual provider instead of hardcoded "openai"
-        # top_p can also be added for providers that support it
     }
     
     # Test non-streaming response
@@ -52,7 +50,7 @@ async def main():
         productSpecialtyKey="tes-configs/wld",
         # json_schema=json_schema,
         model_configs=model_configs,
-        model_name="gemini-pro",
+        model_name="claude-3-5-haiku",
         stream=False
     )
     
@@ -66,14 +64,14 @@ async def main():
         prompt_dict=prompt_dict,
         productSpecialtyKey="tes-configs/wld",
         model_configs=model_configs,
-        model_name="gemini-pro",
+        model_name="claude-3-5-haiku",
         stream=True
     )
     
     stream_response = await answer_question(req_stream)
     print("Streaming response:")
     async for chunk in stream_response:
-        print("Chunk:", chunk.get("answer"), end="", flush=True)
+        print(chunk.get("answer"), end="", flush=True)
     print()  # New line after streaming
 
 if __name__ == "__main__":

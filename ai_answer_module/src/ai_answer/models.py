@@ -2,7 +2,9 @@ import os
 from typing import Any
 from fastapi import HTTPException
 from langchain_core.language_models.chat_models import BaseChatModel
-from langchain.chat_models import init_chat_model
+from langchain_google_vertexai import ChatVertexAI
+from langchain_anthropic import ChatAnthropic
+from langchain_openai import ChatOpenAI
 from shared_kernel.error_logger import log_info, Info, log_debug, Debug, log_error, Error, Severity, create_default_trace
 from shared_kernel.utils import execution_time_info
 from dotenv import load_dotenv
@@ -22,8 +24,6 @@ def infer_provider(trace: dict, model_name: str) -> str:
         return "google_vertexai"
     elif "claude" in model_name_lower:
         return "anthropic"
-    elif "gpt" in model_name_lower or "o1" in model_name_lower or "openai" in model_name_lower:
-        return "openai"
     else:
         err_msg = f"Could not infer provider for model: {model_name}. Supported models contain 'gemini', 'claude', or 'gpt'/'openai'."
         log_error(trace, Error(module="langchain_models", code=301, description=err_msg), Severity.WARNING)
@@ -54,17 +54,39 @@ def get_langchain_chat_model(trace: dict, model_name: str, model_configs: dict[s
         
         BASE_URL = os.getenv("LITELLM_BASE_URL")
         API_KEY = os.getenv("LITELLM_MASTER_KEY")
-        
-        # Use the inferred provider with LiteLLM proxy
-        # This allows provider-specific parameters while still using LiteLLM for routing
-        llm = init_chat_model(
-            model = model_name,
-            model_provider = provider,
-            base_url=BASE_URL,
-            api_key=API_KEY,
-            **configs
-        )
-        
+
+        if provider == "google_vertexai":
+            # llm = ChatVertexAI(
+            #     model_name=model_name,
+            #     BASE_URL=BASE_URL,
+            #     API_KEY=API_KEY,
+            #     **configs
+            # )
+            llm = ChatOpenAI(
+                openai_api_base=BASE_URL,
+                api_key=API_KEY,
+                model=model_name,
+                **configs
+            )
+        elif provider == "anthropic":
+            llm = ChatAnthropic(
+                model=model_name,
+                base_url=BASE_URL,
+                api_key=API_KEY,
+                **configs
+            )
+            # llm = ChatOpenAI(
+            #     openai_api_base=BASE_URL,
+            #     api_key=API_KEY,
+            #     model="claude-4-sonnet",
+            #     **configs
+            # )
+
+        else:
+            err_msg = f"Provider '{provider}' inferred from model '{model_name}' is not supported by this deployment. Supported: google_vertexai, anthropic."
+            log_error(trace, Error(module="langchain_models", code=310, description=err_msg), Severity.ERROR)
+            raise HTTPException(status_code=400, detail=err_msg)
+
         log_debug(trace, Debug(
             module="answer_module_init_chat_model",
             message=execution_time_info(
@@ -75,9 +97,8 @@ def get_langchain_chat_model(trace: dict, model_name: str, model_configs: dict[s
         ))
         return llm
     except Exception as e:
-        # Use provider if it was successfully inferred, otherwise use a fallback
         provider_name = provider if 'provider' in locals() else infer_provider(trace, model_name) if model_name else 'unknown'
-        err_msg = f"Error initializing configurable chat model {model_name} with provider {provider_name}: {str(e)}"
+        err_msg = f"Error initializing chat model {model_name} with provider {provider_name}: {str(e)}"
         log_error(trace, Error(module="langchain_models", code=309, description=err_msg, exception=e), Severity.ERROR)
         raise HTTPException(status_code=500, detail=err_msg)
 
