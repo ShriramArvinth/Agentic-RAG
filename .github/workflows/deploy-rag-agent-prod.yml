@@ -12,6 +12,8 @@ env:
   WEAVIATE_PORT: "8080"
   WEAVIATE_GRPC_PORT: "50051"
   LOG_LEVEL: DEBUG
+  ##LITELLM INTERNAL INGRESS URL
+  LITELLM_BASE_URL: https://lite-llm-wknpfecxmq-uc.a.run.app
 
 jobs:
   check_authorization:
@@ -131,8 +133,8 @@ jobs:
             --allow-unauthenticated \
             --platform managed \
             --min=1 \
-            --set-env-vars WEAVIATE_HOST=${{env.WEAVIATE_HOST}},WEAVIATE_PORT=${{env.WEAVIATE_PORT}},WEAVIATE_GRPC_PORT=${{env.WEAVIATE_GRPC_PORT}},LOG_LEVEL=${{env.LOG_LEVEL}} \
-            --set-secrets ANTHROPIC_API_KEY=ANTHROPIC_API_KEY:latest,RAG_API_KEY=RAG_API_KEY:latest \
+            --set-env-vars WEAVIATE_HOST=${{env.WEAVIATE_HOST}},WEAVIATE_PORT=${{env.WEAVIATE_PORT}},WEAVIATE_GRPC_PORT=${{env.WEAVIATE_GRPC_PORT}},LOG_LEVEL=${{env.LOG_LEVEL}},LITELLM_BASE_URL=${{env.LITELLM_BASE_URL}} \
+            --set-secrets ANTHROPIC_API_KEY=ANTHROPIC_API_KEY:latest,RAG_API_KEY=RAG_API_KEY:latest,LITELLM_MASTER_KEY=LITELLM_MASTER_KEY:latest \
             --ingress=internal-and-cloud-load-balancing \
             --vpc-connector vpc-access-connector \
             --vpc-egress=private-ranges-only \
