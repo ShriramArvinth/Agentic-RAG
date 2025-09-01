@@ -26,7 +26,8 @@ class ApiService:
         url: str,
         method: str = "GET",
         headers: Optional[Dict[str, str]] = None,
-        data: Optional[Dict[str, Any]] = None
+        data: Optional[Dict[str, Any]] = None,
+        timeout: int = 120
     ) -> httpx.Response:
         """
         Make an HTTP API call.
@@ -36,6 +37,7 @@ class ApiService:
             method: HTTP method (GET, POST, etc.)
             headers: Optional headers
             data: Optional request data
+            timeout: Request timeout in seconds (default: 120 seconds = 2 minutes)
             
         Returns:
             httpx.Response: The response object
@@ -50,23 +52,25 @@ class ApiService:
         HealthLogger.info(f"Making {method} request to {url}")
         
         try:
-            if method.upper() == "GET":
-                response = await self.client.get(url, headers=headers)
-            elif method.upper() == "POST":
-                response = await self.client.post(url, headers=headers, json=data)
-            elif method.upper() == "PUT":
-                response = await self.client.put(url, headers=headers, json=data)
-            elif method.upper() == "DELETE":
-                response = await self.client.delete(url, headers=headers)
-            else:
-                raise ValueError(f"Unsupported HTTP method: {method}")
-            
-            # Raise for HTTP errors (4xx, 5xx)
-            response.raise_for_status()
-            
-            HealthLogger.info(f"Request successful: {response.status_code}")
-            
-            return response
+            # Create a new client with the specified timeout for this request
+            async with httpx.AsyncClient(timeout=timeout) as client:
+                if method.upper() == "GET":
+                    response = await client.get(url, headers=headers)
+                elif method.upper() == "POST":
+                    response = await client.post(url, headers=headers, json=data)
+                elif method.upper() == "PUT":
+                    response = await client.put(url, headers=headers, json=data)
+                elif method.upper() == "DELETE":
+                    response = await client.delete(url, headers=headers)
+                else:
+                    raise ValueError(f"Unsupported HTTP method: {method}")
+                
+                # Raise for HTTP errors (4xx, 5xx)
+                response.raise_for_status()
+                
+                HealthLogger.info(f"Request successful: {response.status_code}")
+                
+                return response
             
         except httpx.HTTPError as e:
             HealthLogger.error(e, f"HTTP error for {method} {url}")
@@ -79,7 +83,8 @@ async def make_api_call(
     url: str,
     method: str = "GET",
     headers: Optional[Dict[str, str]] = None,
-    data: Optional[Dict[str, Any]] = None
+    data: Optional[Dict[str, Any]] = None,
+    timeout: int = 120
 ) -> httpx.Response:
     """
     Convenience function for making API calls.
@@ -89,9 +94,10 @@ async def make_api_call(
         method: HTTP method (GET, POST, etc.)
         headers: Optional headers
         data: Optional request data
+        timeout: Request timeout in seconds (default: 120 seconds = 2 minutes)
         
     Returns:
         httpx.Response: The response object
     """
-    async with ApiService() as api_service:
-        return await api_service.make_api_call(url, method, headers, data)
+    async with ApiService(timeout=timeout) as api_service:
+        return await api_service.make_api_call(url, method, headers, data, timeout)
