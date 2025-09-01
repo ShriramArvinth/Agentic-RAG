@@ -1,0 +1,16 @@
+# Health Monitor Service Dependencies
+# Generated from pyproject.toml
+
+# Core Framework
+fastapi[standard]>=0.115.12
+uvicorn[standard]>=0.32.0
+python-dotenv>=1.0.0
+
+# HTTP Client for Health Checks
+httpx>=0.28.0
+
+# Data Validation
+pydantic>=2.0.0
+
+# Note: shared-kernel dependency should be installed separately
+# as it's a local package dependency

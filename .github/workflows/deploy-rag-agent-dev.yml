@@ -105,7 +105,7 @@ jobs:
           gcloud run deploy rag-agent-dev \
               --image ${{ env.GAR_LOCATION }}/rag-agent:${{ steps.vars.outputs.sha }} \
               --port 8001 \
-              --memory 4Gi \
+              --memory 6Gi \
               --region ${{ env.REGION }} \
               --service-account ai-products-sa-cloud-run@ai-products-dev-8d57.iam.gserviceaccount.com \
               --allow-unauthenticated \
@@ -115,4 +115,4 @@ jobs:
               --set-secrets ANTHROPIC_API_KEY=ANTHROPIC_API_KEY:latest,RAG_API_KEY=RAG_API_KEY:latest,LITELLM_MASTER_KEY=LITELLM_MASTER_KEY:latest \
               --ingress=internal-and-cloud-load-balancing \
               --vpc-connector vpc-access-connector \
-              --vpc-egress=private-ranges-only \
+              --vpc-egress=all-traffic \

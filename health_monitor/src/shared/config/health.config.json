@@ -1,0 +1,12 @@
+{
+  "routes": [
+    {
+      "path": "health",
+      "name": "HEALTH_MONITOR_HEALTH_CHECK"
+    },
+    {
+      "path": "rag-agent-health",
+      "name": "RAG_AGENT_HEALTH_CHECK"
+    }
+  ]
+}

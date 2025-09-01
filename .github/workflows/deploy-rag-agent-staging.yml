@@ -110,4 +110,4 @@ jobs:
               --set-secrets ANTHROPIC_API_KEY=ANTHROPIC_API_KEY:latest,RAG_API_KEY=RAG_API_KEY:latest,LITELLM_MASTER_KEY=LITELLM_MASTER_KEY:latest \
               --ingress=internal-and-cloud-load-balancing \
               --vpc-connector vpc-access-connector \
-              --vpc-egress=private-ranges-only \
+              --vpc-egress=all-traffic \
