@@ -149,7 +149,85 @@ async def health_check():
         module="serve_graph",
         message="Health check endpoint called"
     ))
-    return {"status": "healthy", "service": "orchestrator"}
+    
+    return { "status": "healthy", "service": "orchestrator" }
+
+
+@app.get("/health/weaviate")
+async def weaviate_health_check():
+    """
+    Check the health of the Weaviate client connection.
+    
+    Returns:
+        JSON response with Weaviate connection status and details
+    """
+    trace = {"id": str(uuid.uuid4()), "endpoint": "/health/weaviate"}
+    
+    try:
+        # Log health check attempt
+        log_info(trace, Info(
+            module="serve_graph",
+            message="Weaviate health check endpoint called"
+        ))
+        
+        # Get the singleton retriever instance
+        ai_search_retriever = await get_singleton_retriever()
+        
+        # Check if client is initialized and connected
+        if ai_search_retriever.weaviate_client is None:
+            log_error(trace, Error(
+                module="serve_graph",
+                code=5001,
+                description="Weaviate client is not initialized",
+                exception=None
+            ), Severity.WARN)
+            return JSONResponse(
+                status_code=503,
+                content={
+                    "status": "unhealthy",
+                    "service": "weaviate",
+                    "error": "Client not initialized",
+                    "connected": False
+                }
+            )
+        
+        # Check connection status
+        is_connected = ai_search_retriever.weaviate_client.is_connected()
+        
+        if not is_connected:
+            log_error(trace, Error(
+                module="serve_graph",
+                code=5002,
+                description="Weaviate client is not connected",
+                exception=None
+            ), Severity.WARN)
+            return JSONResponse(
+                status_code=503,
+                content={
+                    "status": "unhealthy",
+                    "service": "weaviate",
+                    "error": "Client not connected",
+                    "connected": False
+                }
+            )
+          
+    except Exception as e:
+        log_error(trace, Error(
+            module="serve_graph",
+            code=5000,
+            description=f"Weaviate health check failed: {str(e)}",
+            exception=e
+        ), Severity.ERROR)
+        
+        return JSONResponse(
+            status_code=503,
+            content={
+                "status": "unhealthy",
+                "service": "weaviate",
+                "error": str(e),
+                "connected": False
+            }
+        )
 
 
 
