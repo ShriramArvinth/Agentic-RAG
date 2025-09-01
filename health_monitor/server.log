@@ -1,0 +1,15 @@
+nohup: ignoring input
+INFO:     Started server process [186791]
+INFO:     Waiting for application startup.
+INFO:health_monitor:trace_id=7b9985a0-2721-4a29-a3f2-e03b1cf2991a trace_function=health_monitor module=health_monitor message="Health Monitor service starting up"
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://0.0.0.0:8000 (Press CTRL+C to quit)
+INFO:health_monitor:trace_id=ae8552aa-4d74-4202-b39e-c8f5c11acb0a trace_function=health_monitor module=health_monitor message="Starting health check for Health-Monitor"
+INFO:health_monitor:trace_id=96e9208d-abe2-49a1-a25d-591cfb80e8de trace_function=health_monitor module=health_monitor message="Health monitor self-check started"
+INFO:     127.0.0.1:35606 - "GET /health HTTP/1.1" 200 OK
+INFO:health_monitor:trace_id=28d5720c-e6c0-4bfe-80c4-8689ed6bc200 trace_function=health_monitor module=health_monitor message="Health monitor self-check completed successfully"
+INFO:health_monitor:trace_id=34bc1965-6725-439a-bef9-23aa972cc396 trace_function=health_monitor module=health_monitor message="Health check completed successfully for Health-Monitor"
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [186791]
