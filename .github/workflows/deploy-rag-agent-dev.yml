@@ -105,7 +105,7 @@ jobs:
           gcloud run deploy rag-agent-dev \
               --image ${{ env.GAR_LOCATION }}/rag-agent:${{ steps.vars.outputs.sha }} \
               --port 8001 \
-              --memory 4Gi \
+              --memory 6Gi \
               --region ${{ env.REGION }} \
               --service-account ai-products-sa-cloud-run@ai-products-dev-8d57.iam.gserviceaccount.com \
               --allow-unauthenticated \
