@@ -20,6 +20,9 @@ dependencies = [
     "shared-kernel",
     "ai-search",
     "ai-answer",
+    "langfuse>=3.3.2",
+    "langchain-openai>=0.3.31",
+    "langchain-community>=0.3.29",
 ]
 
 [tool.uv]
