@@ -1,3 +1,48 @@
 {
-  "routes": []
+  "routes": [
+    {
+      "path": "rag-agent/weight-loss-drugs",
+      "name": "RAG_AGENT_WEIGHT_LOSS_DRUGS_FITNESS"
+    },
+    {
+      "path": "rag-agent/type-1-diabetes",
+      "name": "RAG_AGENT_TYPE_1_DIABETES_FITNESS"
+    },
+    {
+      "path": "rag-agent/epilepsy-and-seizures",
+      "name": "RAG_AGENT_EPILEPSY_SEIZURES_FITNESS"
+    },
+    {
+      "path": "rag-agent/gerd",
+      "name": "RAG_AGENT_GERD_FITNESS"
+    },
+    {
+      "path": "rag-agent/migraine",
+      "name": "RAG_AGENT_MIGRAINE_FITNESS"
+    },
+    {
+      "path": "rag-agent/prostate-cancer",
+      "name": "RAG_AGENT_PROSTATE_CANCER_FITNESS"
+    },
+    {
+      "path": "rag-agent/psoriasis",
+      "name": "RAG_AGENT_PSORIASIS_FITNESS"
+    },
+    {
+      "path": "rag-agent/copd",
+      "name": "RAG_AGENT_COPD_FITNESS"
+    },
+    {
+      "path": "rag-agent/hemophilia",
+      "name": "RAG_AGENT_HEMOPHILIA_FITNESS"
+    },
+    {
+      "path": "rag-agent/influenza-flu",
+      "name": "RAG_AGENT_INFLUENZA_FLU_FITNESS"
+    },
+    {
+      "path": "rag-agent/type-2-diabetes",
+      "name": "RAG_AGENT_TYPE_2_DIABETES_FITNESS"
+    }
+  ]
 }

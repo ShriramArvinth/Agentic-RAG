@@ -36,7 +36,6 @@ async def check_rag_agent_health() -> str:
     
     # Get RAG Agent URL from environment or use default
     rag_agent_url = os.getenv("RAG_AGENT_HEALTH_URL", "")
-    print("HEALTH_URL=============================", rag_agent_url)
 
     try:
         response = await make_api_call(rag_agent_url, timeout=10)
@@ -47,15 +46,18 @@ async def check_rag_agent_health() -> str:
                 HealthLogger.info("RAG Agent health check completed successfully")
                 return "ok"
             else:
-                HealthLogger.error(f"RAG Agent returned unhealthy status: {data}")
+                error_msg = f"RAG Agent returned unhealthy status: {data}"
+                HealthLogger.error(Exception(error_msg), error_msg)
                 raise Exception(f"RAG Agent unhealthy: {data}")
         else:
-            HealthLogger.error(f"RAG Agent health check failed with status {response.status_code}")
-            raise Exception(f"RAG Agent health check failed with status {response.status_code}")
+            error_msg = f"RAG Agent health check failed with status {response.status_code}"
+            HealthLogger.error(Exception(error_msg), error_msg)
+            raise Exception(error_msg)
                 
     except Exception as e:
-        HealthLogger.error(f"RAG Agent health check error: {str(e)}")
-        raise Exception(f"RAG Agent health check error: {str(e)}")
+        error_msg = f"RAG Agent health check error: {str(e)}"
+        HealthLogger.error(e, error_msg)
+        raise Exception(error_msg)
 
 
 async def check_weaviate_health() -> str:
@@ -65,14 +67,18 @@ async def check_weaviate_health() -> str:
     Returns:
         str: "ok" if healthy, raises exception if unhealthy
     """
+    print("Starting Weaviate health check...")
     HealthLogger.info("Weaviate health check started")
     
     # Get Weaviate health URL from environment or use default
     weaviate_health_url = os.getenv("WEAVIATE_HEALTH_URL", "")
+    print(f"Weaviate health URL: {weaviate_health_url}")
     
     if not weaviate_health_url:
-        HealthLogger.error("WEAVIATE_HEALTH_URL environment variable not set")
-        raise Exception("WEAVIATE_HEALTH_URL environment variable not set")
+        error_msg = "WEAVIATE_HEALTH_URL environment variable not set"
+        print(f"Error: {error_msg}")
+        HealthLogger.error(Exception(error_msg), error_msg)
+        raise Exception(error_msg)
 
     try:
         response = await make_api_call(weaviate_health_url, timeout=10)
@@ -87,12 +93,17 @@ async def check_weaviate_health() -> str:
                 HealthLogger.info(f"Weaviate health check completed: {status_msg}")
                 return "ok"
             else:
-                HealthLogger.error(f"Weaviate returned unhealthy status: {data}")
+                error_msg = f"Weaviate returned unhealthy status: {data}"
+                HealthLogger.error(Exception(error_msg), error_msg)
                 raise Exception(f"Weaviate unhealthy: {data}")
         else:
-            HealthLogger.error(f"Weaviate health check failed with status {response.status_code}")
-            raise Exception(f"Weaviate health check failed with status {response.status_code}")
+            error_msg = f"Weaviate health check failed with status {response.status_code}"
+            print(f"Error: {error_msg}")
+            HealthLogger.error(Exception(error_msg), error_msg)
+            raise Exception(error_msg)
                 
     except Exception as e:
-        HealthLogger.error(f"Weaviate health check error: {str(e)}")
-        raise Exception(f"Weaviate health check error: {str(e)}")
+        error_msg = f"Weaviate health check error: {str(e)}"
+        print(f"Exception: {error_msg}")
+        HealthLogger.error(e, error_msg)
+        raise Exception(error_msg)

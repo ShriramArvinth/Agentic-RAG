@@ -149,7 +149,7 @@ async def health_check():
         module="serve_graph",
         message="Health check endpoint called"
     ))
-    
+
     return { "status": "healthy", "service": "orchestrator" }
 
 
