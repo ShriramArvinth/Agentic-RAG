@@ -5,7 +5,7 @@ on:
     branches:
       - main
     paths: 
-      - 'health-monitor/**'
+      - 'health_monitor/**'
       - ".github/workflows/deploy-health-monitor-dev.yml"
 
 env:
@@ -21,7 +21,7 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: health-monitor
+        working-directory: health_monitor
 
     steps:
       - name: Checkout code
@@ -75,7 +75,7 @@ jobs:
     needs: build-and-publish-health-monitor-image
     defaults:
       run:
-        working-directory: health-monitor/
+        working-directory: health_monitor/
 
     steps:
       - name: Checkout code
