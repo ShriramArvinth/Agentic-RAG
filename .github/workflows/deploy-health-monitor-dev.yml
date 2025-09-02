@@ -1,0 +1,123 @@
+name: Publish and Deploy Health Monitor - AI Products Dev
+
+on:
+  push:
+    branches:
+      - main
+    paths: 
+      - 'health-monitor/**'
+      - ".github/workflows/deploy-health-monitor-dev.yml"
+
+env:
+  PROJECT_ID: ai-products-dev-8d57
+  REGION: us-central1
+  GAR_LOCATION: us-central1-docker.pkg.dev/ai-products-dev-8d57/ai-products
+  SHARED_KERNEL_MODULE_VERSION: "0.1.14"
+  SERVICE_URL: https://health-monitor-rueln7hmya-uc.a.run.app
+  SERVICE_NAME: health-monitor
+
+jobs:
+  build-and-publish-health-monitor-image:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: health-monitor
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: secret-scanning
+        uses: trufflesecurity/trufflehog@main
+
+      - id: 'auth'
+        name: 'Authenticate to Google Cloud'
+        uses: 'google-github-actions/auth@v2'
+        with:
+          credentials_json: '${{ secrets.GCP_AI_PRODUCTS_DEV }}'
+
+      - name: Get the commit SHA
+        id: vars
+        run: echo ::set-output name=sha::$(git rev-parse HEAD)
+
+      - name: Configure Docker to use the Artifact Registry Docker repository
+        run: gcloud auth configure-docker ${{ env.REGION }}-docker.pkg.dev --quiet
+
+      - name: Download Shared Kernel Module wheel from git repo
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SHARED_KERNEL_MODULE_VERSION: ${{ env.SHARED_KERNEL_MODULE_VERSION }}
+        run: |
+          curl -L -H "Authorization: token $GITHUB_TOKEN" \
+            -H "Accept: application/octet-stream" \
+            -o sources/shared_kernel-${SHARED_KERNEL_MODULE_VERSION}-py3-none-any.whl \
+            https://api.github.com/repos/icliniqSmartDoctor/icliniq-intelli-rag/releases/assets/$(curl -s -H "Authorization: token $GITHUB_TOKEN" https://api.github.com/repos/icliniqSmartDoctor/icliniq-intelli-rag/releases/tags/shared_kernel-v${SHARED_KERNEL_MODULE_VERSION} | jq -r '.assets[] | select(.name=="shared_kernel-'${SHARED_KERNEL_MODULE_VERSION}'-py3-none-any.whl") | .id')
+
+      - name: Update pyproject.toml with correct versions
+        env:
+          SHARED_KERNEL_MODULE_VERSION: ${{ env.SHARED_KERNEL_MODULE_VERSION }}
+        run: |
+          sed -i "s/shared_kernel-[0-9]\+\.[0-9]\+\.[0-9]\+-py3-none-any\.whl/shared_kernel-${SHARED_KERNEL_MODULE_VERSION}-py3-none-any.whl/" pyproject.toml
+
+      - name: Build image
+        run: docker build . --file Dockerfile --tag ${{ env.GAR_LOCATION }}/health-monitor:${{ steps.vars.outputs.sha }}
+
+      - name: Push image
+        run: docker push ${{ env.GAR_LOCATION }}/health-monitor:${{ steps.vars.outputs.sha }}
+
+    outputs:
+      commit-sha: ${{ steps.vars.outputs.sha }}
+
+  deploy-health-monitor-dev-cloudrun:
+    runs-on: ubuntu-latest
+    needs: build-and-publish-health-monitor-image
+    defaults:
+      run:
+        working-directory: health-monitor/
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v2
+
+      - name: Authenticate with Google Cloud
+        uses: google-github-actions/auth@v0.5.0
+        with:
+          credentials_json: ${{ secrets.GCP_AI_PRODUCTS_DEV }}
+
+      - name: Deploy health-monitor image
+        run: |
+          gcloud run deploy health-monitor \
+            --image ${{ env.GAR_LOCATION }}/health-monitor:${{ needs.build-and-publish-health-monitor-image.outputs.commit-sha }} \
+            --region us-central1 \
+            --platform managed \
+            --allow-unauthenticated \
+            --vpc-connector ${{ env.PROJECT_ID }} \
+            --vpc-egress=all-traffic \
+            --project ${{ env.PROJECT_ID }} \
+            --service-account ai-products-sa-cloud-run@ai-products-dev-8d57.iam.gserviceaccount.com  \
+            --update-secrets=RAG_API_KEY=RAG_API_KEY:latest \
+
+  # create-uptime-checker:
+  #   needs: deploy-health-monitor-dev-cloudrun
+  #   runs-on: ubuntu-latest
+  #   defaults:
+  #     run:
+  #       working-directory: health-monitor/scripts/gcp
+  #   env:
+  #     EMAILS: "sysalerts@icliniq.com"
+  #     SERVICE_DOMAIN: "health-monitor-dev.icliniq.com"
+  #   steps:
+  #     - name: Checkout code
+  #       uses: actions/checkout@v2
+
+  #     - name: Authenticate with Google Cloud
+  #       uses: google-github-actions/auth@v1
+  #       with:
+  #         credentials_json: ${{ secrets.GCP_AI_PRODUCTS_DEV }}
+
+  #     - name: Run script with pipeline inputs
+  #       run: |
+  #         chmod +x setupUptimeChecks.sh
+  #         ./setupUptimeChecks.sh "${{ env.PROJECT_ID }}" "${{ env.SERVICE_NAME }}" "${{ env.REGION }}" "${{ env.EMAILS }}" "${{ env.SERVICE_DOMAIN }}"
