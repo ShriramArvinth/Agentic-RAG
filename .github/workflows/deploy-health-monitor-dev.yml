@@ -92,7 +92,7 @@ jobs:
             --region us-central1 \
             --platform managed \
             --allow-unauthenticated \
-            --vpc-connector ${{ env.PROJECT_ID }} \
+            --vpc-connector vpc-access-connector \
             --vpc-egress=all-traffic \
             --project ${{ env.PROJECT_ID }} \
             --service-account ai-products-sa-cloud-run@ai-products-dev-8d57.iam.gserviceaccount.com  \
