@@ -8,7 +8,6 @@ RUN pip install uv
 
 # Copy pyproject.toml and sources
 COPY pyproject.toml ./
-COPY README.md ./
 COPY src/ ./src/
 COPY sources/ ./sources/
 
