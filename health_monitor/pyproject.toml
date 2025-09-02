@@ -2,7 +2,6 @@
 name = "health_monitor"
 version = "0.1.0"
 description = "Health monitoring service for the iCliniq intelligent RAG system components and dependencies."
-readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
     "fastapi[standard]>=0.115.12",
