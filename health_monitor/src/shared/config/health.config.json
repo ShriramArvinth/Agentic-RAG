@@ -7,6 +7,10 @@
     {
       "path": "rag-agent-health",
       "name": "RAG_AGENT_HEALTH_CHECK"
+    },
+    {
+      "path": "weaviate-health",
+      "name": "WEAVIATE_HEALTH_CHECK"
     }
   ]
 }

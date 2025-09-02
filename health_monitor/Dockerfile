@@ -7,10 +7,9 @@ WORKDIR /app
 RUN pip install uv
 
 # Copy pyproject.toml and sources
-COPY health_monitor/pyproject.toml ./
-COPY health_monitor/sources/ ./sources/
-COPY health_monitor/README.md ./
-COPY health_monitor/src/ ./src/
+COPY pyproject.toml ./
+COPY src/ ./src/
+COPY sources/ ./sources/
 
 # Create a virtual environment with uv and install dependencies
 RUN uv venv .venv

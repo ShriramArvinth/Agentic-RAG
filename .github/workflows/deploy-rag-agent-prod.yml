@@ -127,7 +127,8 @@ jobs:
           gcloud run deploy rag-agent \
             --image ${{ env.GAR_LOCATION }}/rag-agent:${{ needs.pull-modify-and-publish-rag-agent-image.outputs.commit-sha }} \
             --port 8001 \
-            --memory 4Gi \
+            --cpu 2 \
+            --memory 6Gi \
             --region ${{ env.REGION }} \
             --service-account ai-products-sa-cloud-run@ai-products-691d.iam.gserviceaccount.com \
             --allow-unauthenticated \
