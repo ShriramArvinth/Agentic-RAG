@@ -107,3 +107,37 @@ async def check_weaviate_health() -> str:
         print(f"Exception: {error_msg}")
         HealthLogger.error(e, error_msg)
         raise Exception(error_msg)
+
+async def check_sample_condition_health() -> str:
+    """
+    Health check for the Sample Condition service.
+
+    Returns:
+        str: "ok" if healthy, raises exception if unhealthy
+    """
+    HealthLogger.info("Sample Condition health check started")
+
+    # Get Sample Condition URL from environment or use default
+    sample_condition_url = os.getenv("SAMPLE_CONDITION_HEALTH_URL", "")
+
+    try:
+        response = await make_api_call(sample_condition_url, timeout=30)
+
+        if response.status_code == 200:
+            data = response.json()
+            if data.get("status") == "healthy":
+                HealthLogger.info("Sample Condition health check completed successfully")
+                return "ok"
+            else:
+                error_msg = f"Sample Condition returned unhealthy status: {data}"
+                HealthLogger.error(Exception(error_msg), error_msg)
+                raise Exception(f"Sample Condition unhealthy: {data}")
+        else:
+            error_msg = f"Sample Condition health check failed with status {response.status_code}"
+            HealthLogger.error(Exception(error_msg), error_msg)
+            raise Exception(error_msg)
+
+    except Exception as e:
+        error_msg = f"Sample Condition health check error: {str(e)}"
+        HealthLogger.error(e, error_msg)
+        raise Exception(error_msg)

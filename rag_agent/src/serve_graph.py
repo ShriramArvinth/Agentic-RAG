@@ -32,6 +32,7 @@ from llama_index.core.indices.vector_store.retrievers import (
 )
 import json
 import uuid
+from langfuse.langchain import CallbackHandler
 
 def verify_api_key(x_api_key: str = Header(...)):
     """
@@ -66,6 +67,10 @@ async def lifespan(app: FastAPI):
     global startup_configs
     trace = {"id": str(uuid.uuid4()), "function": "lifespan_startup"}
     
+    # langfuse handler
+    global langfuse_handler
+    langfuse_handler = CallbackHandler()
+
     # Load startup_configs once at startup
     config_path = Path(__file__).parent.parent / "secrets" / "startup_configs.json"
     with open(config_path, "r") as f:
@@ -75,7 +80,7 @@ async def lifespan(app: FastAPI):
     initialize_configs(trace, startup_configs)
     build_graphs(trace, startup_configs)
 
-    #create a singleton instance of AiSearch retriever during start
+    # create a singleton instance of AiSearch retriever during start
     ai_search_retriever = await get_singleton_retriever()
 
     # Log successful initialization
@@ -114,6 +119,7 @@ async def query_endpoint(request: askquery, auth: bool = Depends(verify_api_key)
 
         result = get_graph_result(
             trace=trace,
+            langfuse_handler=langfuse_handler,
             graph_instance=graph_instance,
             query=request.queries[-1].question,
             productSpecialtyKey=request.productSpecialtyKey,
@@ -228,6 +234,106 @@ async def weaviate_health_check():
                 "connected": False
             }
         )
+
+@app.get("/health/sample-condition")
+async def sample_condition_check():
+    specialty_key = "tes/sample-condition"
+    trace = {"id": str(uuid.uuid4()), "endpoint": "/health/sample_condition", "productSpecialtyKey": specialty_key}
+
+    try:
+        # Log entry
+        log_info(trace, Info(
+            module="serve_graph",
+            message=f"Sample condition health check called for specialty_key: {specialty_key}"
+        ))
+
+        # Validate startup configs quickly and obtain config
+        if not isinstance(startup_configs, dict) or specialty_key not in startup_configs:
+            raise Exception("sample specialty not configured")
+
+        config_value = startup_configs[specialty_key]
+
+        # Attempt to run the graph and verify it streams a non-error event
+        graph_instance = singleton_subdomain_graphs.get(config_value)
+
+        # Minimal query and flags for a lightweight run
+        minimal_query = "health check"
+        followups_enabled = False
+        chatTitle_enabled = False
+        additionalActions = None
+
+        start_time = time.time()
+
+        async def first_event():
+            stream = get_graph_result(
+                trace=trace,
+                langfuse_handler=langfuse_handler,
+                graph_instance=graph_instance,
+                query=minimal_query,
+                productSpecialtyKey=specialty_key,
+                followups_enabled=followups_enabled,
+                chatTitle_enabled=chatTitle_enabled,
+                additionalActions=additionalActions
+            )
+
+            async for chunk in stream:
+                # first SSE chunk
+                event_name = None
+                for line in chunk.splitlines():
+                    if line.startswith("event:"):
+                        event_name = line.split(":", 1)[1].strip()
+                        break
+                if event_name:
+                    return event_name
+            return None
+
+        try:
+            # Bound the health-run to a short timeout
+            evt = await asyncio.wait_for(first_event(), timeout=7.0)
+        except asyncio.TimeoutError:
+            evt = None
+
+        duration = time.time() - start_time
+
+        if evt is None or evt == "error":
+            log_error(trace, Error(
+                module="serve_graph",
+                code=5104,
+                description=f"Graph health run failed (event: {evt})",
+                exception=None
+            ), Severity.ERROR)
+            return JSONResponse(status_code=503, content={
+                "status": "unhealthy",
+                "service": "sample_condition",
+                "specialty_key": specialty_key,
+                "config_value": config_value,
+                "graph_event": evt,
+                "duration_sec": round(duration, 3)
+            })
+
+        # Success: we received a non-error event from the graph
+        log_info(trace, Info(
+            module="serve_graph",
+            message=f"Sample condition graph ran successfully with first event '{evt}' in {duration:.3f}s"
+        ))
+        return {
+            "status": "healthy",
+            "service": "orchestrator"
+        }
+
+    except Exception as e:
+        log_error(trace, Error(
+            module="serve_graph",
+            code=5103,
+            description=f"Sample condition health check failed: {str(e)}",
+            exception=e
+        ), Severity.ERROR)
+        return JSONResponse(status_code=500, content={
+            "status": "unhealthy",
+            "service": "sample_condition",
+            "specialty_key": specialty_key,
+            "error": str(e)
+        })
 
 
 

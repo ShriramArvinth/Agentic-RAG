@@ -17,12 +17,12 @@ dependencies = [
     "llama-index-core>=0.12.30",
     "torch>=2.7.1",
     "torch>=2.7.1",
-    "shared-kernel",
-    "ai-search",
-    "ai-answer",
     "langfuse>=3.3.2",
     "langchain-openai>=0.3.31",
     "langchain-community>=0.3.29",
+    "shared-kernel",
+    "ai-search",
+    "ai-answer",
 ]
 
 [tool.uv]

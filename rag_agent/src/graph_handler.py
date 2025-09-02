@@ -7,6 +7,7 @@ from pydantic import BaseModel
 from src.query_enrichment_hyde_rag import (
     message_item
 )
+from langfuse.langchain import CallbackHandler
 
 class querycontent(BaseModel):
     question: str
@@ -58,7 +59,7 @@ def handle_stream_event(stream_mode: str, data: dict) -> Optional[Tuple[str, dic
             return "additional_actions", data
     return None
 
-async def get_graph_result(trace: dict, graph_instance: CompiledStateGraph, query: str, productSpecialtyKey: str, followups_enabled: bool, chatTitle_enabled: bool, additionalActions: Optional[list[actionItem]]) -> AsyncIterator[tuple[str, str]]:
+async def get_graph_result(trace: dict, langfuse_handler: CallbackHandler, graph_instance: CompiledStateGraph, query: str, productSpecialtyKey: str, followups_enabled: bool, chatTitle_enabled: bool, additionalActions: Optional[list[actionItem]]) -> AsyncIterator[tuple[str, str]]:
     try:
         # Load the startup_configs.json file
         config_path = os.path.join(os.path.dirname(__file__), '../secrets/startup_configs.json')
@@ -87,10 +88,19 @@ async def get_graph_result(trace: dict, graph_instance: CompiledStateGraph, quer
         }
 
         # Use the passed graph_instance
+        # graph_stream = graph_instance.astream(
+        #     input=graph_input,
+        #     stream_mode=["updates", "custom"],
+        #     config={
+        #         "callbacks": [
+        #             langfuse_handler
+        #         ]
+        #     }
+        # )
         graph_stream = graph_instance.astream(
             input=graph_input,
-            stream_mode=["updates", "custom"]
-        )
+            stream_mode=["updates", "custom"],
+        ) 
 
         async for stream_mode, data in graph_stream:
             result = handle_stream_event(stream_mode, data)

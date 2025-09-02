@@ -11,6 +11,10 @@
     {
       "path": "weaviate-health",
       "name": "WEAVIATE_HEALTH_CHECK"
+    },
+    {
+      "path": "sample-condition-health",
+      "name": "SAMPLE_CONDITION_HEALTH_CHECK"
     }
   ]
 }

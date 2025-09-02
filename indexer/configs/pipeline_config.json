@@ -4,9 +4,9 @@
         "port": 8080,
         "grpc_port": 50051
     },
-    "blob_name": "ai_chat_tes_resources/tes/epilepsy_and_seizures/knowledge.txt",
-    "sections_count": 67,
-    "knowledge_type": "articles",
+    "blob_name": "indexing-data/tes/sample_test/",
+    "sections_count": 2,
+    "knowledge_type": "ebook",
     "destination_directory": "../datasource/",
-    "collection_name": "Epilepsy_and_seizures_test"
+    "collection_name": "Sample_test"
 }

@@ -4,13 +4,21 @@ from ai_search.retriever_logic import (
 )
 # Import the async singleton retriever getter
 from ai_search.singleton import get_singleton_retriever
+from pathlib import Path
 from pydantic import BaseModel
 from typing import List
 from shared_kernel.error_logger import Error, Severity, log_error, create_default_trace
-from shared_kernel.fetch_configs import initialize_configs
 
-# load_dotenv()
-# initialize_configs()
+# un-comment when testing
+from shared_kernel.fetch_configs import initialize_configs
+import uuid
+import json
+load_dotenv()
+trace = {"id": str(uuid.uuid4()), "function": "lifespan_startup"}
+config_path = Path(__file__).parent.parent.parent / "secrets" / "startup_configs.json"
+with open(config_path, "r") as f:
+    startup_configs = json.load(f)
+initialize_configs(trace, startup_configs)
 
 class QueryItem(BaseModel):
     query: str
