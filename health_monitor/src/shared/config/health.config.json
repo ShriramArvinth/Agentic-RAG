@@ -2,19 +2,19 @@
   "routes": [
     {
       "path": "health",
-      "name": "HEALTH_MONITOR_HEALTH_CHECK"
+      "name": "HEALTH_MONITOR"
     },
     {
       "path": "rag-agent-health",
-      "name": "RAG_AGENT_HEALTH_CHECK"
+      "name": "RAG_AGENT"
     },
     {
       "path": "weaviate-health",
-      "name": "WEAVIATE_HEALTH_CHECK"
+      "name": "WEAVIATE"
     },
     {
       "path": "sample-condition-health",
-      "name": "SAMPLE_CONDITION_HEALTH_CHECK"
+      "name": "SAMPLE_CONDITION"
     }
   ]
 }
