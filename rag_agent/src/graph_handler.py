@@ -115,6 +115,4 @@ async def get_graph_result(trace: dict, langfuse_handler: CallbackHandler, graph
             description=f"An unhandled exception occurred during graph execution or result processing",
             exception=e
         ), Severity.ERROR)
-        event = "error"
-        payload = {'error': 'Graph execution failed'}
-        yield f"event: {event}\ndata: {json.dumps(payload)}\n\n"
+        raise e
