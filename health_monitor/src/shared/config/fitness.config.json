@@ -13,24 +13,12 @@
       "name": "RAG_AGENT_EPILEPSY_SEIZURES"
     },
     {
-      "path": "rag-agent/gerd",
-      "name": "RAG_AGENT_GERD"
-    },
-    {
-      "path": "rag-agent/migraine",
-      "name": "RAG_AGENT_MIGRAINE"
-    },
-    {
       "path": "rag-agent/prostate-cancer",
       "name": "RAG_AGENT_PROSTATE_CANCER"
     },
     {
       "path": "rag-agent/psoriasis",
       "name": "RAG_AGENT_PSORIASIS"
-    },
-    {
-      "path": "rag-agent/copd",
-      "name": "RAG_AGENT_COPD"
     },
     {
       "path": "rag-agent/hemophilia",
