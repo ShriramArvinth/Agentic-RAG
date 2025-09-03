@@ -97,6 +97,9 @@ jobs:
             --project ${{ env.PROJECT_ID }} \
             --service-account ai-products-sa-cloud-run@ai-products-dev-8d57.iam.gserviceaccount.com  \
             --update-secrets=RAG_API_KEY=RAG_API_KEY:latest \
+            --update-secrets=RAG_AGENT_QUERY_URL=RAG_AGENT_QUERY_URL:latest \
+            --update-secrets=WEAVIATE_HEALTH_URL=WEAVIATE_HEALTH_URL:latest \
+            --update-secrets=RAG_AGENT_HEALTH_URL=RAG_AGENT_HEALTH_URL:latest
 
   # create-uptime-checker:
   #   needs: deploy-health-monitor-dev-cloudrun
