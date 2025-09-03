@@ -102,25 +102,25 @@ jobs:
             --update-secrets=RAG_AGENT_HEALTH_URL=RAG_AGENT_HEALTH_URL:latest \
             --update-secrets=SAMPLE_CONDITION_HEALTH_URL=SAMPLE_CONDITION_HEALTH_URL:latest
 
-  # create-uptime-checker:
-  #   needs: deploy-health-monitor-dev-cloudrun
-  #   runs-on: ubuntu-latest
-  #   defaults:
-  #     run:
-  #       working-directory: health-monitor/scripts/gcp
-  #   env:
-  #     EMAILS: "sysalerts@icliniq.com"
-  #     SERVICE_DOMAIN: "health-monitor-dev.icliniq.com"
-  #   steps:
-  #     - name: Checkout code
-  #       uses: actions/checkout@v2
+  create-uptime-checker:
+    needs: deploy-health-monitor-dev-cloudrun
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: health-monitor/scripts/gcp
+    env:
+      EMAILS: "sysalerts@icliniq.com"
+      SERVICE_DOMAIN: "health-monitor-dev.icliniq.com"
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v2
 
-  #     - name: Authenticate with Google Cloud
-  #       uses: google-github-actions/auth@v1
-  #       with:
-  #         credentials_json: ${{ secrets.GCP_AI_PRODUCTS_DEV }}
+      - name: Authenticate with Google Cloud
+        uses: google-github-actions/auth@v1
+        with:
+          credentials_json: ${{ secrets.GCP_AI_PRODUCTS_DEV }}
 
-  #     - name: Run script with pipeline inputs
-  #       run: |
-  #         chmod +x setupUptimeChecks.sh
-  #         ./setupUptimeChecks.sh "${{ env.PROJECT_ID }}" "${{ env.SERVICE_NAME }}" "${{ env.REGION }}" "${{ env.EMAILS }}" "${{ env.SERVICE_DOMAIN }}"
+      - name: Run script with pipeline inputs
+        run: |
+          chmod +x setupUptimeChecks.sh
+          ./setupUptimeChecks.sh "${{ env.PROJECT_ID }}" "${{ env.SERVICE_NAME }}" "${{ env.REGION }}" "${{ env.EMAILS }}" "${{ env.SERVICE_DOMAIN }}"
