@@ -138,7 +138,6 @@ create_uptime_check() {
         --request-method=get \
         --protocol=https \
         --status-classes=2xx \
-        --timeout=60 \
         --period=$check_period \
         --regions="$check_regions" \
         --format="get(name)")
@@ -161,7 +160,6 @@ update_uptime_check() {
         --path="/$path" \
         --port=443 \
         --request-method=get \
-        --timeout=60 \
         --period=$check_period \
         --set-regions="$check_regions" \
         >/dev/null 2>&1
