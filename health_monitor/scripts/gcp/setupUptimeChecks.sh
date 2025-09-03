@@ -108,7 +108,7 @@ create_alert_policy() {
         "notificationPrompts": ["OPENED"]
     },
     "combiner": "OR",
-    "enabled": true,
+    "enabled": false,
     "notificationChannels": $channels_json,
     "severity": "CRITICAL"
 }
@@ -124,9 +124,16 @@ create_uptime_check() {
     local name=$1
     local path=$2
     local check_period=$3
+    local is_fitness=$4
     
     # Set uptime check regions - at least 3 regions must be selected
     local check_regions="usa-virginia,usa-iowa,asia-pacific"
+    
+    # Set timeout based on check type
+    local timeout=10
+    if [[ "$is_fitness" == "true" ]]; then
+        timeout=60
+    fi
 
     # Create uptime check and store response
     local response=$(gcloud monitoring uptime create "$name" \
@@ -138,7 +145,7 @@ create_uptime_check() {
         --request-method=get \
         --protocol=https \
         --status-classes=2xx \
-        --timeout=10 \
+        --timeout=$timeout \
         --period=$check_period \
         --regions="$check_regions" \
         --format="get(name)")
@@ -151,18 +158,24 @@ update_uptime_check() {
     local path=$2
     local check_period=$3
     local check_id=$4
+    local is_fitness=$5
     
     # Set uptime check regions - at least 3 regions must be selected
     local check_regions="usa-virginia,usa-iowa,asia-pacific"
+    
+    # Set timeout based on check type
+    local timeout=10
+    if [[ "$is_fitness" == "true" ]]; then
+        timeout=60
+    fi
 
     gcloud monitoring uptime update "$check_id" \
         --project="$GCP_PROJECT_ID" \
-        --display-name="$name" \
         --resource-labels=host="$SERVICE_URL" \
         --path="/$path" \
         --port=443 \
         --request-method=get \
-        --timeout=10 \
+        --timeout=$timeout \
         --period=$check_period \
         --set-regions="$check_regions" \
         >/dev/null 2>&1
@@ -203,7 +216,7 @@ update_alert_policy() {
         "notificationPrompts": ["OPENED"]
     },
     "combiner": "OR",
-    "enabled": true,
+    "enabled": false,
     "notificationChannels": $channels_json,
     "severity": "CRITICAL"
 }
@@ -262,14 +275,20 @@ process_json_file() {
         local base_name=$(echo "$api" | jq -r '.name')
         local display_name=$(get_display_name "$base_name" "$file_name")
         
+        # Determine if this is a fitness check
+        local is_fitness="false"
+        if [[ "$file_name" == *"fitness.config.json" ]]; then
+            is_fitness="true"
+        fi
+        
         local check_id=$(get_existing_check "$display_name")
         
         if [ -z "$check_id" ]; then
             echo "Creating uptime check: $display_name"
-            check_id=$(create_uptime_check "$display_name" "$path" "$check_period")
+            check_id=$(create_uptime_check "$display_name" "$path" "$check_period" "$is_fitness")
         else
             echo "Updating uptime check: $display_name"
-            check_id=$(update_uptime_check "$display_name" "$path" "$check_period" "$check_id")
+            check_id=$(update_uptime_check "$display_name" "$path" "$check_period" "$check_id" "$is_fitness")
         fi
         
         if [ -n "$check_id" ]; then
