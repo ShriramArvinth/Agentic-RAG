@@ -217,6 +217,22 @@ async def weaviate_health_check():
                     "connected": False
                 }
             )
+        
+        # Connection is successful
+        log_info(trace, Info(
+            module="serve_graph",
+            message="Weaviate client is connected and healthy"
+        ))
+        
+        return JSONResponse(
+            status_code=200,
+            content={
+                "status": "healthy",
+                "service": "weaviate",
+                "connected": True
+            }
+        )
+    
           
     except Exception as e:
         log_error(trace, Error(
