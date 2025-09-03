@@ -15,6 +15,14 @@
     {
       "path": "sample-condition-health",
       "name": "SAMPLE_CONDITION"
+    },
+    {
+      "path": "litellm-health",
+      "name": "LITELLM"
+    },
+    {
+      "path": "langfuse-health",
+      "name": "LANGFUSE"
     }
   ]
 }

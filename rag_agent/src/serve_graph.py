@@ -22,6 +22,7 @@ import logging
 from pathlib import Path
 import time
 from typing import Any
+import httpx
 from llama_index.vector_stores.weaviate import WeaviateVectorStore
 import weaviate
 from weaviate.classes.init import AdditionalConfig, Timeout
@@ -335,6 +336,182 @@ async def sample_condition_check():
             "error": str(e)
         })
 
+
+
+@app.get("/health/litellm")
+async def health_check_litellm():
+    trace = {"id": str(uuid.uuid4()), "endpoint": "/health/litellm"}
+    base = os.getenv("LITELLM_BASE_URL")
+    if not base:
+        log_error(trace, Error(
+            module="serve_graph",
+            code=5201,
+            description="LITELLM_BASE_URL is not set",
+            exception=None
+        ), Severity.ERROR)
+        return JSONResponse(status_code=500, content={
+            "status": "unhealthy",
+            "service": "litellm",
+            "error": "LITELLM_BASE_URL is not configured"
+        })
+
+    # Require master key for authenticated litellm requests
+    master_key = os.getenv("LITELLM_MASTER_KEY")
+    if not master_key:
+        log_error(trace, Error(
+            module="serve_graph",
+            code=5206,
+            description="LITELLM_MASTER_KEY is not set",
+            exception=None
+        ), Severity.ERROR)
+        return JSONResponse(status_code=500, content={
+            "status": "unhealthy",
+            "service": "litellm",
+            "error": "LITELLM_MASTER_KEY is not configured"
+        })
+
+    # Normalize base URL (no trailing slash)
+    base = base.rstrip('/')
+    timeout = httpx.Timeout(5.0, read=5.0, connect=3.0)
+    headers = {
+        "x-litellm-api-key": master_key,
+        "accept": "application/json",
+    }
+    async with httpx.AsyncClient(timeout=timeout) as client:
+        try:
+            log_info(trace, Info(module="serve_graph", message="Checking litellm /health"))
+            # Use longer timeout specifically for /health
+            r_health = await client.get(
+                f"{base}/health",
+                headers=headers,
+                timeout=httpx.Timeout(120.0, read=120.0, connect=3.0),
+            )
+            r_health.raise_for_status()
+            health_json = r_health.json()
+            unhealthy = health_json.get("unhealthy_endpoints", [])
+            if isinstance(unhealthy, list) and len(unhealthy) == 0:
+                health_ok = True
+            else:
+                health_ok = False
+        except Exception as e:
+            log_error(trace, Error(module="serve_graph", code=5202, description=f"/health check failed: {e}", exception=e), Severity.ERROR)
+            return JSONResponse(status_code=503, content={
+                "status": "unhealthy",
+                "service": "litellm",
+                "check": "health",
+                "error": str(e)
+            })
+
+        try:
+            log_info(trace, Info(module="serve_graph", message="Checking litellm /health/liveness"))
+            r_live = await client.get(f"{base}/health/liveness", headers=headers)
+            r_live.raise_for_status()
+            # Expect plain text like "I'm alive!"
+            text = r_live.text.strip().strip('"')
+            liveness_ok = ("alive" in text.lower())
+        except Exception as e:
+            log_error(trace, Error(module="serve_graph", code=5203, description=f"/health/liveness check failed: {e}", exception=e), Severity.ERROR)
+            return JSONResponse(status_code=503, content={
+                "status": "unhealthy",
+                "service": "litellm",
+                "check": "liveness",
+                "error": str(e)
+            })
+
+        try:
+            log_info(trace, Info(module="serve_graph", message="Checking litellm /health/readiness"))
+            r_ready = await client.get(f"{base}/health/readiness", headers=headers)
+            r_ready.raise_for_status()
+            ready_json = r_ready.json()
+            readiness_ok = ready_json.get("status") == "healthy"
+        except Exception as e:
+            log_error(trace, Error(module="serve_graph", code=5204, description=f"/health/readiness check failed: {e}", exception=e), Severity.ERROR)
+            return JSONResponse(status_code=503, content={
+                "status": "unhealthy",
+                "service": "litellm",
+                "check": "readiness",
+                "error": str(e)
+            })
+
+    overall_ok = all([health_ok, liveness_ok, readiness_ok])
+    if overall_ok:
+        log_info(trace, Info(module="serve_graph", message="litellm health checks passed"))
+        return {"status": "healthy", "service": "litellm"}
+    else:
+        details = {
+            "health": health_ok,
+            "liveness": liveness_ok,
+            "readiness": readiness_ok,
+        }
+        log_error(trace, Error(module="serve_graph", code=5205, description=f"litellm health checks failed: {details}", exception=None), Severity.WARN)
+        return JSONResponse(status_code=503, content={
+            "status": "unhealthy",
+            "service": "litellm",
+            "details": details
+        })
+
+
+@app.get("/health/langfuse")
+async def health_check_langfuse():
+    trace = {"id": str(uuid.uuid4()), "endpoint": "/health/langfuse"}
+    base = os.getenv("LANGFUSE_HOST")
+    if not base:
+        log_error(trace, Error(
+            module="serve_graph",
+            code=5301,
+            description="LANGFUSE_HOST is not set",
+            exception=None
+        ), Severity.ERROR)
+        return JSONResponse(status_code=500, content={
+            "status": "unhealthy",
+            "service": "langfuse",
+            "error": "LANGFUSE_HOST is not configured"
+        })
+
+    base = base.rstrip('/')
+    timeout = httpx.Timeout(5.0, read=5.0, connect=3.0)
+    async with httpx.AsyncClient(timeout=timeout) as client:
+        try:
+            log_info(trace, Info(module="serve_graph", message="Checking langfuse /health"))
+            r_health = await client.get(f"{base}/api/public/health")
+            r_health.raise_for_status()
+            j_health = r_health.json()
+            health_ok = j_health.get("status") == "OK"
+        except Exception as e:
+            log_error(trace, Error(module="serve_graph", code=5302, description=f"/health check failed: {e}", exception=e), Severity.ERROR)
+            return JSONResponse(status_code=503, content={
+                "status": "unhealthy",
+                "service": "langfuse",
+                "check": "health",
+                "error": str(e)
+            })
+
+        try:
+            log_info(trace, Info(module="serve_graph", message="Checking langfuse /ready"))
+            r_ready = await client.get(f"{base}/api/public/ready")
+            r_ready.raise_for_status()
+            j_ready = r_ready.json()
+            ready_ok = j_ready.get("status") == "OK"
+        except Exception as e:
+            log_error(trace, Error(module="serve_graph", code=5303, description=f"/ready check failed: {e}", exception=e), Severity.ERROR)
+            return JSONResponse(status_code=503, content={
+                "status": "unhealthy",
+                "service": "langfuse",
+                "check": "ready",
+                "error": str(e)
+            })
+
+    if health_ok and ready_ok:
+        log_info(trace, Info(module="serve_graph", message="langfuse health checks passed"))
+        return {"status": "healthy", "service": "langfuse"}
+    else:
+        details = {"health": health_ok, "ready": ready_ok}
+        log_error(trace, Error(module="serve_graph", code=5304, description=f"langfuse health checks failed: {details}", exception=None), Severity.WARN)
+        return JSONResponse(status_code=503, content={
+            "status": "unhealthy",
+            "service": "langfuse",
+            "details": details
+        })
 
 
 @app.post("/test_retriever")

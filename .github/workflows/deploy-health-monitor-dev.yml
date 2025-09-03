@@ -100,7 +100,9 @@ jobs:
             --update-secrets=RAG_AGENT_QUERY_URL=RAG_AGENT_QUERY_URL:latest \
             --update-secrets=WEAVIATE_HEALTH_URL=WEAVIATE_HEALTH_URL:latest \
             --update-secrets=RAG_AGENT_HEALTH_URL=RAG_AGENT_HEALTH_URL:latest \
-            --update-secrets=SAMPLE_CONDITION_HEALTH_URL=SAMPLE_CONDITION_HEALTH_URL:latest
+            --update-secrets=SAMPLE_CONDITION_HEALTH_URL=SAMPLE_CONDITION_HEALTH_URL:latest \
+            --update-secrets=LANGFUSE_HEALTH_URL=LANGFUSE_HEALTH_URL:latest \
+            --update-secrets=LITELLM_HEALTH_URL=LITELLM_HEALTH_URL:latest
 
   create-uptime-checker:
     needs: deploy-health-monitor-dev-cloudrun
