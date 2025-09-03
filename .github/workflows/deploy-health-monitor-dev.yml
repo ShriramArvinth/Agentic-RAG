@@ -17,93 +17,93 @@ env:
   SERVICE_NAME: health-monitor
 
 jobs:
-  build-and-publish-health-monitor-image:
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: health_monitor
+  # build-and-publish-health-monitor-image:
+  #   runs-on: ubuntu-latest
+  #   defaults:
+  #     run:
+  #       working-directory: health_monitor
 
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
+  #   steps:
+  #     - name: Checkout code
+  #       uses: actions/checkout@v4
 
-      - name: secret-scanning
-        uses: trufflesecurity/trufflehog@main
+  #     - name: secret-scanning
+  #       uses: trufflesecurity/trufflehog@main
 
-      - id: 'auth'
-        name: 'Authenticate to Google Cloud'
-        uses: 'google-github-actions/auth@v2'
-        with:
-          credentials_json: '${{ secrets.GCP_AI_PRODUCTS_DEV }}'
+  #     - id: 'auth'
+  #       name: 'Authenticate to Google Cloud'
+  #       uses: 'google-github-actions/auth@v2'
+  #       with:
+  #         credentials_json: '${{ secrets.GCP_AI_PRODUCTS_DEV }}'
 
-      - name: Get the commit SHA
-        id: vars
-        run: echo ::set-output name=sha::$(git rev-parse HEAD)
+  #     - name: Get the commit SHA
+  #       id: vars
+  #       run: echo ::set-output name=sha::$(git rev-parse HEAD)
 
-      - name: Configure Docker to use the Artifact Registry Docker repository
-        run: gcloud auth configure-docker ${{ env.REGION }}-docker.pkg.dev --quiet
+  #     - name: Configure Docker to use the Artifact Registry Docker repository
+  #       run: gcloud auth configure-docker ${{ env.REGION }}-docker.pkg.dev --quiet
 
-      - name: Download Shared Kernel Module wheel from git repo
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          SHARED_KERNEL_MODULE_VERSION: ${{ env.SHARED_KERNEL_MODULE_VERSION }}
-        run: |
-          mkdir -p sources  
-          curl -L -H "Authorization: token $GITHUB_TOKEN" \
-            -H "Accept: application/octet-stream" \
-            -o sources/shared_kernel-${SHARED_KERNEL_MODULE_VERSION}-py3-none-any.whl \
-            https://api.github.com/repos/icliniqSmartDoctor/icliniq-intelli-rag/releases/assets/$(curl -s -H "Authorization: token $GITHUB_TOKEN" https://api.github.com/repos/icliniqSmartDoctor/icliniq-intelli-rag/releases/tags/shared_kernel-v${SHARED_KERNEL_MODULE_VERSION} | jq -r '.assets[] | select(.name=="shared_kernel-'${SHARED_KERNEL_MODULE_VERSION}'-py3-none-any.whl") | .id')
+  #     - name: Download Shared Kernel Module wheel from git repo
+  #       env:
+  #         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+  #         SHARED_KERNEL_MODULE_VERSION: ${{ env.SHARED_KERNEL_MODULE_VERSION }}
+  #       run: |
+  #         mkdir -p sources  
+  #         curl -L -H "Authorization: token $GITHUB_TOKEN" \
+  #           -H "Accept: application/octet-stream" \
+  #           -o sources/shared_kernel-${SHARED_KERNEL_MODULE_VERSION}-py3-none-any.whl \
+  #           https://api.github.com/repos/icliniqSmartDoctor/icliniq-intelli-rag/releases/assets/$(curl -s -H "Authorization: token $GITHUB_TOKEN" https://api.github.com/repos/icliniqSmartDoctor/icliniq-intelli-rag/releases/tags/shared_kernel-v${SHARED_KERNEL_MODULE_VERSION} | jq -r '.assets[] | select(.name=="shared_kernel-'${SHARED_KERNEL_MODULE_VERSION}'-py3-none-any.whl") | .id')
 
-      - name: Update pyproject.toml with correct versions
-        env:
-          SHARED_KERNEL_MODULE_VERSION: ${{ env.SHARED_KERNEL_MODULE_VERSION }}
-        run: |
-          sed -i "s/shared_kernel-[0-9]\+\.[0-9]\+\.[0-9]\+-py3-none-any\.whl/shared_kernel-${SHARED_KERNEL_MODULE_VERSION}-py3-none-any.whl/" pyproject.toml
+  #     - name: Update pyproject.toml with correct versions
+  #       env:
+  #         SHARED_KERNEL_MODULE_VERSION: ${{ env.SHARED_KERNEL_MODULE_VERSION }}
+  #       run: |
+  #         sed -i "s/shared_kernel-[0-9]\+\.[0-9]\+\.[0-9]\+-py3-none-any\.whl/shared_kernel-${SHARED_KERNEL_MODULE_VERSION}-py3-none-any.whl/" pyproject.toml
 
-      - name: Build image
-        run: docker build . --file Dockerfile --tag ${{ env.GAR_LOCATION }}/health-monitor:${{ steps.vars.outputs.sha }}
+  #     - name: Build image
+  #       run: docker build . --file Dockerfile --tag ${{ env.GAR_LOCATION }}/health-monitor:${{ steps.vars.outputs.sha }}
 
-      - name: Push image
-        run: docker push ${{ env.GAR_LOCATION }}/health-monitor:${{ steps.vars.outputs.sha }}
+  #     - name: Push image
+  #       run: docker push ${{ env.GAR_LOCATION }}/health-monitor:${{ steps.vars.outputs.sha }}
 
-    outputs:
-      commit-sha: ${{ steps.vars.outputs.sha }}
+  #   outputs:
+  #     commit-sha: ${{ steps.vars.outputs.sha }}
 
-  deploy-health-monitor-dev-cloudrun:
-    runs-on: ubuntu-latest
-    needs: build-and-publish-health-monitor-image
-    defaults:
-      run:
-        working-directory: health_monitor/
+  # deploy-health-monitor-dev-cloudrun:
+  #   runs-on: ubuntu-latest
+  #   needs: build-and-publish-health-monitor-image
+  #   defaults:
+  #     run:
+  #       working-directory: health_monitor/
 
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v2
+  #   steps:
+  #     - name: Checkout code
+  #       uses: actions/checkout@v2
 
-      - name: Authenticate with Google Cloud
-        uses: google-github-actions/auth@v0.5.0
-        with:
-          credentials_json: ${{ secrets.GCP_AI_PRODUCTS_DEV }}
+  #     - name: Authenticate with Google Cloud
+  #       uses: google-github-actions/auth@v0.5.0
+  #       with:
+  #         credentials_json: ${{ secrets.GCP_AI_PRODUCTS_DEV }}
 
-      - name: Deploy health-monitor image
-        run: |
-          gcloud run deploy health-monitor \
-            --image ${{ env.GAR_LOCATION }}/health-monitor:${{ needs.build-and-publish-health-monitor-image.outputs.commit-sha }} \
-            --region us-central1 \
-            --platform managed \
-            --allow-unauthenticated \
-            --vpc-connector vpc-access-connector \
-            --vpc-egress=all-traffic \
-            --project ${{ env.PROJECT_ID }} \
-            --service-account ai-products-sa-cloud-run@ai-products-dev-8d57.iam.gserviceaccount.com  \
-            --update-secrets=RAG_API_KEY=RAG_API_KEY:latest \
-            --update-secrets=RAG_AGENT_QUERY_URL=RAG_AGENT_QUERY_URL:latest \
-            --update-secrets=WEAVIATE_HEALTH_URL=WEAVIATE_HEALTH_URL:latest \
-            --update-secrets=RAG_AGENT_HEALTH_URL=RAG_AGENT_HEALTH_URL:latest \
-            --update-secrets=SAMPLE_CONDITION_HEALTH_URL=SAMPLE_CONDITION_HEALTH_URL:latest
+  #     - name: Deploy health-monitor image
+  #       run: |
+  #         gcloud run deploy health-monitor \
+  #           --image ${{ env.GAR_LOCATION }}/health-monitor:${{ needs.build-and-publish-health-monitor-image.outputs.commit-sha }} \
+  #           --region us-central1 \
+  #           --platform managed \
+  #           --allow-unauthenticated \
+  #           --vpc-connector vpc-access-connector \
+  #           --vpc-egress=all-traffic \
+  #           --project ${{ env.PROJECT_ID }} \
+  #           --service-account ai-products-sa-cloud-run@ai-products-dev-8d57.iam.gserviceaccount.com  \
+  #           --update-secrets=RAG_API_KEY=RAG_API_KEY:latest \
+  #           --update-secrets=RAG_AGENT_QUERY_URL=RAG_AGENT_QUERY_URL:latest \
+  #           --update-secrets=WEAVIATE_HEALTH_URL=WEAVIATE_HEALTH_URL:latest \
+  #           --update-secrets=RAG_AGENT_HEALTH_URL=RAG_AGENT_HEALTH_URL:latest \
+  #           --update-secrets=SAMPLE_CONDITION_HEALTH_URL=SAMPLE_CONDITION_HEALTH_URL:latest
 
   create-uptime-checker:
-    needs: deploy-health-monitor-dev-cloudrun
+    # needs: deploy-health-monitor-dev-cloudrun
     runs-on: ubuntu-latest
     defaults:
       run:
