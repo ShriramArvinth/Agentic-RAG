@@ -107,10 +107,10 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: health-monitor/scripts/gcp
+        working-directory: health_monitor/scripts/gcp
     env:
       EMAILS: "sysalerts@icliniq.com"
-      SERVICE_DOMAIN: "health-monitor-dev.icliniq.com"
+      SERVICE_DOMAIN: "health-monitor-rueln7hmya-uc.a.run.app"
     steps:
       - name: Checkout code
         uses: actions/checkout@v2
