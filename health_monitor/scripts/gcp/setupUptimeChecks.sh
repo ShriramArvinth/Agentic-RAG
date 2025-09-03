@@ -108,7 +108,7 @@ create_alert_policy() {
         "notificationPrompts": ["OPENED"]
     },
     "combiner": "OR",
-    "enabled": true,
+    "enabled": false,
     "notificationChannels": $channels_json,
     "severity": "CRITICAL"
 }
@@ -138,7 +138,7 @@ create_uptime_check() {
         --request-method=get \
         --protocol=https \
         --status-classes=2xx \
-        --timeout=10 \
+        --timeout=60 \
         --period=$check_period \
         --regions="$check_regions" \
         --format="get(name)")
@@ -157,12 +157,11 @@ update_uptime_check() {
 
     gcloud monitoring uptime update "$check_id" \
         --project="$GCP_PROJECT_ID" \
-        --display-name="$name" \
         --resource-labels=host="$SERVICE_URL" \
         --path="/$path" \
         --port=443 \
         --request-method=get \
-        --timeout=10 \
+        --timeout=60 \
         --period=$check_period \
         --set-regions="$check_regions" \
         >/dev/null 2>&1
@@ -203,7 +202,7 @@ update_alert_policy() {
         "notificationPrompts": ["OPENED"]
     },
     "combiner": "OR",
-    "enabled": true,
+    "enabled": false,
     "notificationChannels": $channels_json,
     "severity": "CRITICAL"
 }
