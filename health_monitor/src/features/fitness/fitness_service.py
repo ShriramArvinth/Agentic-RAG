@@ -36,7 +36,7 @@ async def _test_rag_agent_query(product_specialty_key: str) -> str:
     
     # Get RAG agent URL and API key from environment
     rag_agent_url = os.getenv("RAG_AGENT_QUERY_URL", "")
-    api_key = os.getenv("RAG_AGENT_API_KEY", "")
+    api_key = os.getenv("RAG_API_KEY", "")
     
     if not rag_agent_url:
         error_msg = "RAG_AGENT_QUERY_URL environment variable not set"
@@ -45,7 +45,7 @@ async def _test_rag_agent_query(product_specialty_key: str) -> str:
         raise Exception(error_msg)
         
     if not api_key:
-        error_msg = "RAG_AGENT_API_KEY environment variable not set"
+        error_msg = "RAG_API_KEY environment variable not set"
         print(f"Error: {error_msg}")
         HealthLogger.error(Exception(error_msg), error_msg)
         raise Exception(error_msg)
