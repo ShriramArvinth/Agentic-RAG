@@ -15,7 +15,12 @@ env:
   SHARED_KERNEL_MODULE_VERSION: "0.1.14"
   SERVICE_URL: https://health-monitor-rueln7hmya-uc.a.run.app
   SERVICE_NAME: health-monitor
-
+  RAG_AGENT_QUERY_URL: https://rag-agent-dev-rueln7hmya-uc.a.run.app/query
+  RAG_AGENT_HEALTH_URL: https://rag-agent-dev-rueln7hmya-uc.a.run.app/health
+  WEAVIATE_HEALTH_URL: https://rag-agent-dev-rueln7hmya-uc.a.run.app/health/weaviate
+  SAMPLE_CONDITION_HEALTH_URL: https://rag-agent-dev-rueln7hmya-uc.a.run.app/health/sample-condition
+  LANGFUSE_HEALTH_URL: https://rag-agent-dev-rueln7hmya-uc.a.run.app/health/langfuse
+  LITELLM_HEALTH_URL: https://rag-agent-dev-rueln7hmya-uc.a.run.app/health/litellm
 jobs:
   build-and-publish-health-monitor-image:
     runs-on: ubuntu-latest
@@ -96,13 +101,8 @@ jobs:
             --vpc-egress=all-traffic \
             --project ${{ env.PROJECT_ID }} \
             --service-account ai-products-sa-cloud-run@ai-products-dev-8d57.iam.gserviceaccount.com  \
+            --set-env-vars=RAG_AGENT_QUERY_URL=${{ env.RAG_AGENT_QUERY_URL }},RAG_AGENT_HEALTH_URL=${{ env.RAG_AGENT_HEALTH_URL }},WEAVIATE_HEALTH_URL=${{ env.WEAVIATE_HEALTH_URL }},SAMPLE_CONDITION_HEALTH_URL=${{ env.SAMPLE_CONDITION_HEALTH_URL }},LANGFUSE_HEALTH_URL=${{ env.LANGFUSE_HEALTH_URL }},LITELLM_HEALTH_URL=${{ env.LITELLM_HEALTH_URL }} \
             --update-secrets=RAG_API_KEY=RAG_API_KEY:latest \
-            --update-secrets=RAG_AGENT_QUERY_URL=RAG_AGENT_QUERY_URL:latest \
-            --update-secrets=WEAVIATE_HEALTH_URL=WEAVIATE_HEALTH_URL:latest \
-            --update-secrets=RAG_AGENT_HEALTH_URL=RAG_AGENT_HEALTH_URL:latest \
-            --update-secrets=SAMPLE_CONDITION_HEALTH_URL=SAMPLE_CONDITION_HEALTH_URL:latest \
-            --update-secrets=LANGFUSE_HEALTH_URL=LANGFUSE_HEALTH_URL:latest \
-            --update-secrets=LITELLM_HEALTH_URL=LITELLM_HEALTH_URL:latest
 
   create-uptime-checker:
     needs: deploy-health-monitor-dev-cloudrun
