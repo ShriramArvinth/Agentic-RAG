@@ -137,6 +137,13 @@ Here is some relevant context that may help you answer the question.
                 ))
                 first_chunk = False
         answer = "".join(answer_chunks)
+        log_info(trace, Info(
+            module="answer_service",
+            message=(
+                "Successfully generated complete answer using LLM"
+                f"{answer}"
+            )
+        ))
         return {
             "messages": [
                 message_item(

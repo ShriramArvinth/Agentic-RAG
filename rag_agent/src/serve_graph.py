@@ -34,6 +34,7 @@ from llama_index.core.indices.vector_store.retrievers import (
 import json
 import uuid
 from langfuse.langchain import CallbackHandler
+from langfuse import get_client
 
 def verify_api_key(x_api_key: str = Header(...)):
     """
@@ -68,7 +69,13 @@ async def lifespan(app: FastAPI):
     global startup_configs
     trace = {"id": str(uuid.uuid4()), "function": "lifespan_startup"}
     
-    # langfuse handler
+    # initialize langfuse
+    langfuse = get_client()
+    if langfuse.auth_check():
+        print("Initialized Langfuse client")
+    else:
+        print("Langfuse authentication failed. Please check your credentials and host.") 
+
     global langfuse_handler
     langfuse_handler = CallbackHandler()
 
@@ -107,7 +114,10 @@ async def query_endpoint(request: askquery, auth: bool = Depends(verify_api_key)
         # Log the incoming request
         log_info(trace, Info(
             module="serve_graph",
-            message=f"Processing query request for productSpecialtyKey: {request.productSpecialtyKey}"
+            message=(
+                f"Processing query request productSpecialtyKey={request.productSpecialtyKey} "
+                f"question={getattr(request.queries[-1], 'question', 'N/A') if getattr(request, 'queries', None) else 'N/A'}"
+            )
         ))
 
         # Get the correct graph for this productSpecialtyKey
