@@ -18,7 +18,7 @@ PRODUCT_SPECIALTY_KEYS = [
     "tes/copd",
     "tes/hemophilia",
     "tes/influenza-flu",
-    "tes/type-2-diabetes"
+    "tes/type-2-diabetes",
 ]
 
 async def _test_rag_agent_query(product_specialty_key: str) -> str:

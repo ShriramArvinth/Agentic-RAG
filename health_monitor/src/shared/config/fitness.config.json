@@ -31,6 +31,14 @@
     {
       "path": "rag-agent/type-2-diabetes",
       "name": "RAG_AGENT_TYPE_2_DIABETES"
+    },
+    {
+      "path": "rag-agent/gerd",
+      "name": "RAG_AGENT_GERD"
+    },
+    {
+      "path": "rag-agent/migraine",
+      "name": "RAG_AGENT_MIGRAINE"
     }
   ]
 }
