@@ -5,6 +5,10 @@
       "name": "HEALTH_MONITOR"
     },
     {
+      "path": "fitness-cache/health",
+      "name": "FITNESS_CACHE_HEALTH"
+    },
+    {
       "path": "rag-agent-health",
       "name": "RAG_AGENT"
     },

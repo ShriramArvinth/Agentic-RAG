@@ -5,20 +5,20 @@ from datetime import datetime
 from ...core.types.checker_types import CheckFunction
 from ...core.logger.logger_middleware import HealthLogger
 from ...services.api_service import make_api_call
+from ...core.cache.fitness_cache import fitness_cache_manager
 
-# List of product specialty keys to test
+# List of product specialty keys to test - Original 8 active TES configs + 2 additional
 PRODUCT_SPECIALTY_KEYS = [
     "tes/weight-loss-drugs",
     "tes/type-1-diabetes", 
     "tes/epilepsy-and-seizures",
-    "tes/gerd",
-    "tes/migraine",
     "tes/prostate-cancer",
     "tes/psoriasis",
-    "tes/copd",
     "tes/hemophilia",
     "tes/influenza-flu",
     "tes/type-2-diabetes",
+    "tes/gerd",
+    "tes/migraine"
 ]
 
 async def _test_rag_agent_query(product_specialty_key: str) -> str:
@@ -106,45 +106,71 @@ async def _test_rag_agent_query(product_specialty_key: str) -> str:
 
 # Individual fitness functions for each product specialty key
 async def check_weight_loss_drugs_fitness() -> str:
-    """Fitness test for weight-loss-drugs product specialty."""
-    return await _test_rag_agent_query("tes/weight-loss-drugs")
+    """Fitness test for weight-loss-drugs product specialty with intelligent caching."""
+    return await fitness_cache_manager.get_cached_response(
+        "weight-loss-drugs",
+        lambda: _test_rag_agent_query("tes/weight-loss-drugs")
+    )
 
 async def check_type_1_diabetes_fitness() -> str:
-    """Fitness test for type-1-diabetes product specialty."""
-    return await _test_rag_agent_query("tes/type-1-diabetes")
+    """Fitness test for type-1-diabetes product specialty with intelligent caching."""
+    return await fitness_cache_manager.get_cached_response(
+        "type-1-diabetes",
+        lambda: _test_rag_agent_query("tes/type-1-diabetes")
+    )
 
 async def check_epilepsy_and_seizures_fitness() -> str:
-    """Fitness test for epilepsy-and-seizures product specialty."""
-    return await _test_rag_agent_query("tes/epilepsy-and-seizures")
+    """Fitness test for epilepsy-and-seizures product specialty with intelligent caching."""
+    return await fitness_cache_manager.get_cached_response(
+        "epilepsy-and-seizures",
+        lambda: _test_rag_agent_query("tes/epilepsy-and-seizures")
+    )
 
 async def check_gerd_fitness() -> str:
-    """Fitness test for gerd product specialty."""
-    return await _test_rag_agent_query("tes/gerd")
+    """Fitness test for gerd product specialty with intelligent caching."""
+    return await fitness_cache_manager.get_cached_response(
+        "gerd",
+        lambda: _test_rag_agent_query("tes/gerd")
+    )
 
 async def check_migraine_fitness() -> str:
-    """Fitness test for migraine product specialty."""
-    return await _test_rag_agent_query("tes/migraine")
+    """Fitness test for migraine product specialty with intelligent caching."""
+    return await fitness_cache_manager.get_cached_response(
+        "migraine",
+        lambda: _test_rag_agent_query("tes/migraine")
+    )
 
 async def check_prostate_cancer_fitness() -> str:
-    """Fitness test for prostate-cancer product specialty."""
-    return await _test_rag_agent_query("tes/prostate-cancer")
+    """Fitness test for prostate-cancer product specialty with intelligent caching."""
+    return await fitness_cache_manager.get_cached_response(
+        "prostate-cancer",
+        lambda: _test_rag_agent_query("tes/prostate-cancer")
+    )
 
 async def check_psoriasis_fitness() -> str:
-    """Fitness test for psoriasis product specialty."""
-    return await _test_rag_agent_query("tes/psoriasis")
-
-async def check_copd_fitness() -> str:
-    """Fitness test for copd product specialty."""
-    return await _test_rag_agent_query("tes/copd")
+    """Fitness test for psoriasis product specialty with intelligent caching."""
+    return await fitness_cache_manager.get_cached_response(
+        "psoriasis",
+        lambda: _test_rag_agent_query("tes/psoriasis")
+    )
 
 async def check_hemophilia_fitness() -> str:
-    """Fitness test for hemophilia product specialty."""
-    return await _test_rag_agent_query("tes/hemophilia")
+    """Fitness test for hemophilia product specialty with intelligent caching."""
+    return await fitness_cache_manager.get_cached_response(
+        "hemophilia",
+        lambda: _test_rag_agent_query("tes/hemophilia")
+    )
 
 async def check_influenza_flu_fitness() -> str:
-    """Fitness test for influenza-flu product specialty."""
-    return await _test_rag_agent_query("tes/influenza-flu")
+    """Fitness test for influenza-flu product specialty with intelligent caching."""
+    return await fitness_cache_manager.get_cached_response(
+        "influenza-flu",
+        lambda: _test_rag_agent_query("tes/influenza-flu")
+    )
 
 async def check_type_2_diabetes_fitness() -> str:
-    """Fitness test for type-2-diabetes product specialty."""
-    return await _test_rag_agent_query("tes/type-2-diabetes")
+    """Fitness test for type-2-diabetes product specialty with intelligent caching."""
+    return await fitness_cache_manager.get_cached_response(
+        "type-2-diabetes",
+        lambda: _test_rag_agent_query("tes/type-2-diabetes")
+    )

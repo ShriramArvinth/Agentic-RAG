@@ -18,6 +18,7 @@ from datetime import datetime
 # Import route creators
 from .features.health.health_routes import create_health_routes
 from .features.fitness.fitness_routes import create_fitness_routes
+from .features.fitness.cache_monitoring import start_cache_background_tasks, stop_cache_background_tasks
 from .core.logger.logger_middleware import HealthLogger
 
 @asynccontextmanager
@@ -26,10 +27,24 @@ async def lifespan(app: FastAPI):
     # Startup
     HealthLogger.info("Health Monitor service starting up")
     
+    # Start cache background tasks
+    try:
+        await start_cache_background_tasks()
+        HealthLogger.info("Fitness cache background tasks started successfully")
+    except Exception as e:
+        HealthLogger.error(e, f"Failed to start cache background tasks: {str(e)}")
+    
     yield
     
     # Shutdown
     HealthLogger.info("Health Monitor service shutting down")
+    
+    # Stop cache background tasks
+    try:
+        await stop_cache_background_tasks()
+        HealthLogger.info("Fitness cache background tasks stopped successfully")
+    except Exception as e:
+        HealthLogger.error(e, f"Failed to stop cache background tasks: {str(e)}")
 
 # Create FastAPI application
 app = FastAPI(

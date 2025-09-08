@@ -4,6 +4,7 @@ from datetime import datetime
 from ...core.types.checker_types import CheckFunction
 from ...core.logger.logger_middleware import HealthLogger
 from ...services.api_service import make_api_call
+from ..fitness.cache_monitoring import get_cache_health_status
 
 async def check_health_monitor_health() -> str:
     """
@@ -23,6 +24,42 @@ async def check_health_monitor_health() -> str:
     # For now, just return "ok"
     HealthLogger.info("Health monitor self-check completed successfully")
     return "ok"
+
+
+async def check_fitness_cache_health() -> str:
+    """
+    Health check for the fitness response cache system.
+    
+    This checks the operational health of the cache system itself,
+    not performance metrics like hit ratios.
+    
+    Returns:
+        str: "ok" if healthy, raises exception if unhealthy
+    """
+    HealthLogger.info("Fitness cache health check started")
+    
+    try:
+        cache_health = get_cache_health_status()
+        status = cache_health.get("status", "unknown")
+        
+        if status == "ok":
+            HealthLogger.info("Fitness cache health check completed successfully")
+            return "ok"
+        elif status == "degraded":
+            # Degraded is still operational, just not optimal
+            message = cache_health.get("message", "Cache is degraded but operational")
+            HealthLogger.info(f"Fitness cache is degraded but operational: {message}")
+            return "ok"  # Still return ok for degraded as it's operational
+        else:
+            # Only fail health check for actual operational failures
+            error_msg = cache_health.get("message", "Cache health check failed")
+            HealthLogger.error(Exception(error_msg), f"Fitness cache health check failed: {error_msg}")
+            raise Exception(f"Fitness cache unhealthy: {error_msg}")
+            
+    except Exception as e:
+        error_msg = f"Fitness cache health check error: {str(e)}"
+        HealthLogger.error(e, error_msg)
+        raise Exception(error_msg)
 
 
 async def check_rag_agent_health() -> str:
