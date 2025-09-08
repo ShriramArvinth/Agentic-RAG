@@ -27,8 +27,6 @@ fitness_checks: Dict[str, CheckFunction] = {
     "rag-agent/hemophilia/fitness": check_hemophilia_fitness,
     "rag-agent/influenza-flu/fitness": check_influenza_flu_fitness,
     "rag-agent/type-2-diabetes/fitness": check_type_2_diabetes_fitness,
-    
-    # Additional needed specialties (2)
-    "rag-agent/gerd": check_gerd_fitness,
-    "rag-agent/migraine": check_migraine_fitness
+    "rag-agent/gerd/fitness": check_gerd_fitness,
+    "rag-agent/migraine/fitness": check_migraine_fitness
 }
