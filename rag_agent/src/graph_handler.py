@@ -88,19 +88,19 @@ async def get_graph_result(trace: dict, langfuse_handler: CallbackHandler, graph
         }
 
         # Use the passed graph_instance
-        # graph_stream = graph_instance.astream(
-        #     input=graph_input,
-        #     stream_mode=["updates", "custom"],
-        #     config={
-        #         "callbacks": [
-        #             langfuse_handler
-        #         ]
-        #     }
-        # )
         graph_stream = graph_instance.astream(
             input=graph_input,
             stream_mode=["updates", "custom"],
-        ) 
+            config={
+                "callbacks": [
+                    langfuse_handler
+                ]
+            }
+        )
+        # graph_stream = graph_instance.astream(
+        #     input=graph_input,
+        #     stream_mode=["updates", "custom"],
+        # ) 
 
         async for stream_mode, data in graph_stream:
             result = handle_stream_event(stream_mode, data)
