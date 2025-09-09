@@ -12,7 +12,7 @@ env:
   REGION: us-central1
   GAR_LOCATION: us-central1-docker.pkg.dev/ai-products-dev-8d57/ai-products
   ##VM Internal IP for Weaviate in Dev environment
-  WEAVIATE_HOST: "10.104.0.15"
+  WEAVIATE_HOST: "10.104.0.36"
   WEAVIATE_PORT: "8080"
   WEAVIATE_GRPC_PORT: "50051"
   AI_SEARCH_VERSION: "0.1.28"
