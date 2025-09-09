@@ -13,7 +13,8 @@ from .fitness_service import (
     check_type_2_diabetes_fitness,
     # Additional needed specialties (2)
     check_gerd_fitness,
-    check_migraine_fitness
+    check_migraine_fitness,
+    check_copd_fitness
 )
 
 # Registry mapping paths to check functions
@@ -28,5 +29,6 @@ fitness_checks: Dict[str, CheckFunction] = {
     "rag-agent/influenza-flu/fitness": check_influenza_flu_fitness,
     "rag-agent/type-2-diabetes/fitness": check_type_2_diabetes_fitness,
     "rag-agent/gerd/fitness": check_gerd_fitness,
-    "rag-agent/migraine/fitness": check_migraine_fitness
+    "rag-agent/migraine/fitness": check_migraine_fitness,
+    "rag-agent/copd/fitness": check_copd_fitness
 }

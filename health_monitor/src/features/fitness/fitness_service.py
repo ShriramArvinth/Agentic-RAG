@@ -174,3 +174,10 @@ async def check_type_2_diabetes_fitness() -> str:
         "type-2-diabetes",
         lambda: _test_rag_agent_query("tes/type-2-diabetes")
     )
+
+async def check_copd_fitness() -> str:
+    """Fitness test for copd product specialty with intelligent caching."""
+    return await fitness_cache_manager.get_cached_response(
+        "copd",
+        lambda: _test_rag_agent_query("tes/copd")
+    )

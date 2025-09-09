@@ -39,6 +39,10 @@
     {
       "path": "rag-agent/migraine/fitness",
       "name": "RAG_AGENT_MIGRAINE"
+    },
+    {
+      "path": "rag-agent/copd/fitness",
+      "name": "RAG_AGENT_COPD"
     }
   ]
 }
