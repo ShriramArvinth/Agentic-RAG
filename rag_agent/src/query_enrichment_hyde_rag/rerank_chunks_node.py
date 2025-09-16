@@ -2,7 +2,8 @@ from .shared_types import State, message_item
 from typing import List
 from sentence_transformers import CrossEncoder
 from shared_kernel.utils import execution_time_info
-from shared_kernel.error_logger import log_info, Info, log_debug, Debug, create_default_trace
+from shared_kernel.error_logger import log_info, Info, log_debug, Debug
+from shared_kernel import ensure_trace
 from pathlib import Path
 from shared_kernel.model_manager import encoder_manager
 
@@ -45,7 +46,7 @@ async def rerank_chunks_node(state: State):
     Reranks chunks based on relevance to the query using a cross-encoder model.
     Takes chunks from the combiner and returns reranked chunks.
     """
-    trace = state.get("trace", {"id": "unknown", "function": "rerank_chunks_node"})
+    trace = ensure_trace(state.get("trace"), "rerank_chunks_node")
     # Get the chunks from the combiner node
     all_chunks_message = next((msg for msg in state["messages"] if msg.type == "all_chunks"), None)
     if not all_chunks_message:

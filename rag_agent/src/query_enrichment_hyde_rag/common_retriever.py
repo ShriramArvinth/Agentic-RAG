@@ -1,13 +1,14 @@
 from pathlib import Path
 from typing_extensions import TypedDict
-from shared_kernel.error_logger import log_error, Severity, Error, log_info, Info, log_debug, Debug, create_default_trace
+from shared_kernel.error_logger import log_error, Severity, Error, log_info, Info, log_debug, Debug
+from shared_kernel import ensure_trace
 from typing import Dict, Any, List
 from llama_index.core.schema import ImageNode, IndexNode, TextNode, NodeWithScore
 from ai_search.retrieve import AiSearch, QueryRequest, QueryItem  # Import AiSearch, QueryRequest, QueryItem for clarity
 from shared_kernel.utils import execution_time_info
 
 
-class ContextGetterInput(TypedDict):
+class ContextGetterInput(TypedDict, total=False):
     input_string: str
     prune_bias: int
     productSpecialtyKey: str
@@ -36,8 +37,8 @@ def deserialize_node_custom(serialized_object: Dict[str, Any]) -> NodeWithScore:
     return NodeWithScore(node=reconstructed_node, score=score)
 
 
-async def call_retriever(private_input: ContextGetterInput):
-    trace = create_default_trace()
+async def call_retriever(private_input: ContextGetterInput, trace: dict):
+    trace = ensure_trace(trace, "call_retriever")
     log_debug(trace, Debug(
         module="call_retriever",
         message=execution_time_info(

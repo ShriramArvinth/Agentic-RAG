@@ -1,12 +1,12 @@
 from .shared_types import State
 from shared_kernel.utils import execution_time_info
-from shared_kernel.error_logger import log_info, Info, log_error, Severity, Error, log_debug, Debug
+from shared_kernel.error_logger import log_error, Severity, Error, log_debug, Debug
 from shared_kernel.fetch_configs import fetch_service_specific_configs
 from .common_retriever import call_retriever
+from shared_kernel import ensure_trace
 
 async def normal_query(state: State) -> State:
-    # trace = state.get("trace", {"id": "unknown", "function": "normal_query"})
-    trace = {"id": "unknown", "function": "normal_query"}
+    trace = ensure_trace(state.get("trace"), "normal_query")
     
     log_debug(trace, Debug(
         module="normal_query",
@@ -36,7 +36,7 @@ async def normal_query(state: State) -> State:
             "NQContextGetterInput": {
                 "input_string": query
             },
-            "trace": state.get("trace", {"id": "unknown", "function": "normal_query"})
+            "trace": trace
         }
         
         # Get context nodes using private retriever function
@@ -60,7 +60,7 @@ async def normal_query(state: State) -> State:
         raise e
 
 async def _normal_query_retriever(state: State):
-    trace = state.get("trace", {"id": "unknown", "function": "_normal_query_retriever"})
+    trace = ensure_trace(state.get("trace"), "_normal_query_retriever")
     
     log_debug(trace, Debug(
         module="normal_query_retriever",
@@ -109,7 +109,7 @@ async def _normal_query_retriever(state: State):
         "productSpecialtyKey": f"{bucket}/{directory}"
     }
     
-    context_nodes = (await call_retriever(retriever_input)).get("context_nodes")
+    context_nodes = (await call_retriever(retriever_input, trace)).get("context_nodes")
     log_debug(trace, Debug(
         module="normal_query_retriever",
         message=execution_time_info(

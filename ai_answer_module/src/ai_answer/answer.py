@@ -1,9 +1,11 @@
 from typing_extensions import Annotated, TypedDict
 from langchain_core.messages import HumanMessage, SystemMessage
 from typing import Dict, Optional, Union, AsyncGenerator
+from langchain_core.runnables import RunnableLambda
 import json
 from .models import get_langchain_chat_model
-from shared_kernel.error_logger import Info, Error, Severity, Debug, log_error, log_info, log_debug, create_default_trace
+from shared_kernel.error_logger import Info, Error, Severity, Debug, log_error, log_info, log_debug
+from shared_kernel import ensure_trace
 from shared_kernel.utils import execution_time_info
 from shared_kernel.fetch_configs import initialize_configs
 
@@ -25,8 +27,8 @@ class AnswerResponse(TypedDict):
     answer: Annotated[Union[str, Dict], "The answer, as a string or dictionary"]
 
 async def answer_question(request: QuestionRequest) -> Union[AnswerResponse, AsyncGenerator[AnswerResponse, None]]:
-    # Get or create trace for logging
-    trace = request.get("trace") or create_default_trace("answer_question")
+    # Normalize provided trace; emit WARN if missing/malformed
+    trace = ensure_trace(request.get("trace"), "answer_question")
     
     try:
         key_parts = request["productSpecialtyKey"].split('/', 1)
@@ -113,3 +115,7 @@ async def answer_question(request: QuestionRequest) -> Union[AnswerResponse, Asy
         err_msg = f"Error generating answer with Langchain: {str(e)}"
         log_error(trace, Error(module="langchain_answer", code=200, description=err_msg, exception=e), Severity.CRITICAL)
         raise
+
+# Expose a Runnable-wrapped version for LangChain/Langfuse instrumentation.
+# Downstream code (e.g., graph nodes) can invoke this to get a top-level run entry.
+answer_question_runnable: RunnableLambda = RunnableLambda(answer_question)

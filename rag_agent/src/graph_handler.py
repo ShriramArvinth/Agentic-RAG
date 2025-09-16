@@ -8,6 +8,8 @@ from src.query_enrichment_hyde_rag import (
     message_item
 )
 from langfuse.langchain import CallbackHandler
+from langfuse import Langfuse, get_client
+from opentelemetry.sdk.trace.id_generator import RandomIdGenerator
 
 class querycontent(BaseModel):
     question: str
@@ -59,7 +61,16 @@ def handle_stream_event(stream_mode: str, data: dict) -> Optional[Tuple[str, dic
             return "additional_actions", data
     return None
 
-async def get_graph_result(trace: dict, langfuse_handler: CallbackHandler, graph_instance: CompiledStateGraph, query: str, productSpecialtyKey: str, followups_enabled: bool, chatTitle_enabled: bool, additionalActions: Optional[list[actionItem]]) -> AsyncIterator[tuple[str, str]]:
+async def get_graph_result(
+    trace: dict,
+    langfuse_handler: CallbackHandler,
+    graph_instance: CompiledStateGraph,
+    query: str,
+    productSpecialtyKey: str,
+    followups_enabled: bool,
+    chatTitle_enabled: bool,
+    additionalActions: Optional[list[actionItem]],
+) -> AsyncIterator[tuple[str, str]]:
     try:
         # Load the startup_configs.json file
         config_path = os.path.join(os.path.dirname(__file__), '../secrets/startup_configs.json')
@@ -87,26 +98,79 @@ async def get_graph_result(trace: dict, langfuse_handler: CallbackHandler, graph
             "trace": trace  # Pass trace to graph state
         }
 
-        # Use the passed graph_instance
-        graph_stream = graph_instance.astream(
-            input=graph_input,
-            stream_mode=["updates", "custom"],
-            config={
-                "callbacks": [
-                    langfuse_handler
-                ]
-            }
-        )
-        # graph_stream = graph_instance.astream(
-        #     input=graph_input,
-        #     stream_mode=["updates", "custom"],
-        # ) 
+        langfuse_client = get_client()
+        with langfuse_client.start_as_current_span(
+            name="rag-agent",
+            trace_context={"trace_id": trace["id"]}
+        ) as span:
+            span.update_trace(input={
+                "query": query,
+                "productSpecialtyKey": productSpecialtyKey,
+                "followups_enabled": followups_enabled,
+                "chatTitle_enabled": chatTitle_enabled,
+                "has_additional_actions": bool(additionalActions),
+            })
 
-        async for stream_mode, data in graph_stream:
-            result = handle_stream_event(stream_mode, data)
-            if result:
-                event, payload = result
-                yield f"event: {event}\ndata: {json.dumps(payload)}\n\n"
+            graph_stream = graph_instance.astream(
+                input=graph_input,
+                stream_mode=["updates", "custom"],
+                config={
+                    "callbacks": [
+                        langfuse_handler
+                    ]
+                }
+            )
+
+            # Aggregate streamed events
+            aggregated = {
+                "hyde_chunks": [],
+                "qe_chunks": [],
+                "answer": "",  # concatenated answer chunks
+                "retrieved_chunks": None,
+                "followups": None,
+                "chat_title": None,
+                "additional_actions": None,
+            }
+
+            async for stream_mode, data in graph_stream:
+                result = handle_stream_event(stream_mode, data)
+                if result:
+                    event, payload = result
+                    # Update aggregation structure
+                    if event == "hyde_chunk":
+                        aggregated["hyde_chunks"].append(payload.get("hyde_chunk"))
+                    elif event == "qe_chunk":
+                        aggregated["qe_chunks"].append(payload.get("qe_chunk"))
+                    elif event == "answer_chunk":
+                        chunk = payload.get("answer_chunk") or ""
+                        aggregated["answer"] += chunk
+                    elif event == "retrieved_chunks":
+                        aggregated["retrieved_chunks"] = payload.get("retrieved_chunks")
+                    elif event == "followups":
+                        aggregated["followups"] = payload.get("followups")
+                    elif event == "chat_title":
+                        aggregated["chat_title"] = payload.get("chat_title")
+                    elif event == "additional_actions":
+                        aggregated["additional_actions"] = payload.get("additional_actions")
+
+                    # Stream out to caller immediately
+                    yield f"event: {event}\ndata: {json.dumps(payload)}\n\n"
+
+            # Mark completion in trace including aggregated output summary (truncate large fields)
+            try:
+                span.update_trace(output={
+                    "status": "completed",
+                    "answer_preview": aggregated["answer"][:5000],  # prevent overly large payloads
+                    "answer_length": len(aggregated["answer"]),
+                    "hyde_chunks_count": len(aggregated["hyde_chunks"]),
+                    "qe_chunks_count": len(aggregated["qe_chunks"]),
+                    "has_followups": aggregated["followups"] is not None,
+                    "has_chat_title": aggregated["chat_title"] is not None,
+                    "has_additional_actions": aggregated["additional_actions"] is not None,
+                    "retrieved_chunks_count": (len(aggregated["retrieved_chunks"]) if aggregated["retrieved_chunks"] else 0)
+                })
+            except Exception:
+                pass
 
     except Exception as e:
         log_error(trace, Error(

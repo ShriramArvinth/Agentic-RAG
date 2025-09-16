@@ -3,13 +3,14 @@ import asyncio
 from pydantic import BaseModel 
 from .shared_types import State, message_item
 from shared_kernel.fetch_configs import fetch_service_specific_configs
-from shared_kernel.error_logger import log_error, Severity, Error, create_default_trace
+from shared_kernel.error_logger import log_error, Severity, Error
+from shared_kernel import ensure_trace
 from ai_answer.answer import QuestionRequest, answer_question
 from langgraph.config import get_stream_writer
 
 
 async def answer_supplement(state: State):
-    trace = state.get("trace", {"id": "unknown", "function": "answer_supplement"})
+    trace = ensure_trace(state.get("trace"), "answer_supplement")
 
     user_input_message = next((msg for msg in state["messages"] if msg.type == "user_input"), None)
 
@@ -70,7 +71,7 @@ async def followup(state: State):
     """
     Generate followup questions based on the user's original query and the generated answer.
     """
-    trace = state.get("trace", {"id": "unknown", "function": "followup"})
+    trace = ensure_trace(state.get("trace"), "followup")
     class followupmodel(BaseModel):
         questions: list[str]
 
@@ -125,7 +126,7 @@ async def followup(state: State):
         }
 
 async def chat_title(state: State):
-    trace = state.get("trace", {"id": "unknown", "function": "chat_title"})
+    trace = ensure_trace(state.get("trace"), "chat_title")
     class chattitle(BaseModel):
         chat_title: str
     try:
@@ -176,7 +177,7 @@ async def chat_title(state: State):
 
     
 async def additionalActions(state: State, additional_actions: list[dict]):
-    trace = state.get("trace", {"id": "unknown", "function": "additionalActions"})
+    trace = ensure_trace(state.get("trace"), "additionalActions")
     answer = state["messages"][-1].content["answer"]
     user_input_message = next((msg for msg in state["messages"] if msg.type == "user_input"), None)
     question = user_input_message.content["query"]

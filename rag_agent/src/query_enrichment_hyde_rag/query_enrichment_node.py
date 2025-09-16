@@ -3,16 +3,17 @@ from langchain.prompts import PromptTemplate
 from .shared_types import State
 from shared_kernel.utils import execution_time_info
 from shared_kernel.error_logger import log_info, Info, log_error, Severity, Error, log_debug, Debug
+from shared_kernel import ensure_trace
 from shared_kernel.fetch_configs import fetch_service_specific_configs
 from .common_retriever import call_retriever
-from ai_answer.answer import QuestionRequest, AnswerResponse, answer_question
+from ai_answer.answer import QuestionRequest, AnswerResponse, answer_question_runnable
 from langgraph.config import get_stream_writer
 from typing import AsyncGenerator
 
 
 async def query_enrichment(state: State) -> State:
-    trace = state.get("trace", {"id": "unknown", "function": "query_enrichment"})
-    
+    trace = ensure_trace(state.get("trace"), "query_enrichment")
+
     log_debug(trace, Debug(
         module="query_enrichment",
         message=execution_time_info(
@@ -83,10 +84,10 @@ async def query_enrichment(state: State) -> State:
             "stream": True,
             "trace": trace
         }
-
         writer = get_stream_writer()
         req = QuestionRequest(**request_data)
-        resp = await answer_question(req)
+        # Invoke via Runnable to ensure LangChain/Langfuse captures a parent run (async invocation)
+        resp = await answer_question_runnable.ainvoke(req)
         full_enriched_query = ""
         async for chunk in resp:
             try:
@@ -114,7 +115,7 @@ async def query_enrichment(state: State) -> State:
             "QEContextGetterInput": {
                 "input_string": full_enriched_query
             },
-            "trace": state.get("trace", {"id": "unknown", "function": "query_enrichment"})
+            # Propagate original trace so helper retriever does not emit missing-trace warning
         }
         
         # Get context nodes using private retriever function
@@ -136,8 +137,9 @@ async def query_enrichment(state: State) -> State:
         ), Severity.ERROR)
         raise e
 
+
 async def _qe_retriever(state: State):
-    trace = state.get("trace", {"id": "unknown", "function": "_qe_retriever"})
+    trace = ensure_trace(state.get("trace"), "_qe_retriever")
     log_debug(trace, Debug(
         module="qe_retriever",
         message=execution_time_info(
@@ -185,7 +187,7 @@ async def _qe_retriever(state: State):
         "productSpecialtyKey": f"{bucket}/{directory}"
     }
     
-    context_nodes = (await call_retriever(retriever_input)).get("context_nodes")
+    context_nodes = (await call_retriever(retriever_input, trace)).get("context_nodes")
     log_debug(trace, Debug(
         module="qe_retriever",
         message=execution_time_info(

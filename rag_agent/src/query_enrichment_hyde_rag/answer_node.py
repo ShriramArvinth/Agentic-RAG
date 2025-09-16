@@ -3,6 +3,7 @@ from typing import AsyncGenerator
 from .shared_types import State, message_item
 from shared_kernel.utils import execution_time_info
 from shared_kernel.error_logger import log_info, Info, log_error, Severity, Error, log_debug, Debug
+from shared_kernel import ensure_trace
 from shared_kernel.fetch_configs import fetch_service_specific_configs
 from langchain.prompts import PromptTemplate
 from ai_answer.answer import QuestionRequest, AnswerResponse, answer_question
@@ -10,7 +11,7 @@ from langgraph.config import get_stream_writer
 
 async def answer_service(state: State):
     
-    trace = state.get("trace", {"id": "unknown", "function": "answer_service"})
+    trace = ensure_trace(state.get("trace"), "answer_service")
     
     log_debug(trace, Debug(
         module="answer_service",

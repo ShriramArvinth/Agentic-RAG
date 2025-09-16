@@ -3,6 +3,7 @@ from langchain.prompts import PromptTemplate
 from .shared_types import State
 from shared_kernel.fetch_configs import fetch_service_specific_configs
 from shared_kernel.error_logger import log_error, Severity, Error, log_info, Info, log_debug, Debug
+from shared_kernel import ensure_trace
 from .common_retriever import call_retriever
 from ai_answer.answer import QuestionRequest, AnswerResponse, answer_question
 from langgraph.config import get_stream_writer
@@ -10,8 +11,7 @@ from shared_kernel.utils import execution_time_info
 
 
 async def hypothetical_document_embeddings(state: State) -> State:
-    # trace = state.get("trace", {"id": "unknown", "function": "hypothetical_document_embeddings"})
-    trace = {"id": "unknown", "function": "hypothetical_document_embeddings"}
+    trace = ensure_trace(state.get("trace"), "hypothetical_document_embeddings")
 
     log_debug(trace, Debug(
         module="hypothetical_document_embeddings",
@@ -115,7 +115,7 @@ async def hypothetical_document_embeddings(state: State) -> State:
             "HYDEContextGetterInput": {
                 "input_string": full_hyde_query
             },
-            "trace": state.get("trace", {"id": "unknown", "function": "hypothetical_document_embeddings"})
+            "trace": trace
         }
         
         # Get context nodes using private retriever function
@@ -139,7 +139,7 @@ async def hypothetical_document_embeddings(state: State) -> State:
 
 
 async def _hyde_retriever(state: State):
-    trace = state.get("trace", {"id": "unknown", "function": "_hyde_retriever"})
+    trace = ensure_trace(state.get("trace"), "_hyde_retriever")
     
     log_debug(trace, Debug(
         module="hyde_retriever",
@@ -188,7 +188,7 @@ async def _hyde_retriever(state: State):
         "productSpecialtyKey": f"{bucket}/{directory}"
     }
     
-    context_nodes = (await call_retriever(retriever_input)).get("context_nodes")
+    context_nodes = (await call_retriever(retriever_input, trace)).get("context_nodes")
     log_debug(trace, Debug(
         module="hyde_retriever",
         message=execution_time_info(

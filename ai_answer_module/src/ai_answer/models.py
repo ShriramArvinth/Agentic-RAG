@@ -5,7 +5,8 @@ from langchain_core.language_models.chat_models import BaseChatModel
 from langchain_google_vertexai import ChatVertexAI
 from langchain_anthropic import ChatAnthropic
 from langchain_openai import ChatOpenAI
-from shared_kernel.error_logger import log_info, Info, log_debug, Debug, log_error, Error, Severity, create_default_trace
+from shared_kernel.error_logger import log_info, Info, log_debug, Debug, log_error, Error, Severity
+from shared_kernel import ensure_trace
 from shared_kernel.utils import execution_time_info
 from dotenv import load_dotenv
 
@@ -13,8 +14,7 @@ load_dotenv()
 
 def infer_provider(trace: dict, model_name: str) -> str:
     """Infers the provider from the model name."""
-    if trace is None:
-        trace = create_default_trace()
+    trace = ensure_trace(trace, "infer_provider")
     if not model_name:
         err_msg = "Model name is None or empty, cannot infer provider."
         log_error(trace, Error(module="langchain_models", code=300, description=err_msg), Severity.ERROR)
@@ -34,8 +34,7 @@ def infer_provider(trace: dict, model_name: str) -> str:
 
 def get_langchain_chat_model(trace: dict, model_name: str, model_configs: dict[str, Any]) -> BaseChatModel:
     """Create a configurable chat model that can be dynamically configured with the specified model."""
-    if trace is None:
-        trace = create_default_trace()
+    trace = ensure_trace(trace, "get_langchain_chat_model")
     
     # Infer the actual provider to enable provider-specific parameters like top_k
     provider = infer_provider(trace, model_name)

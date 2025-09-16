@@ -39,45 +39,53 @@ def _extract_bucket_names(startup_configs_json):
     return bucket_names
 
 def initialize_configs(trace: dict, startup_configs_json):
-    """
-    Initialize configs using the provided startup_configs dict.
-    :param trace: Trace dictionary for logging
-    :param startup_configs_json: dict loaded from startup_configs.json
-    """
-    log_info(trace, Info(
-        module="fetch_configs",
-        message="Starting configuration initialization"
-    ))
+    if not trace:
+        raise Exception("initialize_configs requires a trace dict containing an 'id'")
 
-    bucket_names = _extract_bucket_names(startup_configs_json)
-    all_values = list(startup_configs_json.values())
-    
-    config_buckets_path = "../config_buckets"
-    for bucket in bucket_names:
-        dest_dir = os.path.join(config_buckets_path, bucket)
-        download_bucket(bucket, destination_directory=dest_dir)
+    try:
+        log_info(trace, Info(module="fetch_configs", message="Starting configuration initialization"))
 
-    for dir_name in all_values:
-        dict_key = dir_name
-        config_json_path = os.path.join(config_buckets_path, dir_name, "configs.json")
-        with open(config_json_path, "r") as f:
-            config_contents_list = json.load(f)
-        singleton_config_json[dict_key] = config_contents_list
+        bucket_names = _extract_bucket_names(startup_configs_json)
+        all_values = list(startup_configs_json.values())
+        
+        config_buckets_path = "../config_buckets"
+        for bucket in bucket_names:
+            dest_dir = os.path.join(config_buckets_path, bucket)
+            download_bucket(bucket, destination_directory=dest_dir)
 
-    for key, value in singleton_config_json.items():
-        # key in singleton config json = gcp config.json path
-        # value in singeton config json = the content of the config.json file
-        for group_type in value["group"]:
-            for item in group_type["configs"]: 
-                # group_type is orchestrator, answer, etc.
-                if item.get("type") == "file":
-                    file_path = item.get("value")
-                    with open(config_buckets_path + "/" + key + "/" + file_path, 'r', encoding='utf-8') as f:
-                        file_contents = f.read()
-                    singleton_file_contents_key = f"{key}/{file_path}"
-                    singleton_file_contents[singleton_file_contents_key] = file_contents
+        for dir_name in all_values:
+            dict_key = dir_name
+            config_json_path = os.path.join(config_buckets_path, dir_name, "configs.json")
+            with open(config_json_path, "r") as f:
+                config_contents_list = json.load(f)
+            singleton_config_json[dict_key] = config_contents_list
 
-    print("configs and file contents initialized successfully.")
+        for key, value in singleton_config_json.items():
+            # key in singleton config json = gcp config.json path
+            # value in singeton config json = the content of the config.json file
+            for group_type in value["group"]:
+                for item in group_type["configs"]: 
+                    # group_type is orchestrator, answer, etc.
+                    if item.get("type") == "file":
+                        file_path = item.get("value")
+                        with open(os.path.join(config_buckets_path, key, file_path), 'r', encoding='utf-8') as f:
+                            file_contents = f.read()
+                        singleton_file_contents[f"{key}/{file_path}"] = file_contents
+
+        log_info(trace, Info(module="fetch_configs", message="Configuration initialization completed successfully"))
+
+    except Exception as e:
+        log_error(
+            create_default_trace(function_name="initialize_configs"),
+            Error(
+                module="fetch_configs",
+                code=1001,
+                description=f"Failed during initialize_configs: {e}",
+                exception=e
+            ),
+            Severity.ERROR
+        )
+        raise
 
 
 def download_bucket(bucket_name, destination_directory="", workers=8, max_results=1000):

@@ -8,7 +8,7 @@ import uvicorn
 import os
 from shared_kernel.singleton_store import singleton_subdomain_graphs
 from src.query_enrichment_hyde_rag.graph_builder import build_graphs
-from fastapi import FastAPI, HTTPException, Depends, Header
+from fastapi import FastAPI, Depends, Header, HTTPException
 from fastapi.responses import JSONResponse
 from contextlib import asynccontextmanager
 from ai_search.singleton import get_singleton_retriever
@@ -34,40 +34,21 @@ from llama_index.core.indices.vector_store.retrievers import (
 import json
 import uuid
 from langfuse.langchain import CallbackHandler
-from langfuse import get_client
+from langfuse import get_client, Langfuse
 
 def verify_api_key(x_api_key: str = Header(...)):
-    """
-    Verify the API key from the x-api-key header against the environment variable.
-    """
-    trace = {"id": str(uuid.uuid4()), "function": "verify_api_key"}
-    
+
     expected_api_key = os.getenv("RAG_API_KEY")
     if not expected_api_key:
-        log_error(trace, Error(
-            module="serve_graph",
-            code=4001,
-            description="API_KEY environment variable not set",
-            exception=None
-        ), Severity.ERROR)
-        raise HTTPException(status_code=500, detail="Server configuration error")
-    
+        raise HTTPException(status_code=500, detail="RAG_API_KEY environment variable not set")
     if x_api_key != expected_api_key:
-        log_error(trace, Error(
-            module="serve_graph",
-            code=4002,
-            description=f"Invalid API key provided",
-            exception=None
-        ), Severity.WARN)
         raise HTTPException(status_code=401, detail="Invalid API key")
-    
     return True
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
 
     global startup_configs
-    trace = {"id": str(uuid.uuid4()), "function": "lifespan_startup"}
     
     # initialize langfuse
     langfuse = get_client()
@@ -85,14 +66,15 @@ async def lifespan(app: FastAPI):
         startup_configs = json.load(f)
 
     # Initialize the application components
-    initialize_configs(trace, startup_configs)
-    build_graphs(trace, startup_configs)
+    startup_trace = {"id": Langfuse.create_trace_id() , "function": "lifespan_startup"}
+    initialize_configs(trace=startup_trace, startup_configs_json=startup_configs)
+    build_graphs(trace=startup_trace, startup_configs=startup_configs)
 
     # create a singleton instance of AiSearch retriever during start
     ai_search_retriever = await get_singleton_retriever()
 
     # Log successful initialization
-    log_info(trace, Info(
+    log_info(startup_trace, Info(
         module="serve_graph",
         message="Orchestrator service initialized successfully"
     ))
@@ -107,8 +89,8 @@ app = FastAPI(lifespan=lifespan)
 
 @app.post("/query")
 async def query_endpoint(request: askquery, auth: bool = Depends(verify_api_key)):
-    # Generate trace ID for this request
-    trace = {"id": str(uuid.uuid4()), "endpoint": "/query", "productSpecialtyKey": request.productSpecialtyKey}
+    # Generate Langfuse-compatible trace ID for this request (deterministic-style format)
+    trace = {"id": Langfuse.create_trace_id(), "endpoint": "/query", "productSpecialtyKey": request.productSpecialtyKey}
     
     try:
         # Log the incoming request
@@ -135,7 +117,7 @@ async def query_endpoint(request: askquery, auth: bool = Depends(verify_api_key)
             query=request.queries[-1].question,
             productSpecialtyKey=request.productSpecialtyKey,
             followups_enabled=request.followups_enabled,
-            chatTitle_enabled=request.chatTitle_enabled, 
+            chatTitle_enabled=request.chatTitle_enabled,
             additionalActions=request.additionalActions
         )
         return StreamingResponse(

@@ -10,7 +10,7 @@ from .answer_node import answer_service
 from .answer_extra_node import answer_supplement 
 from shared_kernel.fetch_configs import fetch_service_specific_configs
 from shared_kernel.singleton_store import singleton_subdomain_graphs
-from shared_kernel.error_logger import log_error, log_info, Error, Info, Severity, create_default_trace
+from shared_kernel.error_logger import log_error, log_info, Error, Info, Severity
 
 def enabled_node_transformations(trace: dict, bucket_name, directory_name):
     hyde_enabled, qe_enabled = fetch_service_specific_configs(
@@ -33,6 +33,9 @@ def build_graphs(trace: dict, startup_configs):
     :param trace: Trace dictionary for logging
     :param startup_configs: dict mapping config keys to 'bucket_name/directory_name' strings
     """
+    if trace is None:
+        raise ValueError("trace is required for build_graphs but was None")
+
     for key, value in startup_configs.items():
         # value is expected to be 'bucket_name/directory_name'
         try:
@@ -50,45 +53,59 @@ def build_graphs(trace: dict, startup_configs):
             )
             continue
 
-        enabled = enabled_node_transformations(trace, bucket_name, directory_name)
+        try:
+            enabled = enabled_node_transformations(trace, bucket_name, directory_name)
 
-        graph_builder = StateGraph(State)
-        graph_builder.add_node("normal_query", normal_query)
+            graph_builder = StateGraph(State)
+            graph_builder.add_node("normal_query", normal_query)
 
-        if "hypothetical_document_embeddings" in enabled:
-            graph_builder.add_node("hypothetical_document_embeddings", hypothetical_document_embeddings)
-        if "query_enrichment" in enabled:
-            graph_builder.add_node("query_enrichment", query_enrichment)
+            if "hypothetical_document_embeddings" in enabled:
+                graph_builder.add_node("hypothetical_document_embeddings", hypothetical_document_embeddings)
+            if "query_enrichment" in enabled:
+                graph_builder.add_node("query_enrichment", query_enrichment)
 
-        graph_builder.add_node("combiner", combiner)
-        graph_builder.add_node("rerank_chunks", rerank_chunks_node)
-        graph_builder.add_node("answer_service", answer_service)
-        graph_builder.add_node("answer_extra", answer_supplement)
+            graph_builder.add_node("combiner", combiner)
+            graph_builder.add_node("rerank_chunks", rerank_chunks_node)
+            graph_builder.add_node("answer_service", answer_service)
+            graph_builder.add_node("answer_extra", answer_supplement)
 
-        graph_builder.add_edge(START, "normal_query")
-        graph_builder.add_edge("normal_query", "combiner")
+            graph_builder.add_edge(START, "normal_query")
+            graph_builder.add_edge("normal_query", "combiner")
 
-        if "hypothetical_document_embeddings" in enabled:
-            graph_builder.add_edge(START, "hypothetical_document_embeddings")
-            graph_builder.add_edge("hypothetical_document_embeddings", "combiner")
-        if "query_enrichment" in enabled:
-            graph_builder.add_edge(START, "query_enrichment")
-            graph_builder.add_edge("query_enrichment", "combiner")
+            if "hypothetical_document_embeddings" in enabled:
+                graph_builder.add_edge(START, "hypothetical_document_embeddings")
+                graph_builder.add_edge("hypothetical_document_embeddings", "combiner")
+            if "query_enrichment" in enabled:
+                graph_builder.add_edge(START, "query_enrichment")
+                graph_builder.add_edge("query_enrichment", "combiner")
 
-        graph_builder.add_edge("combiner", "rerank_chunks")
-        graph_builder.add_edge("rerank_chunks", "answer_service")
-        graph_builder.add_edge("answer_service", "answer_extra")
-        graph_builder.add_edge("answer_extra", END)
+            graph_builder.add_edge("combiner", "rerank_chunks")
+            graph_builder.add_edge("rerank_chunks", "answer_service")
+            graph_builder.add_edge("answer_service", "answer_extra")
+            graph_builder.add_edge("answer_extra", END)
 
-        compiled_graph_obj = graph_builder.compile()
-        singleton_subdomain_graphs[value] = compiled_graph_obj
-        log_info(
-            trace,
-            Info(
-                module="orchestrator",
-                message=f"Query enrichment HYDE RAG graph compiled and stored for config: {value}"
+            compiled_graph_obj = graph_builder.compile()
+            singleton_subdomain_graphs[value] = compiled_graph_obj
+            log_info(
+                trace,
+                Info(
+                    module="orchestrator",
+                    message=f"Query enrichment HYDE RAG graph compiled and stored for config: {value}"
+                )
             )
-        )
+        except Exception as e:
+            log_error(
+                trace,
+                Error(
+                    module="orchestrator",
+                    code=1002,
+                    description=f"Failed to build graph for config: {value}",
+                    exception=e
+                ),
+                Severity.ERROR
+            )
+            # proceed to next config without raising
+            continue
 
     log_info(
         trace,

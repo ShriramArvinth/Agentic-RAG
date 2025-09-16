@@ -19,8 +19,8 @@ async def main():
     try:
         # Run both requests in parallel
         results1, results2 = await asyncio.gather(
-            ai_search1.retrieve_chunks(request),
-            ai_search2.retrieve_chunks(request)
+            ai_search1.retrieve_chunks(request, trace={"id": "sample-trace-3", "function": "main"}),
+            ai_search2.retrieve_chunks(request, trace={"id": "sample-trace-4", "function": "main"})
         )
         print("First retrieval results:")
         for item in results1:
