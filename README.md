@@ -141,4 +141,4 @@ cd rag_agent/src
 python serve_graph.py
 ```
 
-The server will start and listen for incoming requests. You can then use the API endpoints as described in the rag-agent module's documentation.
+The server will start and listen for incoming requests. You can then use the API endpoints as described in the rag-agent's documentation.
