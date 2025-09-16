@@ -76,14 +76,14 @@ async def lifespan(app: FastAPI):
     # Log successful initialization
     log_info(startup_trace, Info(
         module="serve_graph",
-        message="Orchestrator service initialized successfully"
+        message="RAG Agent initialized successfully"
     ))
     
     yield
 
     ai_search_retriever = await get_singleton_retriever()
     await ai_search_retriever.close_client()
-    print("Shutting down...")
+    print("Shutting down RAG agent")
 
 app = FastAPI(lifespan=lifespan)
 
