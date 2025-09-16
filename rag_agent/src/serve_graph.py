@@ -149,7 +149,7 @@ async def health_check():
         message="Health check endpoint called"
     ))
 
-    return { "status": "healthy", "service": "orchestrator" }
+    return { "status": "healthy", "service": "rag-agent" }
 
 
 @app.get("/health/weaviate")
@@ -327,7 +327,7 @@ async def sample_condition_check():
         ))
         return {
             "status": "healthy",
-            "service": "orchestrator"
+            "service": "rag-agent"
         }
 
     except Exception as e:
