@@ -72,12 +72,12 @@ async def get_graph_result(
     additionalActions: Optional[list[actionItem]],
 ) -> AsyncIterator[tuple[str, str]]:
     try:
-        # Load the startup_configs.json file
+        # Load startup_configs.json
         config_path = os.path.join(os.path.dirname(__file__), '../secrets/startup_configs.json')
         with open(config_path, 'r') as f:
             startup_configs = json.load(f)
 
-        # Use productSpecialtyKey as the key to get the value
+        # Use productSpecialtyKey as the key to get the GCP bucket as value
         bucket_name, directory_name = startup_configs.get(productSpecialtyKey).split('/', 1)
 
         graph_input = {
@@ -95,7 +95,7 @@ async def get_graph_result(
                     }
                 )
             ],
-            "trace": trace  # Pass trace to graph state
+            "trace": trace
         }
 
         langfuse_client = get_client()
@@ -156,14 +156,11 @@ async def get_graph_result(
                     # Stream out to caller immediately
                     yield f"event: {event}\ndata: {json.dumps(payload)}\n\n"
 
-            # Mark completion in trace including aggregated output summary (truncate large fields)
+            # Log output summary in trace
             try:
                 span.update_trace(output={
                     "status": "completed",
-                    "answer_preview": aggregated["answer"][:5000],  # prevent overly large payloads
-                    "answer_length": len(aggregated["answer"]),
-                    "hyde_chunks_count": len(aggregated["hyde_chunks"]),
-                    "qe_chunks_count": len(aggregated["qe_chunks"]),
+                    "answer_preview": aggregated["answer"][:5000],
                     "has_followups": aggregated["followups"] is not None,
                     "has_chat_title": aggregated["chat_title"] is not None,
                     "has_additional_actions": aggregated["additional_actions"] is not None,
