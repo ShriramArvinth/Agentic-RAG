@@ -1,6 +1,6 @@
 ## RAG Orchestrator Flow (serve_graph.py Entry Point)
 
-This document describes the end‑to‑end execution flow of the `rag_agent` service. The main entry point is `serve_graph.py`. Two internally developed packages are installed into this environment:
+This document describes the end‑to‑end execution flow of the `rag_agent` service. The main entry point is `serve_graph.py`. Three internally developed packages are installed into this environment:
 
 - `ai_search` – Provides a singleton retriever abstraction over the vector database (Weaviate) and related embedding infra.
 - `ai_answer` – Provides higher‑level LLM answering utilities (`answer_question`) with streaming + optional JSON schema validation.
