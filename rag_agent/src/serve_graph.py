@@ -86,7 +86,7 @@ app = FastAPI(lifespan=lifespan)
 
 @app.post("/query")
 async def query_endpoint(request: askquery, auth: bool = Depends(verify_api_key)):
-    # Generate Langfuse-compatible trace ID for this request (deterministic-style format)
+
     trace = {"id": Langfuse.create_trace_id(), "endpoint": "/query", "productSpecialtyKey": request.productSpecialtyKey}
     
     try:
