@@ -1,0 +1,144 @@
+name: Publish and Deploy Health Monitor - AI Products Prod
+
+on:
+  workflow_dispatch:
+
+env:
+  PROJECT_ID: ai-products-691d
+  REGION: us-central1
+  GAR_LOCATION: us-central1-docker.pkg.dev/ai-products-691d/ai-products
+  SHARED_KERNEL_MODULE_VERSION: "0.1.14"
+  SERVICE_URL: https://health-monitor-rueln7hmya-uc.a.run.app
+  SERVICE_NAME: health-monitor
+  RAG_AGENT_QUERY_URL: https://rag-agent-wknpfecxmq-uc.a.run.app/query
+  RAG_AGENT_HEALTH_URL: https://rag-agent-wknpfecxmq-uc.a.run.app/health
+  WEAVIATE_HEALTH_URL: https://rag-agent-wknpfecxmq-uc.a.run.app/health/weaviate
+  SAMPLE_CONDITION_HEALTH_URL: https://rag-agent-wknpfecxmq-uc.a.run.app/health/sample-condition
+  LANGFUSE_HEALTH_URL: https://rag-agent-wknpfecxmq-uc.a.run.app/health/langfuse
+  LITELLM_HEALTH_URL: https://rag-agent-wknpfecxmq-uc.a.run.app/health/litellm
+  FITNESS_CACHE_ENABLED: "true"
+  FITNESS_CACHE_TTL_SECONDS: "3600"
+  FITNESS_CACHE_MAX_ENTRIES: "100"
+  FITNESS_CACHE_CLEANUP_INTERVAL_SECONDS: "300"
+jobs:
+  check_authorization:
+    runs-on: ubuntu-latest
+    outputs:
+      is_authorized: ${{ steps.check_team_membership.outputs.isTeamMember }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v3
+      - name: Check if user is in the authorized team
+        id: check_team_membership
+        uses: tspascoal/get-user-teams-membership@v2
+        with:
+          username: ${{ github.actor }}
+          team: 'Prod Tech Leads'
+          GITHUB_TOKEN: ${{ secrets.PROD_DEPLOY_KEY }}
+
+  pull-and-publish-health-monitor-dev-image-to-prod:
+    needs: check_authorization
+    if: needs.check_authorization.outputs.is_authorized == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      # Authenticate dev account to get latest tag and pull image from dev artifact registry
+      - name: Authenticate with Google Cloud
+        uses: google-github-actions/auth@v1
+        with:
+            credentials_json: ${{ secrets.GCP_AI_PRODUCTS_DEV }}
+        
+      - name: Configure Docker to use the Artifact Registry Docker repository
+        run: gcloud auth configure-docker ${{ env.REGION }}-docker.pkg.dev --quiet
+
+      - name: Install jq
+        run: sudo apt-get install jq
+    
+      - name: Get latest image tag
+        id: get-latest-image-tag
+        run:
+            |
+            IMAGE_TAG=$(gcloud run services describe health-monitor --region=us-central1 --format="json" | jq -r '.spec.template.spec.containers[0].image')
+            echo "Latest Image Tag: $IMAGE_TAG"
+            echo "::set-output name=image-tag::$IMAGE_TAG"
+        
+      - name: Configure Docker to use the Artifact Registry Docker repository
+        run: gcloud auth configure-docker ${{ env.REGION }}-docker.pkg.dev --quiet
+        
+      - name: Pull Docker image
+        run: docker pull ${{ steps.get-latest-image-tag.outputs.image-tag }}
+        
+        # Authenticate prod account to push image to prod
+      - name: Authenticate with Google Cloud
+        uses: google-github-actions/auth@v1
+        with:
+            credentials_json: ${{ secrets.GCP_AI_PRODUCTS_PROD }}
+        
+      - name: Configure Docker to use the Artifact Registry Docker repository
+        run: gcloud auth configure-docker ${{ env.REGION }}-docker.pkg.dev --quiet
+
+      - name: Extract commit hash from image identifier
+        id: extract-commit-hash
+        run: |
+            COMMIT_HASH=$(echo "${{ steps.get-latest-image-tag.outputs.image-tag }}" | cut -d':' -f2)
+            echo "::set-output name=commit-sha::$COMMIT_HASH" 
+        
+      - name: Push Docker image
+        run:
+            |
+            docker tag ${{ steps.get-latest-image-tag.outputs.image-tag }} ${{ env.GAR_LOCATION }}/health-monitor:${{ steps.extract-commit-hash.outputs.commit-sha }}
+            docker push ${{ env.GAR_LOCATION }}/health-monitor:${{ steps.extract-commit-hash.outputs.commit-sha }}
+    outputs:
+        commit-sha: ${{ steps.extract-commit-hash.outputs.commit-sha }}
+
+  deploy-health-monitor-prod-cloudrun:
+    runs-on: ubuntu-latest
+    needs: pull-and-publish-health-monitor-dev-image-to-prod
+    defaults:
+      run:
+        working-directory: health_monitor/
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v2
+
+      - name: Authenticate with Google Cloud
+        uses: google-github-actions/auth@v1
+        with:
+          credentials_json: ${{ secrets.GCP_AI_PRODUCTS_PROD }}
+
+      - name: Deploy health-monitor image
+        run: |
+          gcloud run deploy health-monitor \
+            --image ${{ env.GAR_LOCATION }}/health-monitor:${{ needs.pull-and-publish-health-monitor-dev-image-to-prod.outputs.commit-sha }} \
+            --region us-central1 \
+            --platform managed \
+            --allow-unauthenticated \
+            --vpc-connector vpc-access-connector \
+            --vpc-egress=all-traffic \
+            --project ${{ env.PROJECT_ID }} \
+            --service-account ai-products-sa-cloud-run@ai-products-691d.iam.gserviceaccount.com  \
+            --set-env-vars=RAG_AGENT_QUERY_URL=${{ env.RAG_AGENT_QUERY_URL }},RAG_AGENT_HEALTH_URL=${{ env.RAG_AGENT_HEALTH_URL }},WEAVIATE_HEALTH_URL=${{ env.WEAVIATE_HEALTH_URL }},SAMPLE_CONDITION_HEALTH_URL=${{ env.SAMPLE_CONDITION_HEALTH_URL }},LANGFUSE_HEALTH_URL=${{ env.LANGFUSE_HEALTH_URL }},LITELLM_HEALTH_URL=${{ env.LITELLM_HEALTH_URL }},FITNESS_CACHE_ENABLED=${{ env.FITNESS_CACHE_ENABLED }},FITNESS_CACHE_TTL_SECONDS=${{ env.FITNESS_CACHE_TTL_SECONDS }},FITNESS_CACHE_MAX_ENTRIES=${{ env.FITNESS_CACHE_MAX_ENTRIES }},FITNESS_CACHE_CLEANUP_INTERVAL_SECONDS=${{ env.FITNESS_CACHE_CLEANUP_INTERVAL_SECONDS }} \
+            --update-secrets=RAG_API_KEY=RAG_API_KEY:latest \
+
+#   create-uptime-checker:
+#     needs: deploy-health-monitor-prod-cloudrun
+#     runs-on: ubuntu-latest
+#     defaults:
+#       run:
+#         working-directory: health_monitor/scripts/gcp
+#     env:
+#       EMAILS: "sysalerts@icliniq.com"
+#       SERVICE_DOMAIN: "health-monitor-rueln7hmya-uc.a.run.app"
+#     steps:
+#       - name: Checkout code
+#         uses: actions/checkout@v2
+
+#       - name: Authenticate with Google Cloud
+#         uses: google-github-actions/auth@v1
+#         with:
+#           credentials_json: ${{ secrets.GCP_AI_PRODUCTS_PROD }}
+
+#       - name: Run script with pipeline inputs
+#         run: |
+#           chmod +x setupUptimeChecks.sh
+#           ./setupUptimeChecks.sh "${{ env.PROJECT_ID }}" "${{ env.SERVICE_NAME }}" "${{ env.REGION }}" "${{ env.EMAILS }}" "${{ env.SERVICE_DOMAIN }}"
