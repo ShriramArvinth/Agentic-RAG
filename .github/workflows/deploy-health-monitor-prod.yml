@@ -120,25 +120,25 @@ jobs:
             --set-env-vars=RAG_AGENT_QUERY_URL=${{ env.RAG_AGENT_QUERY_URL }},RAG_AGENT_HEALTH_URL=${{ env.RAG_AGENT_HEALTH_URL }},WEAVIATE_HEALTH_URL=${{ env.WEAVIATE_HEALTH_URL }},SAMPLE_CONDITION_HEALTH_URL=${{ env.SAMPLE_CONDITION_HEALTH_URL }},LANGFUSE_HEALTH_URL=${{ env.LANGFUSE_HEALTH_URL }},LITELLM_HEALTH_URL=${{ env.LITELLM_HEALTH_URL }},FITNESS_CACHE_ENABLED=${{ env.FITNESS_CACHE_ENABLED }},FITNESS_CACHE_TTL_SECONDS=${{ env.FITNESS_CACHE_TTL_SECONDS }},FITNESS_CACHE_MAX_ENTRIES=${{ env.FITNESS_CACHE_MAX_ENTRIES }},FITNESS_CACHE_CLEANUP_INTERVAL_SECONDS=${{ env.FITNESS_CACHE_CLEANUP_INTERVAL_SECONDS }} \
             --update-secrets=RAG_API_KEY=RAG_API_KEY:latest \
 
-#   create-uptime-checker:
-#     needs: deploy-health-monitor-prod-cloudrun
-#     runs-on: ubuntu-latest
-#     defaults:
-#       run:
-#         working-directory: health_monitor/scripts/gcp
-#     env:
-#       EMAILS: "sysalerts@icliniq.com"
-#       SERVICE_DOMAIN: "health-monitor-rueln7hmya-uc.a.run.app"
-#     steps:
-#       - name: Checkout code
-#         uses: actions/checkout@v2
+  create-uptime-checker:
+    needs: deploy-health-monitor-prod-cloudrun
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: health_monitor/scripts/gcp
+    env:
+      EMAILS: "sysalerts@icliniq.com"
+      SERVICE_DOMAIN: "health-monitor-wknpfecxmq-uc.a.run.app"
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v2
 
-#       - name: Authenticate with Google Cloud
-#         uses: google-github-actions/auth@v1
-#         with:
-#           credentials_json: ${{ secrets.GCP_AI_PRODUCTS_PROD }}
+      - name: Authenticate with Google Cloud
+        uses: google-github-actions/auth@v1
+        with:
+          credentials_json: ${{ secrets.GCP_AI_PRODUCTS_PROD }}
 
-#       - name: Run script with pipeline inputs
-#         run: |
-#           chmod +x setupUptimeChecks.sh
-#           ./setupUptimeChecks.sh "${{ env.PROJECT_ID }}" "${{ env.SERVICE_NAME }}" "${{ env.REGION }}" "${{ env.EMAILS }}" "${{ env.SERVICE_DOMAIN }}"
+      - name: Run script with pipeline inputs
+        run: |
+          chmod +x setupUptimeChecks.sh
+          ./setupUptimeChecks.sh "${{ env.PROJECT_ID }}" "${{ env.SERVICE_NAME }}" "${{ env.REGION }}" "${{ env.EMAILS }}" "${{ env.SERVICE_DOMAIN }}"
