@@ -66,6 +66,7 @@ async def get_graph_result(
     langfuse_handler: CallbackHandler,
     graph_instance: CompiledStateGraph,
     query: str,
+    queries_list: list[querycontent] | None,
     productSpecialtyKey: str,
     followups_enabled: bool,
     chatTitle_enabled: bool,
@@ -80,12 +81,22 @@ async def get_graph_result(
         # Use productSpecialtyKey as the key to get the GCP bucket as value
         bucket_name, directory_name = startup_configs.get(productSpecialtyKey).split('/', 1)
 
+        # Build all_queries_answers directly from queries_list (list[querycontent])
+        all_queries_answers = []
+        if queries_list:
+            for q in queries_list:
+                all_queries_answers.append({
+                    "question": q.question,
+                    "answer": q.answer or ""
+                })
+
         graph_input = {
             "messages": [
                 message_item(
                     type="user_input",
                     content={
-                        "query": query,
+                        "query": query,  # authoritative active query remains unchanged
+                        "all_queries_answers": all_queries_answers,
                         "productSpecialtyKey": (bucket_name, directory_name),
                         "request_configs": {
                             "additionalActions": additionalActions,

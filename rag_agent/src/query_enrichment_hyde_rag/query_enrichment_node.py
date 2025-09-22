@@ -24,7 +24,8 @@ async def query_enrichment(state: State) -> State:
     ))
     try:
         assert state["messages"][-1].type == "user_input", f"Expected user_input but got {state['messages'][-1].type}"
-        query = state["messages"][-1].content["query"]
+        # Use the active query directly (no history expansion at this stage)
+        query = state["messages"][-1].content.get("query", "")
         bucket, directory = state["messages"][-1].content["productSpecialtyKey"]
 
         medical_kb_base_info, query_enrichment_model, query_enrichment_prompt_template_str, condition_name = fetch_service_specific_configs(

@@ -107,11 +107,17 @@ async def query_endpoint(request: askquery, auth: bool = Depends(verify_api_key)
         if graph_instance is None:
             raise Exception(f"No graph found for config value '{config_value}' (productSpecialtyKey: {specialty_key})")
 
+        # Validate last question non-empty
+        last_question = request.queries[-1].question if request.queries and request.queries[-1].question else None
+        if not last_question or not last_question.strip():
+            raise HTTPException(status_code=400, detail="Last query question must be non-empty")
+
         result = get_graph_result(
             trace=trace,
             langfuse_handler=langfuse_handler,
             graph_instance=graph_instance,
-            query=request.queries[-1].question,
+            query=last_question,
+            queries_list=request.queries,
             productSpecialtyKey=request.productSpecialtyKey,
             followups_enabled=request.followups_enabled,
             chatTitle_enabled=request.chatTitle_enabled,

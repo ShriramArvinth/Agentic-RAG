@@ -1,5 +1,5 @@
 from typing_extensions import Annotated, TypedDict
-from langchain_core.messages import HumanMessage, SystemMessage
+from langchain_core.messages import HumanMessage, SystemMessage, AIMessage
 from typing import Dict, Optional, Union, AsyncGenerator
 from langchain_core.runnables import RunnableLambda
 import json
@@ -21,6 +21,7 @@ class QuestionRequest(TypedDict, total=False):
     json_schema: Annotated[Optional[Dict], "Optional JSON schema for structured output"]
     stream: Annotated[Optional[bool], "Whether to stream the response or not"]
     trace: Annotated[Optional[Dict], "Optional trace dictionary for logging"]
+    conversation_history: Annotated[Optional[list], "List of prior Q/A dicts except the current (each: {question, answer})"]
 
 
 class AnswerResponse(TypedDict):
@@ -53,9 +54,20 @@ async def answer_question(request: QuestionRequest) -> Union[AnswerResponse, Asy
         if request.get("json_schema"):
             chat_model = chat_model.with_structured_output(request["json_schema"])
 
-        # setup langchain messages
-        messages = []
-        messages.append(SystemMessage(content=system_prompt_content))
+        # setup langchain messages with optional conversation history
+        messages = [SystemMessage(content=system_prompt_content)]
+
+        history = request.get("conversation_history") or []
+        # Each history item expected: {"question": str, "answer": str}
+        for idx, item in enumerate(history):
+            q = item.get("question") if isinstance(item, dict) else None
+            a = item.get("answer") if isinstance(item, dict) else None
+            if q:
+                messages.append(HumanMessage(content=q))
+            if a:
+                messages.append(AIMessage(content=a))
+
+        # Append the active user prompt last
         messages.append(HumanMessage(content=user_prompt_content))
 
         async def _stream_response() -> AsyncGenerator[AnswerResponse, None]:

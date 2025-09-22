@@ -104,6 +104,17 @@ Here is some relevant context that may help you answer the question.
             "user": user_prompt
         }
 
+        # Build conversation_history from all_queries_answers if present (exclude last active question)
+        all_qas = user_input_message.content.get("all_queries_answers") or []
+        conversation_history = []
+        if len(all_qas) > 1:
+            # Exclude last element (active question with empty answer)
+            for qa in all_qas[:-1]:
+                q = qa.get("question") if isinstance(qa, dict) else None
+                a = qa.get("answer") if isinstance(qa, dict) else None
+                if q:
+                    conversation_history.append({"question": q, "answer": a or ""})
+
         writer = get_stream_writer()
         req = QuestionRequest(
             prompt_dict=prompt_dict,
@@ -111,7 +122,8 @@ Here is some relevant context that may help you answer the question.
             model_configs=model_configs,
             model_name=model_name,
             stream=True,
-            trace=trace
+            trace=trace,
+            conversation_history=conversation_history if conversation_history else None
         )
         resp_gen = await answer_question(req)
         log_debug(trace, Debug(
