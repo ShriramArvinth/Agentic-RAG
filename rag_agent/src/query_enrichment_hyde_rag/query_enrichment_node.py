@@ -65,6 +65,18 @@ async def query_enrichment(state: State) -> State:
             condition_name=condition_name
         )
 
+        # Build conversation_history (same schema as answer_node) excluding active turn
+        conversation_history = []
+        all_qas = state["messages"][-1].content.get("all_queries_answers") or []
+        if len(all_qas) > 1:
+            for qa in all_qas[:-1]:
+                if not isinstance(qa, dict):
+                    continue
+                q = qa.get("question")
+                a = qa.get("answer") or ""
+                if q:
+                    conversation_history.append({"question": q, "answer": a})
+
         request_data = {
             "prompt_dict": {
                 "system": "You are a helpful assistant",
@@ -83,7 +95,8 @@ async def query_enrichment(state: State) -> State:
                 "required": ["enriched_query"]
             },
             "stream": True,
-            "trace": trace
+            "trace": trace,
+            "conversation_history": conversation_history  # always present, may be empty
         }
         writer = get_stream_writer()
         req = QuestionRequest(**request_data)

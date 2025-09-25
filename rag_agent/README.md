@@ -53,6 +53,17 @@ class askquery(BaseModel):
 
 The server takes the **last** query object (`queries[-1].question`) as the active question.
 
+Conversational Memory (Updated):
+- The full list `queries` (each item contains historical `question` + its `answer` if already answered) is passed into the graph state as `all_queries_answers`.
+- The **last** item is always treated as the active question; its (typically empty) `answer` is ignored for history construction.
+- A `conversation_history` list (prior answered turns, in chronological order) is now forwarded to **three** LLM-invoking nodes:
+  1. `hypothetical_document_embeddings` (HYDE synthetic document generation)
+  2. `query_enrichment` (enriched / reformulated query generation)
+  3. `answer_service` (final answer generation)
+- HYDE & Query Enrichment still perform retrieval only on the active question (no multi-turn retrieval expansion yet); history is supplied purely as additional semantic grounding for better synthetic / enriched text generation.
+- Retrieval itself (`normal_query` and subsequent vector searches) continues to operate single‑turn for performance predictability.
+- No truncation / summarization is currently applied; all prior Q/A pairs (excluding the active turn) are passed verbatim. Future enhancements may add token budgeting.
+
 ---
 ### 4. Graph Retrieval Flow (High Level)
 
@@ -97,8 +108,8 @@ Result: multiple parallel retrieval strategies whose contexts are merged.
 | Node | File | Purpose | Key Outputs / Stream Events |
 |------|------|---------|------------------------------|
 | `normal_query` | `normal_query_node.py` | Direct retrieval against vector store using raw user question. | Adds context nodes to state. |
-| `hypothetical_document_embeddings` | `hyde_node.py` | HYDE: LLM creates a hypothetical expansion; that synthetic text is retrieved against. | Streams `hyde_chunk`, `hyde_chunk_end`; adds context nodes. |
-| `query_enrichment` | `query_enrichment_node.py` | LLM reformulates/enriches the query for broader recall. | Streams `qe_chunk`, `qe_chunk_end`; adds context nodes. |
+| `hypothetical_document_embeddings` | `hyde_node.py` | HYDE: LLM creates a hypothetical expansion; that synthetic text is retrieved against. Now receives `conversation_history` for better grounding (history not directly concatenated into prompt—passed structurally). | Streams `hyde_chunk`, `hyde_chunk_end`; adds context nodes. |
+| `query_enrichment` | `query_enrichment_node.py` | LLM reformulates/enriches the query for broader recall. Also receives `conversation_history` for semantically richer reformulations. | Streams `qe_chunk`, `qe_chunk_end`; adds context nodes. |
 | `combiner` | `combiner_node.py` | Merges all accumulated `context_nodes` into formatted chunk strings with slug headers. | Emits `all_chunks` message. |
 | `rerank_chunks` | `rerank_chunks_node.py` | Cross‑encoder reranks combined chunks for precision. | Adds `reranked_chunks`; `graph_handler` emits `retrieved_chunks` (from update events). |
 | `answer_service` | `answer_node.py` | Prompt assembly (with or without context) + streaming LLM answer. | Streams `answer_chunk` events (concatenated into final answer). |
@@ -128,11 +139,16 @@ Each param block yields required fields: `max context words`, `top k`, `embeddin
 ---
 ### 9. Answer Generation
 
-`answer_service`:
+`answer_service` (and Upstream HYDE / Query Enrichment history usage):
 1. Selects appropriate final step prompt template (with or without context) from config.
 2. Embeds chunks inline with explicit slugs.
 3. Streams LLM output token fragments (`answer_chunk`).
 4. Aggregates and returns final `answer_response` message for downstream enrichment.
+ 5. (Conversational memory) If `all_queries_answers` length > 1, prior Q/A pairs (excluding the last unanswered turn) are transformed into a `conversation_history` list (same schema now also supplied earlier to HYDE & Query Enrichment). In `ai_answer`, they expand into chat messages in order: System Prompt → Q1 → A1 → … → Qn → Active Question.
+
+Notes:
+- No summarization or truncation logic is applied yet; future enhancement may add token budgeting & max-history config.
+- A configuration flag to toggle inclusion of history can be introduced easily (currently always included when present).
 
 ---
 ### 10. Post‑Answer Augmentations
@@ -313,6 +329,24 @@ Request overrides (precedence) come from `request_configs` inside initial `user_
 ```
 2. Server resolves config -> builds state -> executes graph.
 3. Client receives a stream: `hyde_chunk` (if enabled), `qe_chunk` (if enabled), `retrieved_chunks`, multiple `answer_chunk`, then `followups`, `chat_title`, `additional_actions` (as applicable) before stream ends.
+
+Multi‑Turn Example (Two Turns):
+```json
+{
+  "productSpecialtyKey": "tes/sample-condition",
+  "queries": [
+    {"question": "What are common symptoms?", "answer": "(previous model answer text)"},
+    {"question": "How are they treated?", "answer": ""}
+  ]
+}
+```
+- Retrieval, HYDE, and enrichment operate only on "How are they treated?".
+- The first Q/A pair is injected into `conversation_history` for answer generation context.
+
+Planned (Not Yet Implemented):
+- Summarization / token budgeting for long histories (current behavior forwards full prior turns verbatim).
+- Retrieval fusion or multi‑turn retrieval variants leveraging earlier answers.
+- History‑aware reranking heuristics.
 
 ---
 ### 25. Maintaining This Document
