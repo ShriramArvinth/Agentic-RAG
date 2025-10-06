@@ -34,7 +34,7 @@ def get_retrieved_context(query):
         return []
 
 # Load the CSV file
-df = pd.read_csv("/home/icliniq/evaluation-project/toGetReponseandChunk.csv")  
+df = pd.read_csv("/some_path.csv")  
 
 def process_query_and_response(row):
     query = row['query']

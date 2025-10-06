@@ -49,7 +49,7 @@ async def lifespan(app: FastAPI):
 # Create FastAPI application
 app = FastAPI(
     title="Health Monitor Service",
-    description="Health monitoring service for iCliniq intelligent RAG system",
+    description="Health monitoring service for Agentic RAG system",
     version="0.1.0",
     lifespan=lifespan
 )

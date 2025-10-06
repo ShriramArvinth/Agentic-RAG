@@ -2,12 +2,12 @@
 
 ###########################################
 # GCP Uptime Checks Setup for Health Monitor
-# Adapted for iCliniq RAG Health Monitor Service
+# Adapted for Agentic RAG Health Monitor Service
 ###########################################
 
 if [ "$#" -ne 5 ]; then
     echo "Usage: $0 <project_id> <SERVICE_NAME> <REGION> <emails> <service_url>"
-    echo "Example: $0 my-project health-monitor us-central1 admin@icliniq.com,ops@icliniq.com https://health-monitor.example.com"
+    echo "Example: $0 my-project health-monitor us-central1 shriram@gmail.com https://health-monitor.example.com"
     exit 1
 fi
 

@@ -176,7 +176,7 @@ def run_evaluation(csv_file_path):
 if __name__ == "__main__":
     import traceback
     try:
-        path = "/home/icliniq/evaluation-project/newscvsample.csv"  # Update path if needed
+        path = "/some_path"  # Update path if needed
         print("🔍 Running evaluation...")
         df_result = run_evaluation(path)
         print(df_result.head())

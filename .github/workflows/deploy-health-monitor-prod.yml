@@ -127,7 +127,7 @@ jobs:
       run:
         working-directory: health_monitor/scripts/gcp
     env:
-      EMAILS: "sysalerts@icliniq.com"
+      EMAILS: "alerts@example.com"
       SERVICE_DOMAIN: "health-monitor-wknpfecxmq-uc.a.run.app"
     steps:
       - name: Checkout code

@@ -3,11 +3,11 @@ import json
 import pandas as pd
 
 # Load JSON (replace path if needed)
-with open('/home/icliniq/evaluation-project/data.json', 'r', encoding='utf-8') as f:
+with open('/some_path', 'r', encoding='utf-8') as f:
     json_data = json.load(f)
 
 # Output directory (ensure this exists)
-output_dir = '/home/icliniq/evaluation-project/output'
+output_dir = '/some_path'
 os.makedirs(output_dir, exist_ok=True)  # Ensure output directory exists
 
 # List to hold all rows
@@ -38,7 +38,7 @@ for article in json_data['data'].get('article', []):
 df_all = pd.DataFrame(all_rows, columns=['legacyId', 'question', 'answer'])
 
 # Save to one CSV
-output_path = os.path.join(output_dir, '/home/icliniq/evaluation-project/all_faqs.csv')
+output_path = os.path.join(output_dir, '/some_path.csv')
 df_all.to_csv(output_path, index=False)
 
 print(f"✅ Combined FAQ CSV created at: {output_path}")

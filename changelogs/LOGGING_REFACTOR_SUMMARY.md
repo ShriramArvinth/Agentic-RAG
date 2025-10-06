@@ -16,9 +16,9 @@
 ### 2. Changes Made to All `error_logger.py` Files
 
 #### Files Modified:
-- `/workspaces/icliniq-intelli-rag/ai_answer_module/src/ai_answer/error_logger.py`
-- `/workspaces/icliniq-intelli-rag/orchestrator/src/error_logger.py`
-- `/workspaces/icliniq-intelli-rag/ai_search_module/src/ai_search/error_logger.py`
+- `/ai_answer_module/src/ai_answer/error_logger.py`
+- `/orchestrator/src/error_logger.py`
+- `/ai_search_module/src/ai_search/error_logger.py`
 
 #### Key Changes:
 

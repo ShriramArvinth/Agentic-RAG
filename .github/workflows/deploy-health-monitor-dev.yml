@@ -61,7 +61,7 @@ jobs:
           curl -L -H "Authorization: token $GITHUB_TOKEN" \
             -H "Accept: application/octet-stream" \
             -o sources/shared_kernel-${SHARED_KERNEL_MODULE_VERSION}-py3-none-any.whl \
-            https://api.github.com/repos/icliniqSmartDoctor/icliniq-intelli-rag/releases/assets/$(curl -s -H "Authorization: token $GITHUB_TOKEN" https://api.github.com/repos/icliniqSmartDoctor/icliniq-intelli-rag/releases/tags/shared_kernel-v${SHARED_KERNEL_MODULE_VERSION} | jq -r '.assets[] | select(.name=="shared_kernel-'${SHARED_KERNEL_MODULE_VERSION}'-py3-none-any.whl") | .id')
+            https://api.github.com/repos/ShriramArvinth/Agentic-RAG/releases/assets/$(curl -s -H "Authorization: token $GITHUB_TOKEN" https://api.github.com/repos/ShriramArvinth/Agentic-RAG/releases/tags/shared_kernel-v${SHARED_KERNEL_MODULE_VERSION} | jq -r '.assets[] | select(.name=="shared_kernel-'${SHARED_KERNEL_MODULE_VERSION}'-py3-none-any.whl") | .id')
 
       - name: Update pyproject.toml with correct versions
         env:
@@ -115,7 +115,7 @@ jobs:
       run:
         working-directory: health_monitor/scripts/gcp
     env:
-      EMAILS: "sysalerts@icliniq.com"
+      EMAILS: "alerts@example.com"
       SERVICE_DOMAIN: "health-monitor-rueln7hmya-uc.a.run.app"
     steps:
       - name: Checkout code

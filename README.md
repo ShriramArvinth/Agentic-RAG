@@ -1,4 +1,4 @@
-# icliniq-intelli-rag
+# Agentic-RAG
 
 This is a Retrieval-Augmented Generation (RAG) agent designed to be modular, configurable, and agnostic to the underlying product. It leverages multiple retrieval strategies to provide accurate and comprehensive answers to user queries.
 
@@ -84,7 +84,6 @@ Key configurable aspects include:
 
 ```bash
 git clone <repo_url>
-cd icliniq-intelli-rag
 ```
 
 ### 2. Environment Setup

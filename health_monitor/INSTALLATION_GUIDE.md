@@ -6,13 +6,13 @@ There are several ways to install the shared-kernel dependency for the health mo
 
 ### Step 1: Install shared-kernel first
 ```bash
-cd /path/to/icliniq-intelli-rag/shared_kernel
+cd /path_to_shared_kernel
 pip install -e .
 ```
 
 ### Step 2: Install health monitor
 ```bash
-cd /path/to/icliniq-intelli-rag/health_monitor
+cd /path_to_health_monitor
 pip install -e .
 ```
 
@@ -21,7 +21,7 @@ pip install -e .
 This will install all dependencies except shared-kernel:
 
 ```bash
-cd /path/to/icliniq-intelli-rag/health_monitor
+cd /path_to_health_monitor
 pip install -r requirements.txt
 ```
 
@@ -32,7 +32,7 @@ Then manually install shared-kernel as shown in Method 1, Step 1.
 If you have `uv` package manager installed:
 
 ```bash
-cd /path/to/icliniq-intelli-rag/health_monitor
+cd /path_to_health_monitor
 uv pip install -e .
 ```
 
@@ -43,7 +43,7 @@ This should automatically handle the shared-kernel dependency through the path r
 Test that everything is installed correctly:
 
 ```bash
-cd /path/to/icliniq-intelli-rag/health_monitor
+cd /path_to_health_monitor
 python -c "from shared_kernel.error_logger import log_info; print('shared-kernel installed successfully!')"
 ```
 
@@ -61,7 +61,7 @@ shared-kernel = { path = "../shared_kernel" }
 After installation, you can run the health monitor:
 
 ```bash
-cd /path/to/icliniq-intelli-rag/health_monitor
+cd /path_to_health_monitor
 uvicorn src.main:app --reload --port 8000
 ```
 

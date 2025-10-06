@@ -16,7 +16,7 @@ env:
   SHARED_KERNEL_MODULE_VERSION: "0.1.15"
   LOG_LEVEL: INFO
   LITELLM_BASE_URL: https://lite-llm-dev-rueln7hmya-uc.a.run.app
-  LANGFUSE_HOST: https://langfuse-dev.icliniq.com
+  LANGFUSE_HOST: https://my-langfuse-dev.example.com
 
 jobs:
   build-deploy-stg:
@@ -53,7 +53,7 @@ jobs:
           curl -L -H "Authorization: token $GITHUB_TOKEN" \
             -H "Accept: application/octet-stream" \
             -o sources/ai_search-${AI_SEARCH_VERSION}-py3-none-any.whl \
-            https://api.github.com/repos/icliniqSmartDoctor/icliniq-intelli-rag/releases/assets/$(curl -s -H "Authorization: token $GITHUB_TOKEN" https://api.github.com/repos/icliniqSmartDoctor/icliniq-intelli-rag/releases/tags/ai-search-v${AI_SEARCH_VERSION} | jq -r '.assets[] | select(.name=="ai_search-'${AI_SEARCH_VERSION}'-py3-none-any.whl") | .id')
+            https://api.github.com/repos/ShriramArvinth/Agentic-RAG/releases/assets/$(curl -s -H "Authorization: token $GITHUB_TOKEN" https://api.github.com/repos/ShriramArvinth/Agentic-RAG/releases/tags/ai-search-v${AI_SEARCH_VERSION} | jq -r '.assets[] | select(.name=="ai_search-'${AI_SEARCH_VERSION}'-py3-none-any.whl") | .id')
 
       - name: Download AI Answer Module wheel from git repo
         env:
@@ -63,7 +63,7 @@ jobs:
           curl -L -H "Authorization: token $GITHUB_TOKEN" \
             -H "Accept: application/octet-stream" \
             -o sources/ai_answer-${ANSWER_MODULE_VERSION}-py3-none-any.whl \
-            https://api.github.com/repos/icliniqSmartDoctor/icliniq-intelli-rag/releases/assets/$(curl -s -H "Authorization: token $GITHUB_TOKEN" https://api.github.com/repos/icliniqSmartDoctor/icliniq-intelli-rag/releases/tags/ai_answer-v${ANSWER_MODULE_VERSION} | jq -r '.assets[] | select(.name=="ai_answer-'${ANSWER_MODULE_VERSION}'-py3-none-any.whl") | .id')
+            https://api.github.com/repos/ShriramArvinth/Agentic-RAG/releases/assets/$(curl -s -H "Authorization: token $GITHUB_TOKEN" https://api.github.com/repos/ShriramArvinth/Agentic-RAG/releases/tags/ai_answer-v${ANSWER_MODULE_VERSION} | jq -r '.assets[] | select(.name=="ai_answer-'${ANSWER_MODULE_VERSION}'-py3-none-any.whl") | .id')
 
       - name: Download Shared Kernel Module wheel from git repo
         env:
@@ -73,7 +73,7 @@ jobs:
           curl -L -H "Authorization: token $GITHUB_TOKEN" \
             -H "Accept: application/octet-stream" \
             -o sources/shared_kernel-${SHARED_KERNEL_MODULE_VERSION}-py3-none-any.whl \
-            https://api.github.com/repos/icliniqSmartDoctor/icliniq-intelli-rag/releases/assets/$(curl -s -H "Authorization: token $GITHUB_TOKEN" https://api.github.com/repos/icliniqSmartDoctor/icliniq-intelli-rag/releases/tags/shared_kernel-v${SHARED_KERNEL_MODULE_VERSION} | jq -r '.assets[] | select(.name=="shared_kernel-'${SHARED_KERNEL_MODULE_VERSION}'-py3-none-any.whl") | .id')
+            https://api.github.com/repos/ShriramArvinth/Agentic-RAG/releases/assets/$(curl -s -H "Authorization: token $GITHUB_TOKEN" https://api.github.com/repos/ShriramArvinth/Agentic-RAG/releases/tags/shared_kernel-v${SHARED_KERNEL_MODULE_VERSION} | jq -r '.assets[] | select(.name=="shared_kernel-'${SHARED_KERNEL_MODULE_VERSION}'-py3-none-any.whl") | .id')
 
       - name: Fetch product specialty mapping from Secret Manager
         run: |

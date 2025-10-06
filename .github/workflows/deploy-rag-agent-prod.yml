@@ -14,7 +14,7 @@ env:
   LOG_LEVEL: DEBUG
   ##LITELLM INTERNAL INGRESS URL
   LITELLM_BASE_URL: https://lite-llm-wknpfecxmq-uc.a.run.app
-  LANGFUSE_HOST: https://langfuse.icliniq.com
+  LANGFUSE_HOST: https://my-langfuse.example.com
 
 jobs:
   check_authorization:

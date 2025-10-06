@@ -1,6 +1,6 @@
 # Health Monitor Service
 
-A FastAPI-based health monitoring service for the iCliniq intelligent RAG system. This service provides health check endpoints for various RAG components and external dependencies.
+A FastAPI-based health monitoring service for the Agentic RAG system. This service provides health check endpoints for various RAG components and external dependencies.
 
 ## Features
 
